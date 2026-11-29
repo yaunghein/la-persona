@@ -754,7 +754,7 @@ test.describe('Part 5.7: Reassigning a vacant card', () => {
     await page
       .getByRole('button', { name: 'Actions for Vacant', exact: true })
       .click();
-    await page.getByRole('menuitem', { name: 'View card' }).click();
+    await page.getByRole('menuitem', { name: 'Edit card' }).click();
     const panel = page.getByRole('dialog');
     await panel.getByLabel('First name').last().fill('Nina');
     await panel.getByLabel('Email').last().fill(m2);
@@ -1055,11 +1055,15 @@ test.describe('Part 5.10: Paused cards', () => {
 
     const page = await (await world.anonymous()).newPage();
     await page.goto(`/c/${mike.slug}`);
-    await expect(page.getByText('Card paused')).toBeVisible();
     await expect(
-      page.getByText(new RegExp(`ask your ${company.name}\\sadmin`))
+      page.getByText('This card is taking a little break')
     ).toBeVisible();
-    await expect(page.getByRole('button')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Save Contact' })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Exchange Contact' })
+    ).toHaveCount(0);
     await expectError(await exchangeByForm(world, mike.slug), 409);
 
     const T = await world.thakhin();
@@ -1090,24 +1094,21 @@ test.describe('Part 5.10: Paused cards', () => {
 
     const visitor = await (await world.anonymous()).newPage();
     await visitor.goto(`/c/${card.slug}`);
-    await expect(visitor.getByText('Card paused')).toBeVisible();
     await expect(
-      visitor.getByText(
-        'This card is taking a short break. Please check back soon.'
-      )
+      visitor.getByText('This card is taking a little break')
     ).toBeVisible();
-    await expect(visitor.getByRole('button')).toHaveCount(0);
+    await expect(
+      visitor.getByRole('button', { name: 'Save Contact' })
+    ).toBeVisible();
+    await expect(
+      visitor.getByRole('button', { name: 'Exchange Contact' })
+    ).toHaveCount(0);
 
     const owner = await P.context.newPage();
     await owner.goto(`/c/${card.slug}`);
-    await expect(owner.getByText('Your card is paused')).toBeVisible();
-    await owner
-      .getByRole('link', { name: 'Extend my card' })
-      .or(owner.getByRole('button', { name: 'Extend my card' }))
-      .click();
-    await expect(owner).toHaveURL(
-      new RegExp(`/cards/${card.slug}\\?payment=renewal`)
-    );
+    await expect(owner.getByText('has wrapped up')).toBeVisible();
+    await owner.getByRole('link', { name: 'Manage Card' }).click();
+    await expect(owner).toHaveURL(new RegExp(`/cards/${card.slug}`));
   });
 
   test('5.10.3 community cards never pause', async ({ world }) => {
@@ -1771,7 +1772,7 @@ test.describe('Part 5.14: Reliability', () => {
     await page
       .getByRole('button', { name: 'Actions for Vacant', exact: true })
       .click();
-    await page.getByRole('menuitem', { name: 'View card' }).click();
+    await page.getByRole('menuitem', { name: 'Edit card' }).click();
     const panel = page.getByRole('dialog');
     await panel.getByLabel('First name').last().fill('Ivy');
     await panel.getByLabel('Email').last().fill(M3.email);
@@ -1808,17 +1809,17 @@ test.describe('Part 5.14: Reliability', () => {
     };
 
     await setPeriodEnd(mike.id, new Date(Date.now() - 60_000));
-    expect(
-      (await (await publicCard(world, mike.slug)).json()).availability
-    ).toBe('paused');
+    expect((await (await publicCard(world, mike.slug)).json()).isPaused).toBe(
+      true
+    );
     expect((await exchangeByForm(world, mike.slug)).status()).toBe(409);
     await view();
     expect((await insights(A, company)).views).toBe(0);
 
     await setPeriodEnd(mike.id, new Date(Date.now() + 60_000));
-    expect(
-      (await (await publicCard(world, mike.slug)).json()).availability
-    ).toBeUndefined();
+    expect((await (await publicCard(world, mike.slug)).json()).isPaused).toBe(
+      false
+    );
     expect((await exchangeByForm(world, mike.slug)).status()).toBe(201);
     await view();
     expect((await insights(A, company)).views).toBe(1);

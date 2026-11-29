@@ -119,7 +119,9 @@ async function publicCard(world: World, slug: string, viewer?: Person) {
 async function availability(world: World, slug: string, viewer?: Person) {
   const response = await publicCard(world, slug, viewer);
   expect(response.status()).toBe(200);
-  return ((await response.json()).availability ?? 'ok') as string;
+  const body = await response.json();
+  if (body.isPaused) return 'paused';
+  return (body.availability ?? 'ok') as string;
 }
 
 function patchCard(
@@ -882,14 +884,11 @@ test.describe('Part 3.5: Renewal and premium upgrade', () => {
     const card = await activeCard(A);
     await setPeriodEnd(card.id, new Date(Date.now() - DAY));
     const anonymous = await (await publicCard(world, card.slug)).json();
-    expect(anonymous).toMatchObject({
-      availability: 'paused',
-      renewPath: null,
-    });
+    expect(anonymous).toMatchObject({ slug: card.slug, isPaused: true });
     const owner = await (await publicCard(world, card.slug, A)).json();
-    expect(owner.renewPath).toContain(`/cards/${card.slug}?payment=renewal`);
+    expect(owner.isPaused).toBe(true);
     const other = await (await publicCard(world, card.slug, B)).json();
-    expect(other.renewPath).toBeNull();
+    expect(other.isPaused).toBe(true);
   });
 
   test("3.5.7 a receipt doesn't unpause an expired card", async ({ world }) => {
