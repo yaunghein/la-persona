@@ -52,6 +52,7 @@ The simplest code that works wins. No layers, helpers, config, or abstractions t
 - No scope creep: no extra refactors, docs, or drive-by cleanups.
 - No naive comments. A comment that restates the code, the name, or the next line does not belong. Comment only a non-obvious why (a constraint, gotcha, or business rule).
 - Don't break existing behavior. A change stays inside the case it was asked to change. Check every caller of a function or route you touch, and leave those paths working.
+- Never remove a feature, UI, route or behavior without asking the user first, including during redesigns and rewrites. If a rewrite would drop something, list it and wait for confirmation.
 - Read similar pages and components first, and match their naming and placement.
 
 ## Layout

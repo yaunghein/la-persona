@@ -166,6 +166,7 @@ async function openEdit(row: OrgRow) {
   loadedBackgroundTheme = 'dark';
   editForm.website = '';
   editForm.applyToMemberCards = false;
+  organizerEmail.value = '';
   loadedMedia = Object.fromEntries(
     MEDIA_FIELDS.map((field) => [field, editForm[field]])
   );
@@ -200,6 +201,32 @@ async function openEdit(row: OrgRow) {
 function closeEdit() {
   isEditOpen.value = false;
   editingRow.value = null;
+}
+
+const organizerEmail = ref('');
+const isInvitingOrganizer = ref(false);
+
+async function inviteOrganizer() {
+  const organization = editingRow.value;
+  const email = organizerEmail.value.trim();
+  if (!organization || !email) return;
+  isInvitingOrganizer.value = true;
+  try {
+    await adminApi.inviteOrganizer(organization.id, { email });
+    organizerEmail.value = '';
+    toast.add({
+      title: `Organizer invitation sent to ${email}.`,
+      color: 'success',
+    });
+  } catch (error) {
+    toast.add({
+      title: 'Could not invite organizer',
+      description: apiErrorMessage(error),
+      color: 'error',
+    });
+  } finally {
+    isInvitingOrganizer.value = false;
+  }
 }
 
 function openCreate() {
@@ -732,6 +759,28 @@ const selectMenuUi = {
               </p>
             </template>
             <template v-if="isEditingCommunity">
+              <UFormField label="Invite organizer" :class="formFieldClass">
+                <form class="flex gap-2" @submit.prevent="inviteOrganizer">
+                  <UInput
+                    v-model="organizerEmail"
+                    type="email"
+                    placeholder="Organizer email"
+                    aria-label="Organizer email"
+                    class="min-w-0 flex-1"
+                    size="xl"
+                    :ui="inputUi"
+                    required
+                  />
+                  <UButton
+                    type="submit"
+                    label="Invite"
+                    color="neutral"
+                    icon="i-lucide-mail-plus"
+                    :loading="isInvitingOrganizer"
+                    :class="ADMIN_SLIDEOVER_BUTTON_CLASS"
+                  />
+                </form>
+              </UFormField>
               <div class="rounded-lg border border-raised bg-ink/[0.03] p-4">
                 <UCheckbox
                   v-model="editForm.applyToMemberCards"
