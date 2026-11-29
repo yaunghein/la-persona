@@ -1059,7 +1059,8 @@ test.describe('Part 5.10: Paused cards', () => {
       page.getByText('This card is taking a little break')
     ).toBeVisible();
     await expect(
-      page.getByRole('button', { name: 'Save Contact' })
+      // The closed Explore panel also renders a Save Contact button.
+      page.getByRole('button', { name: 'Save Contact' }).first()
     ).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Exchange Contact' })
@@ -1098,7 +1099,8 @@ test.describe('Part 5.10: Paused cards', () => {
       visitor.getByText('This card is taking a little break')
     ).toBeVisible();
     await expect(
-      visitor.getByRole('button', { name: 'Save Contact' })
+      // The closed Explore panel also renders a Save Contact button.
+      visitor.getByRole('button', { name: 'Save Contact' }).first()
     ).toBeVisible();
     await expect(
       visitor.getByRole('button', { name: 'Exchange Contact' })
