@@ -3,6 +3,8 @@ import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Application } from '@splinetool/runtime';
+import type { Collection } from '~~/shared/contracts/collection';
+import type { FaqSection } from '~~/shared/contracts/marketing';
 
 definePageMeta({
   colorMode: 'dark',
@@ -15,7 +17,10 @@ usePageSeo({
 });
 
 const { data: session } = await authClient.useSession(useFetch);
+const { data: faqs } =
+  await useFetch<Collection<FaqSection>>('/api/public/faqs');
 const messengerUrl = 'https://m.me/61571393589144';
+const contactEmail = 'duodesignlab.mm@gmail.com';
 
 /**
  * Story — scrollytelling: tall track + sticky stage; ScrollTrigger scrub drives word motion.
@@ -405,7 +410,7 @@ function goToV2Section(item: (typeof V2_NAV_LINKS)[number]) {
 
 <template>
   <header
-    class="sticky top-0 z-30 flex h-15 items-center justify-between border-b border-ink/10 bg-canvas px-4 sm:static sm:h-30 sm:justify-center sm:px-18"
+    class="sticky top-0 z-30 flex h-15 items-center justify-center border-b border-ink/10 bg-canvas px-4 sm:static sm:h-30 sm:px-18"
   >
     <NuxtLink
       to="/"
@@ -413,18 +418,6 @@ function goToV2Section(item: (typeof V2_NAV_LINKS)[number]) {
       aria-label="LA PERSONA home"
     >
       <IconLogo class="aspect-[1/0.09] w-full" />
-    </NuxtLink>
-    <NuxtLink
-      :to="session ? ROUTES.PLATFORM.ROOT : ROUTES.SIGN_IN"
-      class="sm:hidden"
-      :aria-label="session ? 'Go to platform' : 'Sign in'"
-    >
-      <UAvatar
-        :src="session?.user.image || undefined"
-        :alt="session?.user.name"
-        icon="i-lucide-user"
-        class="size-6"
-      />
     </NuxtLink>
   </header>
 
@@ -466,140 +459,126 @@ function goToV2Section(item: (typeof V2_NAV_LINKS)[number]) {
     ></div>
   </nav>
 
-  <main class="min-h-screen bg-canvas text-ink">
-    <section
-      id="landing-v2-hero"
-      class="flex flex-col items-center justify-center text-center"
-    >
-      <div
-        class="flex max-w-211.5 flex-col items-center gap-8 sm:gap-13 py-18 sm:py-24"
+  <div class="relative isolate bg-canvas">
+    <main class="min-h-screen text-ink">
+      <section
+        id="landing-v2-hero"
+        class="flex flex-col items-center justify-center text-center"
       >
-        <div class="flex flex-col gap-4 sm:gap-8">
-          <h1
-            class="mx-auto max-w-[20rem] text-xl font-light uppercase leading-[1.1] tracking-[0.2rem] sm:max-w-none sm:text-[3.5rem] sm:leading-[1.1] sm:tracking-[0.35rem]"
+        <div
+          class="flex max-w-211.5 flex-col items-center gap-8 sm:gap-13 py-18 sm:py-24"
+        >
+          <div class="flex flex-col gap-4 sm:gap-8">
+            <h1
+              class="mx-auto max-w-[20rem] text-xl font-light uppercase leading-[1.1] tracking-[0.2rem] sm:max-w-none sm:text-[3.5rem] sm:leading-[1.1] sm:tracking-[0.35rem]"
+            >
+              Meet the right people. At the right time.
+            </h1>
+            <p
+              class="mx-auto max-w-80 sm:max-w-140 text-xs font-light leading-normal tracking-[0.04rem] text-ink/50 sm:text-base"
+            >
+              La Persona transforms how professionals introduce themselves,
+              connect, and unlock opportunities—starting from a single
+              interaction.
+            </p>
+          </div>
+          <div
+            class="flex sm:w-full max-w-[23.33rem] flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center sm:gap-4"
           >
-            Meet the right people. At the right time.
-          </h1>
+            <UButton
+              :to="messengerUrl"
+              target="_blank"
+              size="xl"
+              class="whitespace-nowrap h-10 sm:h-12 justify-center rounded-full bg-ink px-10 text-xs font-light uppercase tracking-[0.1rem] text-ink-inverse sm:text-sm sm:tracking-[0.0875rem]"
+            >
+              Talk to Us
+            </UButton>
+            <UButton
+              to="/#features"
+              variant="outline"
+              size="xl"
+              class="whitespace-nowrap h-10 sm:h-12 justify-center px-6 rounded-full border-ink/10 bg-transparent text-xs font-light uppercase tracking-[0.1rem] text-ink sm:text-sm sm:tracking-[0.0875rem]"
+            >
+              See How It Works
+            </UButton>
+          </div>
+        </div>
+
+        <div class="w-full max-w-7xl">
+          <UiSkeletonImage
+            src="/images/landing-v2/hero-visual-mobile.webp"
+            alt="La Persona platform preview"
+            class="block h-auto w-full sm:hidden -mt-8"
+          />
+          <UiSkeletonImage
+            src="/images/landing-v2/hero-visual-desktop.webp"
+            alt="La Persona platform preview"
+            class="hidden h-auto w-full sm:block px-4 sm:pl-10"
+          />
+        </div>
+      </section>
+
+      <section
+        id="landing-v2-story"
+        class="relative"
+        data-scrollytelling
+        :style="{ minHeight: `${storyScrollMinVh}vh` }"
+        aria-label="La Persona story"
+      >
+        <div
+          v-if="prefersReducedMotion"
+          class="mx-auto max-w-152.5 space-y-24 px-4 py-24 text-center"
+        >
           <p
-            class="mx-auto max-w-80 sm:max-w-140 text-xs font-light leading-normal tracking-[0.04rem] text-ink/50 sm:text-base"
+            v-for="line in storyLines"
+            :key="line.key"
+            class="mx-auto text-xl font-light uppercase leading-normal tracking-[0.15rem] sm:text-[2rem] sm:leading-snug sm:tracking-[0.15rem]"
+            :class="line.gold ? 'text-gold' : 'text-ink'"
+            :style="{ maxWidth: line.maxWidth, width: '100%' }"
           >
-            La Persona transforms how professionals introduce themselves,
-            connect, and unlock opportunities—starting from a single
-            interaction.
+            {{ line.text }}
           </p>
         </div>
-        <div
-          class="flex sm:w-full max-w-[23.33rem] flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-center sm:gap-4"
-        >
-          <UButton
-            :to="messengerUrl"
-            target="_blank"
-            size="xl"
-            class="whitespace-nowrap h-10 sm:h-12 justify-center rounded-full bg-ink px-10 text-xs font-light uppercase tracking-[0.1rem] text-ink-inverse sm:text-sm sm:tracking-[0.0875rem]"
+
+        <template v-else>
+          <div
+            class="sticky top-0 z-10 flex min-h-dvh items-center justify-center px-4 py-16 sm:py-24"
           >
-            Talk to Us
-          </UButton>
-          <UButton
-            to="/#features"
-            variant="outline"
-            size="xl"
-            class="whitespace-nowrap h-10 sm:h-12 justify-center px-6 rounded-full border-ink/10 bg-transparent text-xs font-light uppercase tracking-[0.1rem] text-ink sm:text-sm sm:tracking-[0.0875rem]"
-          >
-            See How It Works
-          </UButton>
-        </div>
-      </div>
-
-      <div class="w-full max-w-7xl">
-        <UiSkeletonImage
-          src="/images/landing-v2/hero-visual-mobile.webp"
-          alt="La Persona platform preview"
-          class="block h-auto w-full sm:hidden -mt-8"
-        />
-        <UiSkeletonImage
-          src="/images/landing-v2/hero-visual-desktop.webp"
-          alt="La Persona platform preview"
-          class="hidden h-auto w-full sm:block px-4 sm:pl-10"
-        />
-      </div>
-    </section>
-
-    <section
-      id="landing-v2-story"
-      class="relative"
-      data-scrollytelling
-      :style="{ minHeight: `${storyScrollMinVh}vh` }"
-      aria-label="La Persona story"
-    >
-      <div
-        v-if="prefersReducedMotion"
-        class="mx-auto max-w-152.5 space-y-24 px-4 py-24 text-center"
-      >
-        <p
-          v-for="line in storyLines"
-          :key="line.key"
-          class="mx-auto text-xl font-light uppercase leading-normal tracking-[0.15rem] sm:text-[2rem] sm:leading-snug sm:tracking-[0.15rem]"
-          :class="line.gold ? 'text-gold' : 'text-ink'"
-          :style="{ maxWidth: line.maxWidth, width: '100%' }"
-        >
-          {{ line.text }}
-        </p>
-      </div>
-
-      <template v-else>
-        <div
-          class="sticky top-0 z-10 flex min-h-dvh items-center justify-center px-4 py-16 sm:py-24"
-        >
-          <div class="pointer-events-none relative mx-auto w-full min-h-10">
-            <div
-              v-for="(line, bi) in storyLines"
-              :key="line.key"
-              :data-story-key="line.key"
-              class="absolute inset-0 flex items-center justify-center"
-            >
+            <div class="pointer-events-none relative mx-auto w-full min-h-10">
               <div
-                class="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center sm:gap-x-2.5"
-                :style="{ maxWidth: line.maxWidth }"
+                v-for="(line, bi) in storyLines"
+                :key="line.key"
+                :data-story-key="line.key"
+                class="absolute inset-0 flex items-center justify-center"
               >
-                <span
-                  v-for="(word, wi) in storyWords[bi]"
-                  :key="`${line.key}-${wi}`"
-                  class="landing-v2-story-word inline-block opacity-0 text-xl font-light uppercase leading-snug tracking-[0.15rem] will-change-transform sm:text-[2rem] sm:tracking-[0.15rem]"
-                  :class="line.gold ? 'text-gold' : 'text-ink'"
-                  :data-beat="bi"
-                  :data-wi="wi"
+                <div
+                  class="flex w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center sm:gap-x-2.5"
+                  :style="{ maxWidth: line.maxWidth }"
                 >
-                  {{ word }}
-                </span>
+                  <span
+                    v-for="(word, wi) in storyWords[bi]"
+                    :key="`${line.key}-${wi}`"
+                    class="landing-v2-story-word inline-block opacity-0 text-xl font-light uppercase leading-snug tracking-[0.15rem] will-change-transform sm:text-[2rem] sm:tracking-[0.15rem]"
+                    :class="line.gold ? 'text-gold' : 'text-ink'"
+                    :data-beat="bi"
+                    :data-wi="wi"
+                  >
+                    {{ word }}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </template>
-    </section>
+        </template>
+      </section>
 
-    <section
-      v-if="prefersReducedMotion"
-      aria-label="Product visual"
-      class="w-full"
-    >
-      <div
-        class="relative mx-auto aspect-square w-full max-h-[min(100dvh,52.5rem)] max-w-360 sm:aspect-[1/0.58] sm:max-h-none"
+      <section
+        v-if="prefersReducedMotion"
+        aria-label="Product visual"
+        class="w-full"
       >
-        <UiSkeletonImage
-          src="/images/landing-v2/feature-visual.png"
-          alt=""
-          class="absolute inset-0 h-full w-full object-cover"
-          width="2592"
-          height="2592"
-          densities="x1"
-        />
-      </div>
-    </section>
-    <section v-else aria-label="Product visual" class="w-full">
-      <div id="landing-v2-feature-reveal" class="relative h-[200dvh] w-full">
         <div
-          class="sticky top-0 sm:top-16 z-0 w-full h-dvh sm:h-[calc(100dvh-4rem)]"
+          class="relative mx-auto aspect-square w-full max-h-[min(100dvh,52.5rem)] max-w-360 sm:aspect-[1/0.58] sm:max-h-none"
         >
           <UiSkeletonImage
             src="/images/landing-v2/feature-visual.png"
@@ -609,226 +588,276 @@ function goToV2Section(item: (typeof V2_NAV_LINKS)[number]) {
             height="2592"
             densities="x1"
           />
+        </div>
+      </section>
+      <section v-else aria-label="Product visual" class="w-full">
+        <div id="landing-v2-feature-reveal" class="relative h-[200dvh] w-full">
           <div
-            id="landing-v2-reveal-mask"
-            class="relative box-border h-full w-full border-solid border-[5.5rem] border-canvas sm:border-[12rem]"
-          ></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="features" class="scroll-mt-16 py-14 sm:py-24">
-      <div
-        class="mx-auto flex max-w-360 flex-col items-center gap-12 sm:gap-18"
-      >
-        <div class="flex flex-col gap-2 text-center sm:gap-8">
-          <h2
-            class="text-xl max-w-68 sm:max-w-none font-light uppercase leading-normal tracking-[0.2rem] sm:text-[2rem] sm:tracking-[0.2rem]"
+            class="sticky top-0 sm:top-16 z-0 w-full h-dvh sm:h-[calc(100dvh-4rem)]"
           >
-            What Changes With La Persona
-          </h2>
-          <p
-            class="text-xs max-w-68 sm:max-w-110 mx-auto font-light leading-normal tracking-[0.035rem] text-ink/50 sm:text-sm sm:tracking-[0.056rem]"
-          >
-            With La Persona, your professional life starts to shift in small but
-            powerful—ways:
-          </p>
-        </div>
-
-        <div class="relative w-41.5 shrink-0 sm:w-61">
-          <div class="relative">
-            <div
-              ref="featureVideosEl"
-              class="absolute inset-[2.3%_5.4%_2.3%_5.4%] z-0 overflow-hidden rounded-[11%/5.5%]"
-            >
-              <video
-                v-for="(f, i) in changeFeatures"
-                :key="f.id"
-                :src="f.video"
-                muted
-                playsinline
-                class="absolute inset-0 h-full w-full object-cover transition-opacity"
-                :class="activeFeatureIndex === i ? 'opacity-100' : 'opacity-0'"
-                :style="{ transitionDuration: `${FEATURE_FADE_MS}ms` }"
-              />
-            </div>
             <UiSkeletonImage
-              src="/images/landing-v2/iphone-frame.webp"
+              src="/images/landing-v2/feature-visual.png"
               alt=""
-              class="relative z-10 h-auto w-full"
-            />
-          </div>
-        </div>
-
-        <div
-          class="flex w-full flex-col items-center gap-10 sm:max-w-none sm:gap-13 overflow-hidden"
-        >
-          <div
-            ref="featureTablistEl"
-            class="flex items-start justify-start sm:justify-center gap-x-13 w-full overflow-x-auto hide-scrollbar px-4"
-            role="tablist"
-            aria-label="Feature highlights"
-          >
-            <button
-              v-for="(f, i) in changeFeatures"
-              :key="f.id"
-              type="button"
-              role="tab"
-              :aria-selected="activeFeatureIndex === i"
-              class="shrink-0 flex flex-col items-center gap-2 border-none bg-transparent p-0 text-center text-xs font-light uppercase tracking-[0.175rem] sm:text-sm sm:tracking-[0.175rem]"
-              :class="
-                activeFeatureIndex === i
-                  ? 'text-ink'
-                  : 'text-ink/60 hover:text-ink/80'
-              "
-              @click="selectFeature(i)"
-            >
-              {{ f.label }}
-              <span
-                class="block h-px w-full origin-left bg-ink"
-                :style="{
-                  transform:
-                    activeFeatureIndex === i
-                      ? `scaleX(${featureProgress})`
-                      : 'scaleX(0)',
-                }"
-              />
-            </button>
-          </div>
-          <div class="relative sm:max-w-105 max-w-80">
-            <p
-              v-for="(f, i) in changeFeatures"
-              :key="f.id"
-              class="text-center text-xs font-light leading-normal tracking-[0.035rem] text-ink/50 sm:text-sm sm:tracking-[0.056rem] transition-opacity"
-              :class="[
-                activeFeatureIndex === i ? 'opacity-100' : 'opacity-0',
-                i === 0 ? 'relative' : 'absolute inset-0',
-              ]"
-              :style="{ transitionDuration: `${FEATURE_FADE_MS}ms` }"
-            >
-              {{ f.description }}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="why-la-persona" class="px-4 py-14 sm:py-24">
-      <div
-        class="mx-auto flex max-w-305 flex-col items-center gap-12 sm:gap-18"
-      >
-        <h2
-          class="text-center text-xl font-light uppercase leading-normal tracking-[0.15rem] sm:text-[2rem] sm:tracking-[0.15rem]"
-        >
-          Why choose La Persona
-        </h2>
-        <div
-          class="flex w-full flex-col items-stretch sm:flex-row sm:items-center"
-        >
-          <template v-for="(item, i) in whyItems" :key="item.title">
-            <div
-              class="hidden w-px shrink-0 self-stretch bg-ink/10 sm:block"
-              aria-hidden="true"
+              class="absolute inset-0 h-full w-full object-cover"
+              width="2592"
+              height="2592"
+              densities="x1"
             />
             <div
-              class="flex flex-1 flex-col gap-6 px-4 py-10 sm:gap-8 sm:border-none sm:px-13 sm:py-16"
-              :class="i > 0 ? 'border-t border-ink/10' : ''"
-            >
-              <h3
-                class="text-base font-light uppercase leading-normal tracking-[0.125rem] sm:text-xl sm:tracking-[0.125rem]"
-              >
-                {{ item.title }}
-              </h3>
-              <p
-                class="max-w-80 text-xs font-light leading-normal tracking-[0.0875rem] text-ink/40 sm:text-sm sm:tracking-[0.0875rem]"
-              >
-                {{ item.body }}
-              </p>
-            </div>
-          </template>
+              id="landing-v2-reveal-mask"
+              class="relative box-border h-full w-full border-solid border-[5.5rem] border-canvas sm:border-[12rem]"
+            ></div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section id="bespoke-cards" class="py-14 sm:py-24">
-      <div
-        class="mx-auto flex max-w-305.5 flex-col items-center gap-12 px-4 sm:gap-18 relative z-10"
-      >
-        <div class="flex flex-col items-center gap-8 text-center sm:gap-13">
-          <div class="flex flex-col gap-2 sm:gap-8">
+      <section id="features" class="scroll-mt-16 py-14 sm:py-24">
+        <div
+          class="mx-auto flex max-w-360 flex-col items-center gap-12 sm:gap-18"
+        >
+          <div class="flex flex-col gap-2 text-center sm:gap-8">
             <h2
-              class="text-xl font-light uppercase leading-normal tracking-[0.2rem] sm:text-[2rem] sm:tracking-[0.2rem]"
+              class="text-xl max-w-68 sm:max-w-none font-light uppercase leading-normal tracking-[0.2rem] sm:text-[2rem] sm:tracking-[0.2rem]"
             >
-              Bespoke Persona Cards
+              What Changes With La Persona
             </h2>
             <p
-              class="max-w-76 sm:max-w-105 mx-auto text-xs font-light leading-normal tracking-[0.035rem] text-ink/50 sm:text-sm sm:tracking-[0.056rem]"
+              class="text-xs max-w-68 sm:max-w-110 mx-auto font-light leading-normal tracking-[0.035rem] text-ink/50 sm:text-sm sm:tracking-[0.056rem]"
             >
-              Explore how professionals present themselves through
-              custom-designed cards. Each one crafted to reflect their own
-              identity, style, and standard.
+              With La Persona, your professional life starts to shift in small
+              but powerful—ways:
             </p>
           </div>
-          <NuxtLink
-            to="https://m.me/61571393589144"
-            target="_blank"
-            class="btn-press inline-flex h-10 sm:h-12 items-center justify-center rounded-full border border-ink/10 px-10 text-xs font-light uppercase tracking-[0.1rem] hover:bg-ink hover:text-ink-inverse sm:text-sm sm:tracking-[0.0875rem]"
+
+          <div class="relative w-41.5 shrink-0 sm:w-61">
+            <div class="relative">
+              <div
+                ref="featureVideosEl"
+                class="absolute inset-[2.3%_5.4%_2.3%_5.4%] z-0 overflow-hidden rounded-[11%/5.5%]"
+              >
+                <video
+                  v-for="(f, i) in changeFeatures"
+                  :key="f.id"
+                  :src="f.video"
+                  muted
+                  playsinline
+                  class="absolute inset-0 h-full w-full object-cover transition-opacity"
+                  :class="
+                    activeFeatureIndex === i ? 'opacity-100' : 'opacity-0'
+                  "
+                  :style="{ transitionDuration: `${FEATURE_FADE_MS}ms` }"
+                />
+              </div>
+              <UiSkeletonImage
+                src="/images/landing-v2/iphone-frame.webp"
+                alt=""
+                class="relative z-10 h-auto w-full"
+              />
+            </div>
+          </div>
+
+          <div
+            class="flex w-full flex-col items-center gap-10 sm:max-w-none sm:gap-13 overflow-hidden"
           >
-            Talk to Us
-          </NuxtLink>
+            <div
+              ref="featureTablistEl"
+              class="flex items-start justify-start sm:justify-center gap-x-13 w-full overflow-x-auto hide-scrollbar px-4"
+              role="tablist"
+              aria-label="Feature highlights"
+            >
+              <button
+                v-for="(f, i) in changeFeatures"
+                :key="f.id"
+                type="button"
+                role="tab"
+                :aria-selected="activeFeatureIndex === i"
+                class="shrink-0 flex flex-col items-center gap-2 border-none bg-transparent p-0 text-center text-xs font-light uppercase tracking-[0.175rem] sm:text-sm sm:tracking-[0.175rem]"
+                :class="
+                  activeFeatureIndex === i
+                    ? 'text-ink'
+                    : 'text-ink/60 hover:text-ink/80'
+                "
+                @click="selectFeature(i)"
+              >
+                {{ f.label }}
+                <span
+                  class="block h-px w-full origin-left bg-ink"
+                  :style="{
+                    transform:
+                      activeFeatureIndex === i
+                        ? `scaleX(${featureProgress})`
+                        : 'scaleX(0)',
+                  }"
+                />
+              </button>
+            </div>
+            <div class="relative sm:max-w-105 max-w-80">
+              <p
+                v-for="(f, i) in changeFeatures"
+                :key="f.id"
+                class="text-center text-xs font-light leading-normal tracking-[0.035rem] text-ink/50 sm:text-sm sm:tracking-[0.056rem] transition-opacity"
+                :class="[
+                  activeFeatureIndex === i ? 'opacity-100' : 'opacity-0',
+                  i === 0 ? 'relative' : 'absolute inset-0',
+                ]"
+                :style="{ transitionDuration: `${FEATURE_FADE_MS}ms` }"
+              >
+                {{ f.description }}
+              </p>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div
-        class="relative w-screen max-w-none overflow-hidden aspect-square sm:aspect-[1/0.58] sm:max-h-dvh -mt-20 sm:-mt-48 -mb-20 sm:-mb-56"
-        style="margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw)"
-      >
-        <canvas
-          ref="bespokeCanvasEl"
-          class="absolute inset-0 h-full w-full pointer-events-none sm:pointer-events-auto"
-        />
-      </div>
-    </section>
+      <section id="why-la-persona" class="px-4 py-14 sm:py-24">
+        <div
+          class="mx-auto flex max-w-305 flex-col items-center gap-12 sm:gap-18"
+        >
+          <h2
+            class="text-center text-xl font-light uppercase leading-normal tracking-[0.15rem] sm:text-[2rem] sm:tracking-[0.15rem]"
+          >
+            Why choose La Persona
+          </h2>
+          <div
+            class="flex w-full flex-col items-stretch sm:flex-row sm:items-center"
+          >
+            <template v-for="(item, i) in whyItems" :key="item.title">
+              <div
+                class="hidden w-px shrink-0 self-stretch bg-ink/10 sm:block"
+                aria-hidden="true"
+              />
+              <div
+                class="flex flex-1 flex-col gap-6 px-4 py-10 sm:gap-8 sm:border-none sm:px-13 sm:py-16"
+                :class="i > 0 ? 'border-t border-ink/10' : ''"
+              >
+                <h3
+                  class="text-base font-light uppercase leading-normal tracking-[0.125rem] sm:text-xl sm:tracking-[0.125rem]"
+                >
+                  {{ item.title }}
+                </h3>
+                <p
+                  class="max-w-80 text-xs font-light leading-normal tracking-[0.0875rem] text-ink/40 sm:text-sm sm:tracking-[0.0875rem]"
+                >
+                  {{ item.body }}
+                </p>
+              </div>
+            </template>
+          </div>
+        </div>
+      </section>
 
-    <section id="landing-v2-final-cta" class="px-4 py-20 sm:px-58.5 sm:py-33">
-      <div
-        class="mx-auto flex max-w-127.5 flex-col items-center gap-10 sm:gap-13"
+      <section id="bespoke-cards" class="py-14 sm:py-24">
+        <div
+          class="mx-auto flex max-w-305.5 flex-col items-center gap-12 px-4 sm:gap-18 relative z-10"
+        >
+          <div class="flex flex-col items-center gap-8 text-center sm:gap-13">
+            <div class="flex flex-col gap-2 sm:gap-8">
+              <h2
+                class="text-xl font-light uppercase leading-normal tracking-[0.2rem] sm:text-[2rem] sm:tracking-[0.2rem]"
+              >
+                Bespoke Persona Cards
+              </h2>
+              <p
+                class="max-w-76 sm:max-w-105 mx-auto text-xs font-light leading-normal tracking-[0.035rem] text-ink/50 sm:text-sm sm:tracking-[0.056rem]"
+              >
+                Explore how professionals present themselves through
+                custom-designed cards. Each one crafted to reflect their own
+                identity, style, and standard.
+              </p>
+            </div>
+            <NuxtLink
+              to="https://m.me/61571393589144"
+              target="_blank"
+              class="btn-press inline-flex h-10 sm:h-12 items-center justify-center rounded-full border border-ink/10 px-10 text-xs font-light uppercase tracking-[0.1rem] hover:bg-ink hover:text-ink-inverse sm:text-sm sm:tracking-[0.0875rem]"
+            >
+              Talk to Us
+            </NuxtLink>
+          </div>
+        </div>
+
+        <div
+          class="relative w-screen max-w-none overflow-hidden aspect-square sm:aspect-[1/0.58] sm:max-h-dvh -mt-20 sm:-mt-48 -mb-20 sm:-mb-56"
+          style="margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw)"
+        >
+          <canvas
+            ref="bespokeCanvasEl"
+            class="absolute inset-0 h-full w-full pointer-events-none sm:pointer-events-auto"
+          />
+        </div>
+      </section>
+
+      <section
+        v-if="faqs?.items.length"
+        id="faq"
+        class="px-4 py-14 sm:pt-24 sm:pb-10"
       >
+        <MarketingFaq title="FAQ" :sections="faqs.items">
+          <template #footer>
+            Still have questions? Contact our team at&nbsp;<a
+              :href="`mailto:${contactEmail}`"
+              class="text-ink underline underline-offset-4 hover:text-gold"
+            >
+              {{ contactEmail }} </a
+            >.
+          </template>
+        </MarketingFaq>
+      </section>
+
+      <section id="landing-v2-final-cta" class="px-4 py-20 sm:px-58.5 sm:py-33">
+        <div
+          class="mx-auto flex max-w-127.5 flex-col items-center gap-10 sm:gap-13"
+        >
+          <p
+            class="max-w-80 text-center text-xl font-light uppercase leading-snug tracking-[0.15rem] sm:max-w-127.5 sm:text-[2rem] sm:tracking-[0.15rem]"
+          >
+            Every meaningful connection starts with a great introduction.
+          </p>
+          <UButton
+            :to="messengerUrl"
+            target="_blank"
+            size="xl"
+            class="h-11 justify-center rounded-full bg-ink px-10 text-xs font-light uppercase tracking-[0.1rem] text-ink-inverse sm:text-sm sm:tracking-[0.0875rem]"
+          >
+            Get Started Now
+          </UButton>
+        </div>
+      </section>
+    </main>
+    <footer class="px-4 pt-5 sm:pt-12 pb-5 sm:pb-10 sm:px-12">
+      <!-- <footer
+      class="border-t border-ink/10 px-4 pt-5 sm:pt-12 pb-5 sm:pb-10 sm:px-12"
+    > -->
+      <div
+        class="mx-auto flex max-w-360 flex-col gap-4 sm:gap-6 sm:flex-row items-center sm:justify-between"
+      >
+        <nav
+          class="flex flex-wrap items-center gap-6 text-xs font-light uppercase tracking-[0.075rem] text-ink/40"
+          aria-label="Footer"
+        >
+          <a href="#" class="hover:text-ink transition">Contact</a>
+          <a href="/privacy-policy" class="hover:text-ink transition">Terms</a>
+          <a href="/privacy-policy" class="hover:text-ink transition">
+            Privacy
+          </a>
+        </nav>
         <p
-          class="max-w-80 text-center text-xl font-light uppercase leading-snug tracking-[0.15rem] sm:max-w-127.5 sm:text-[2rem] sm:tracking-[0.15rem]"
+          class="flex flex-wrap items-center gap-6 text-xs font-light uppercase tracking-[0.075rem] text-ink/40"
         >
-          Every meaningful connection starts with a great introduction.
+          © la persona. All rights reserved.
         </p>
-        <UButton
-          :to="messengerUrl"
-          target="_blank"
-          size="xl"
-          class="h-11 justify-center rounded-full bg-ink px-10 text-xs font-light uppercase tracking-[0.1rem] text-ink-inverse sm:text-sm sm:tracking-[0.0875rem]"
-        >
-          Get Started Now
-        </UButton>
       </div>
-    </section>
-  </main>
-  <footer
-    class="border-t border-ink/10 px-4 pt-5 sm:pt-12 pb-5 sm:pb-10 sm:px-12"
-  >
+    </footer>
     <div
-      class="mx-auto flex max-w-360 flex-col gap-6 sm:flex-row items-center sm:justify-between"
+      class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-auto min-h-100 w-full overflow-hidden"
     >
-      <nav
-        class="flex flex-wrap items-center gap-6 text-xs font-light uppercase tracking-[0.075rem] text-ink/40"
-        aria-label="Footer"
-      >
-        <a href="#" class="hover:text-ink">Contact</a>
-        <a href="/privacy-policy" class="hover:text-ink">Terms</a>
-        <a href="/privacy-policy" class="hover:text-ink">Privacy</a>
-      </nav>
-      <p
-        class="text-[0.6875rem] font-light uppercase tracking-[0.06875rem] text-ink/30"
-      >
-        © la persona. All rights reserved.
-      </p>
+      <img
+        src="/images/wallpaper-founders.webp"
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        decoding="async"
+        class="h-auto w-full object-cover absolute inset-0 top-auto scale-[2.2] sm:scale-100 origin-bottom-left"
+      />
     </div>
-  </footer>
+  </div>
 </template>

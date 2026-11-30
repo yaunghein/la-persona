@@ -63,6 +63,7 @@ export const ROUTES = {
     CARDS: `${THAKHIN_ROOT}/cards`,
     INVITATIONS: `${THAKHIN_ROOT}/invitations`,
     INBOX: `${THAKHIN_ROOT}/inbox`,
+    FAQS: `${THAKHIN_ROOT}/faqs`,
   },
   API: '/api',
 } as const;

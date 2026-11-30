@@ -20,5 +20,6 @@ export * from './card-assignment';
 export * from './retired-card-slug';
 export * from './contact-label';
 export * from './attendee-label';
+export * from './faq';
 
 import './relations';

@@ -211,6 +211,13 @@
       "when": 1795603681774,
       "tag": "0029_background_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796023023932,
+      "tag": "0030_faq",
+      "breakpoints": true
     }
   ]
 }

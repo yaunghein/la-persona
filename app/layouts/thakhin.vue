@@ -84,6 +84,12 @@ const links = computed(() => {
       to: ROUTES.THAKHIN.INBOX,
       onSelect: close,
     },
+    {
+      label: 'FAQs',
+      icon: 'i-material-symbols:help-outline-sharp',
+      to: ROUTES.THAKHIN.FAQS,
+      onSelect: close,
+    },
   ] satisfies NavigationMenuItem[];
 });
 
@@ -97,6 +103,7 @@ const pageLabel: Record<string, string> = {
   [ROUTES.THAKHIN.CARDS]: 'Cards',
   [ROUTES.THAKHIN.INVITATIONS]: 'Invitations',
   [ROUTES.THAKHIN.INBOX]: 'Inbox',
+  [ROUTES.THAKHIN.FAQS]: 'FAQs',
 };
 
 const currentPageLabel = computed(() => {

@@ -48,6 +48,13 @@ import type {
   FeedbackKind,
 } from '~~/shared/contracts/feedback';
 import type {
+  CreateFaqRequest,
+  CreateFaqSectionRequest,
+  FaqSection,
+  UpdateFaqRequest,
+  UpdateFaqSectionRequest,
+} from '~~/shared/contracts/marketing';
+import type {
   CreateOnboardingInvitationRequest,
   OnboardingInvitationSummary,
 } from '~~/shared/contracts/onboarding';
@@ -86,6 +93,7 @@ export const adminQueryKeys = {
     [...adminQueryKeys.all, 'cards', claimed ?? 'any'] as const,
   onboardingInvitations: () =>
     [...adminQueryKeys.all, 'onboarding-invitations'] as const,
+  faqSections: () => [...adminQueryKeys.all, 'faq-sections'] as const,
 };
 
 const url = (path: string): string => `/api/admin/${path}`;
@@ -278,8 +286,35 @@ export function useOnboardingInvitationsQuery() {
   });
 }
 
+export function useAdminFaqSectionsQuery() {
+  return useQuery({
+    queryKey: adminQueryKeys.faqSections(),
+    queryFn: () => $fetch<Collection<FaqSection>>(url('faq-sections')),
+    select: (collection) => collection.items,
+  });
+}
+
 /** Imperative back-office calls; callers refresh with `useInvalidateAdmin`. */
 export const adminApi = {
+  createFaqSection: (request: CreateFaqSectionRequest) =>
+    $fetch(url('faq-sections'), { method: 'POST', body: request }),
+  updateFaqSection: (sectionId: string, changes: UpdateFaqSectionRequest) =>
+    $fetch(url(`faq-sections/${sectionId}`), {
+      method: 'PATCH',
+      body: changes,
+    }),
+  deleteFaqSection: (sectionId: string) =>
+    $fetch<void>(url(`faq-sections/${sectionId}`), { method: 'DELETE' }),
+  createFaq: (sectionId: string, request: CreateFaqRequest) =>
+    $fetch(url(`faq-sections/${sectionId}/faqs`), {
+      method: 'POST',
+      body: request,
+    }),
+  updateFaq: (faqId: string, changes: UpdateFaqRequest) =>
+    $fetch(url(`faqs/${faqId}`), { method: 'PATCH', body: changes }),
+  deleteFaq: (faqId: string) =>
+    $fetch<void>(url(`faqs/${faqId}`), { method: 'DELETE' }),
+
   deleteFeedback: (feedbackId: string) =>
     $fetch<void>(url(`feedback/${feedbackId}`), { method: 'DELETE' }),
 
