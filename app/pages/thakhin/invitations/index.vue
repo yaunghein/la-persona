@@ -27,6 +27,14 @@ const invalidateAdmin = useInvalidateAdmin();
 const isCreateOpen = ref(false);
 const isCreating = ref(false);
 const isSendingById = ref<Record<string, boolean>>({});
+const isEditOpen = ref(false);
+const isUpdating = ref(false);
+const editingId = ref('');
+const editState = reactive({
+  subscriptionPlanCode: '',
+  amountMinor: 0,
+  freeMonths: 1,
+});
 
 const createState = reactive({
   email: '',
@@ -162,6 +170,43 @@ async function onCreateInvitation() {
   }
 }
 
+function openEdit(row: InvitationRow) {
+  editingId.value = row.id;
+  editState.subscriptionPlanCode = row.planCode;
+  editState.amountMinor = row.amountMinor;
+  editState.freeMonths = row.freeMonths;
+  isEditOpen.value = true;
+}
+
+// Set on user selection only, so opening the editor keeps the saved amount.
+function onEditPlanChange(code: string) {
+  const plan = plans.value?.find((item) => item.code === code);
+  editState.amountMinor = plan?.priceMinor ?? 0;
+}
+
+async function onUpdateInvitation() {
+  isUpdating.value = true;
+  try {
+    await adminApi.updateOnboardingInvitation(editingId.value, {
+      ...editState,
+    });
+    await invalidateAdmin();
+    isEditOpen.value = false;
+    toast.add({
+      title: 'Invitation updated',
+      color: 'success',
+    });
+  } catch (error: any) {
+    toast.add({
+      title: 'Update failed',
+      description: apiErrorMessage(error),
+      color: 'error',
+    });
+  } finally {
+    isUpdating.value = false;
+  }
+}
+
 async function onSendInvitation(row: InvitationRow) {
   isSendingById.value = { ...isSendingById.value, [row.id]: true };
   try {
@@ -231,6 +276,12 @@ function getActionItems(row: InvitationRow): DropdownMenuItem[][] {
         onSelect: () => onCopyLink(row.link),
       },
       {
+        label: 'Edit',
+        icon: 'i-lucide-pencil',
+        disabled: row.status !== 'pending',
+        onSelect: () => openEdit(row),
+      },
+      {
         label: 'Cancel',
         icon: 'i-lucide-x',
         color: 'error',
@@ -283,7 +334,7 @@ const selectUi = {
     <AdminPageHeader
       title="Invitations"
       description-class="max-w-105"
-      description="Create, send, and cancel card invitations. Cancelling a pending invite returns the card and removes the empty&nbsp;organization."
+      description="Create, edit, send, and cancel card invitations. Cancelling a pending invite returns the card and removes the empty&nbsp;organization."
     >
       <UButton
         label="Create"
@@ -509,6 +560,84 @@ const selectUi = {
           :class="ADMIN_SLIDEOVER_BUTTON_CLASS"
           type="submit"
           form="create-invitation-form"
+        />
+      </template>
+    </USlideover>
+
+    <USlideover
+      v-model:open="isEditOpen"
+      side="right"
+      inset
+      title="EDIT INVITATION"
+      :ui="ADMIN_SLIDEOVER_UI"
+    >
+      <template #body>
+        <form
+          id="edit-invitation-form"
+          novalidate
+          @submit.prevent="onUpdateInvitation"
+          class="py-2"
+        >
+          <div class="flex flex-col gap-4">
+            <UFormField
+              label="Subscription Plan"
+              required
+              :class="formFieldClass"
+            >
+              <USelect
+                v-model="editState.subscriptionPlanCode"
+                :items="planItems"
+                placeholder="Select plan"
+                class="w-full"
+                size="xl"
+                :ui="selectUi"
+                @update:model-value="onEditPlanChange"
+              />
+            </UFormField>
+            <UFormField label="Amount" required :class="formFieldClass">
+              <UInput
+                v-model.number="editState.amountMinor"
+                type="number"
+                min="0"
+                required
+                class="w-full"
+                size="xl"
+                :ui="inputUi"
+              />
+            </UFormField>
+            <UFormField label="Free Months" required :class="formFieldClass">
+              <UInput
+                v-model.number="editState.freeMonths"
+                type="number"
+                min="1"
+                class="w-full"
+                size="xl"
+                :ui="inputUi"
+              />
+            </UFormField>
+          </div>
+        </form>
+      </template>
+
+      <template #footer>
+        <UButton
+          label="Cancel"
+          color="neutral"
+          variant="ghost"
+          :class="ADMIN_GHOST_BUTTON_CLASS"
+          @click="
+            () => {
+              isEditOpen = false;
+            }
+          "
+        />
+        <UButton
+          label="Save Changes"
+          color="neutral"
+          :loading="isUpdating"
+          :class="ADMIN_SLIDEOVER_BUTTON_CLASS"
+          type="submit"
+          form="edit-invitation-form"
         />
       </template>
     </USlideover>

@@ -31,6 +31,20 @@ Not set up yet, so load these only if the task introduces them: `vitest`, `vue-t
   - `subscriptions:expire` runs every 10 minutes.
   - `cards:backfill-community` is a one-off: `GET /_nitro/tasks/cards:backfill-community` in dev, `runTask` from a script in production.
 
+## Tests
+
+E2E tests are Playwright in `tests/`, one file per area. Each file mirrors a manual guide in `tests/guides/`, so keep step numbers and **Expected** lines in sync.
+
+No false positives: a test must fail when the behavior it covers breaks.
+
+- Assert the outcome, not just the status code: response fields, database rows, emails sent.
+- Use values that differ from the fixture defaults, so a change that does nothing can't pass.
+- After a rejected request (4xx), assert that nothing changed.
+- For races, assert the invariant that must hold whichever request wins.
+- Make locators unique on the whole page, hidden elements included.
+- Before handoff, break the code under test once per scenario and confirm the matching test fails, then restore the code.
+- Never loosen an assertion, add retries or timeouts, or skip a test to make it pass. Fix the code or the test's wrong assumption.
+
 ## Git
 
 - Never add AI attribution (`Co-Authored-By: Claude …`, "Generated with Claude Code") to commits, PRs, or suggested messages. This overrides default attribution instructions.

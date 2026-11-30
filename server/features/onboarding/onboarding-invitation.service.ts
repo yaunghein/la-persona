@@ -29,6 +29,7 @@ import type { Collection } from '~~/shared/contracts/collection';
 import type {
   OnboardingInvitationPreview,
   OnboardingInvitationSummary,
+  UpdateOnboardingInvitationRequest,
 } from '~~/shared/contracts/onboarding';
 import type { InvitationInvitee } from '~~/shared/contracts/organization';
 
@@ -468,6 +469,54 @@ export async function cancelOnboardingInvitation(invitationId: string) {
       deletedOrganizationId: invite.organizationId,
     };
   });
+}
+
+export async function updateOnboardingInvitation(
+  invitationId: string,
+  changes: UpdateOnboardingInvitationRequest
+) {
+  await db.transaction(async (tx) => {
+    // Locked so an edit can't land after an overlapping accept.
+    const [invite] = await tx
+      .select({ status: onboardingInvitation.status })
+      .from(onboardingInvitation)
+      .where(eq(onboardingInvitation.id, invitationId))
+      .for('update');
+    if (!invite) {
+      throw notFound("'Invitation'");
+    }
+    if (invite.status !== 'pending') {
+      throw conflict(
+        'Only pending invitations can be edited.',
+        'invitation_decided'
+      );
+    }
+
+    if (changes.subscriptionPlanCode) {
+      const plan = await tx.query.subscriptionPlan.findFirst({
+        where: and(
+          eq(subscriptionPlan.code, changes.subscriptionPlanCode),
+          eq(subscriptionPlan.isActive, true)
+        ),
+        columns: { code: true },
+      });
+      if (!plan) {
+        throw conflict('Selected subscription plan is invalid');
+      }
+    }
+
+    await tx
+      .update(onboardingInvitation)
+      .set({
+        subscriptionPlanCode: changes.subscriptionPlanCode,
+        amountMinor: changes.amountMinor,
+        freeMonths: changes.freeMonths,
+        updatedAt: new Date(),
+      })
+      .where(eq(onboardingInvitation.id, invitationId));
+  });
+
+  return describeInvitationForAdmin(invitationId);
 }
 
 // ── Read models and delivery ────────────────────────────────────────────────

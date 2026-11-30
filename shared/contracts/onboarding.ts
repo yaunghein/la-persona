@@ -25,9 +25,29 @@ export type CreateOnboardingInvitationRequest = z.infer<
   typeof CreateOnboardingInvitationRequest
 >;
 
-export const CancelOnboardingInvitationRequest = z.object({
-  status: z.literal('canceled'),
-});
+export const CancelOnboardingInvitationRequest = z
+  .object({
+    status: z.literal('canceled'),
+  })
+  .strict();
+
+/** Only fields first read when the invite is accepted, so no resend is needed. */
+export const UpdateOnboardingInvitationRequest = z
+  .object({
+    subscriptionPlanCode: z.string().trim().min(1).optional(),
+    amountMinor: z.coerce.number().int().min(0).optional(),
+    freeMonths: z.coerce.number().int().min(1).max(120).optional(),
+  })
+  .strict();
+
+export type UpdateOnboardingInvitationRequest = z.infer<
+  typeof UpdateOnboardingInvitationRequest
+>;
+
+export const PatchOnboardingInvitationRequest = z.union([
+  CancelOnboardingInvitationRequest,
+  UpdateOnboardingInvitationRequest,
+]);
 
 export const AcceptOnboardingInvitationRequest = z.object({
   status: z.literal('accepted'),

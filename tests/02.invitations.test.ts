@@ -126,6 +126,35 @@ function cancelOnboarding(T: Person, invitationId: string) {
   });
 }
 
+function editOnboarding(
+  T: Person,
+  invitationId: string,
+  changes: Record<string, unknown>
+) {
+  return T.api.patch(`/api/admin/onboarding-invitations/${invitationId}`, {
+    data: changes,
+  });
+}
+
+async function invitationTerms(invitationId: string) {
+  const [row] = await sql(
+    `select status, subscription_plan_code, amount_minor, free_months,
+       resend_count, expires_at from onboarding_invitation where id = $1`,
+    [invitationId]
+  );
+  return row;
+}
+
+async function systemPaymentItem(invitationId: string) {
+  const [item] = await sql(
+    `select i.plan_code, i.amount_minor from subscription_payment_item i
+     join subscription_payment p on p.id = i.payment_id
+     where p.receipt_url = $1`,
+    [`system:onboarding-invitation:${invitationId}`]
+  );
+  return item;
+}
+
 async function systemPayments(invitationId: string) {
   return sql(`select id from subscription_payment where receipt_url = $1`, [
     `system:onboarding-invitation:${invitationId}`,
@@ -942,6 +971,205 @@ test.describe('Part 2.5: Onboarding invites', () => {
     expect((await acceptOnboarding(N2, second.id)).status()).toBe(200);
     expect(await organizationCount(N2)).toBe(1);
   });
+
+  test('2.5.13 edit a pending invite', async ({ world }) => {
+    const email = uniqueEmail('onboard');
+    const { T, id, cardId } = await onboarding(world, email);
+    await waitForEmail(email, CARD_READY_SUBJECT);
+    const before = await invitationTerms(id);
+
+    const edited = await editOnboarding(T, id, {
+      subscriptionPlanCode: 'premium',
+      amountMinor: 150000,
+      freeMonths: 6,
+    });
+    expect(edited.status(), await edited.text()).toBe(200);
+    expect(await edited.json()).toMatchObject({
+      id,
+      status: 'pending',
+      planCode: 'premium',
+      planName: 'Premium',
+      amountMinor: 150000,
+      freeMonths: 6,
+    });
+
+    // A partial edit changes only what it names.
+    const partial = await editOnboarding(T, id, { freeMonths: 5 });
+    expect(partial.status(), await partial.text()).toBe(200);
+    const after = await invitationTerms(id);
+    expect(after).toMatchObject({
+      status: 'pending',
+      subscription_plan_code: 'premium',
+      amount_minor: 150000,
+      free_months: 5,
+      resend_count: before!.resend_count,
+    });
+    expect(after!.expires_at.getTime()).toBe(before!.expires_at.getTime());
+    expect(await emailsTo(email, CARD_READY_SUBJECT)).toBe(1);
+
+    const P = await world.person('onboard', email);
+    const preview = await P.api.get(`/api/onboarding-invitations/${id}`);
+    expect(preview.status()).toBe(200);
+    expect(await preview.json()).toMatchObject({
+      planName: 'Premium',
+      freeMonths: 5,
+    });
+
+    expect((await acceptOnboarding(P, id)).status()).toBe(200);
+    expect(await systemPaymentItem(id)).toMatchObject({
+      plan_code: 'premium',
+      amount_minor: 150000,
+    });
+    const [subscription] = await sql(
+      `select plan_code, current_period_end_at from card_subscription where card_id = $1`,
+      [cardId]
+    );
+    expect(subscription?.plan_code).toBe('premium');
+    const months =
+      (subscription!.current_period_end_at.getTime() - Date.now()) /
+      (30 * 86_400_000);
+    expect(months).toBeGreaterThan(4.9);
+    expect(months).toBeLessThan(5.2);
+  });
+
+  test('2.5.14 only pending invites can be edited', async ({ world }) => {
+    const email = uniqueEmail('onboard');
+    const accepted = await onboarding(world, email);
+    const P = await world.person('onboard', email);
+    expect((await acceptOnboarding(P, accepted.id)).status()).toBe(200);
+    await expectError(
+      await editOnboarding(accepted.T, accepted.id, { freeMonths: 9 }),
+      409,
+      'Only pending invitations can be edited.'
+    );
+    expect(await invitationTerms(accepted.id)).toMatchObject({
+      status: 'accepted',
+      free_months: 3,
+    });
+    expect(await systemPaymentItem(accepted.id)).toMatchObject({
+      plan_code: 'standard',
+      amount_minor: 0,
+    });
+
+    const cancelled = await onboarding(world, uniqueEmail('onboard'));
+    expect((await cancelOnboarding(cancelled.T, cancelled.id)).status()).toBe(
+      200
+    );
+    await expectError(
+      await editOnboarding(cancelled.T, cancelled.id, { freeMonths: 9 }),
+      409,
+      'Only pending invitations can be edited.'
+    );
+    expect(await invitationTerms(cancelled.id)).toMatchObject({
+      status: 'cancelled',
+      free_months: 3,
+    });
+
+    // Still pending, so Thakhin can fix it before resending (2.5.6).
+    const expired = await onboarding(world, uniqueEmail('onboard'));
+    await sql(
+      `update onboarding_invitation set expires_at = now() - interval '1 minute' where id = $1`,
+      [expired.id]
+    );
+    expect(
+      (await editOnboarding(expired.T, expired.id, { freeMonths: 9 })).status()
+    ).toBe(200);
+    expect((await invitationTerms(expired.id))?.free_months).toBe(9);
+
+    await expectError(
+      await editOnboarding(expired.T, 'no-such-invitation', { freeMonths: 9 }),
+      404
+    );
+  });
+
+  test('2.5.15 edit validation', async ({ world }) => {
+    const email = uniqueEmail('onboard');
+    const { T, id, cardId } = await onboarding(world, email);
+    for (const body of [
+      { freeMonths: 0 },
+      { freeMonths: 121 },
+      { amountMinor: -1 },
+      { amountMinor: 1.5 },
+      { email: uniqueEmail('other') },
+      { cardId: 'another-card' },
+      { expirationMinutes: 10 },
+      { status: 'accepted' },
+      { status: 'canceled', freeMonths: 9 },
+    ]) {
+      const response = await editOnboarding(T, id, body);
+      expect(response.status(), JSON.stringify(body)).toBe(400);
+    }
+
+    await expectError(
+      await editOnboarding(T, id, { subscriptionPlanCode: 'no-such-plan' }),
+      409,
+      'Selected subscription plan is invalid'
+    );
+    const retired = `retired-${crypto.randomUUID().slice(0, 8)}`;
+    await sql(
+      `insert into subscription_plan (id, code, name, price_minor, is_active)
+       values ($1, $1, 'Retired', 1000, false)`,
+      [retired]
+    );
+    await expectError(
+      await editOnboarding(T, id, {
+        subscriptionPlanCode: retired,
+        freeMonths: 9,
+      }),
+      409,
+      'Selected subscription plan is invalid'
+    );
+
+    expect(await invitationTerms(id)).toMatchObject({
+      status: 'pending',
+      subscription_plan_code: 'standard',
+      amount_minor: 0,
+      free_months: 3,
+    });
+    const [invitation] = await sql(
+      `select email, card_id from onboarding_invitation where id = $1`,
+      [id]
+    );
+    expect(invitation).toMatchObject({
+      email: email.toLowerCase(),
+      card_id: cardId,
+    });
+  });
+
+  test('2.5.16 edit from the Thakhin table', async ({ world }) => {
+    test.slow();
+    const email = uniqueEmail('onboard');
+    const { T, id } = await onboarding(world, email);
+    const page = await T.context.newPage();
+    await gotoHydrated(page, '/thakhin/invitations');
+    await page.getByPlaceholder('Search email, org, or card').fill(email);
+    await page
+      .locator('tr', { hasText: email })
+      .getByRole('button', { name: 'Open menu' })
+      .click();
+    await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+
+    const panel = page.getByRole('dialog');
+    const amount = panel.getByLabel('Amount', { exact: true });
+    const freeMonths = panel.getByLabel('Free Months', { exact: true });
+    // Opening the editor keeps the saved amount instead of the plan price.
+    await expect(amount).toHaveValue('0');
+    await expect(freeMonths).toHaveValue('3');
+
+    await panel.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Premium', exact: true }).click();
+    await expect(amount).toHaveValue('150000');
+    await freeMonths.fill('6');
+    await panel.getByRole('button', { name: 'Save Changes' }).click();
+    await expect(page.getByText('Invitation updated').first()).toBeVisible();
+
+    expect(await invitationTerms(id)).toMatchObject({
+      status: 'pending',
+      subscription_plan_code: 'premium',
+      amount_minor: 150000,
+      free_months: 6,
+    });
+  });
 });
 
 test.describe('Part 2.6: Company card invites', () => {
@@ -1098,6 +1326,8 @@ test.describe('Part 2.7: Access checks (API)', () => {
       ).status()
     ).toBe(404);
     expect((await cancelOnboarding(M, id)).status()).toBe(404);
+    expect((await editOnboarding(M, id, { freeMonths: 9 })).status()).toBe(404);
+    expect((await invitationTerms(id))?.free_months).toBe(3);
   });
 });
 
@@ -1209,6 +1439,35 @@ test.describe('Part 2.8: Reliability (API)', () => {
     ).toBeTruthy();
     if (accepted.status() === 200) expect(card?.user_id).toBe(P.userId);
     else expect(card?.user_id).toBeNull();
+  });
+
+  test('2.8.6b edit while the invitee accepts (onboarding)', async ({
+    world,
+  }) => {
+    const email = uniqueEmail('onboard');
+    const { T, id } = await onboarding(world, email);
+    const P = await world.person('onboard', email);
+    const [accepted, edited] = await Promise.all([
+      acceptOnboarding(P, id),
+      editOnboarding(T, id, {
+        subscriptionPlanCode: 'premium',
+        amountMinor: 150000,
+      }),
+    ]);
+    expect(accepted.status(), await accepted.text()).toBe(200);
+    const item = await systemPaymentItem(id);
+    if (edited.status() === 200) {
+      expect(item).toMatchObject({
+        plan_code: 'premium',
+        amount_minor: 150000,
+      });
+    } else {
+      await expectError(edited, 409, 'Only pending invitations can be edited.');
+      expect(item).toMatchObject({ plan_code: 'standard', amount_minor: 0 });
+    }
+    expect((await invitationTerms(id))?.subscription_plan_code).toBe(
+      item?.plan_code
+    );
   });
 
   test('2.8.7 email is down', async ({ world }) => {

@@ -57,6 +57,7 @@ import type {
 import type {
   CreateOnboardingInvitationRequest,
   OnboardingInvitationSummary,
+  UpdateOnboardingInvitationRequest,
 } from '~~/shared/contracts/onboarding';
 import type {
   AdminOrganizationDetail,
@@ -420,6 +421,14 @@ export const adminApi = {
       {
         method: 'POST',
       }
+    ),
+  updateOnboardingInvitation: (
+    invitationId: string,
+    changes: UpdateOnboardingInvitationRequest
+  ) =>
+    $fetch<OnboardingInvitationSummary>(
+      url(`onboarding-invitations/${invitationId}`),
+      { method: 'PATCH', body: changes }
     ),
   cancelOnboardingInvitation: (invitationId: string) =>
     $fetch<{ id: string }>(url(`onboarding-invitations/${invitationId}`), {
