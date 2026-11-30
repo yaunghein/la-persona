@@ -823,7 +823,7 @@ function goToV2Section(item: (typeof V2_NAV_LINKS)[number]) {
         </div>
       </section>
     </main>
-    <footer class="px-4 pt-5 sm:pt-12 pb-5 sm:pb-10 sm:px-12">
+    <footer class="px-4 pt-5 sm:pt-32 pb-5 sm:pb-10 sm:px-12">
       <!-- <footer
       class="border-t border-ink/10 px-4 pt-5 sm:pt-12 pb-5 sm:pb-10 sm:px-12"
     > -->
@@ -848,7 +848,7 @@ function goToV2Section(item: (typeof V2_NAV_LINKS)[number]) {
       </div>
     </footer>
     <div
-      class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-auto min-h-100 w-full overflow-hidden"
+      class="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-auto min-h-100 w-full overflow-hidden mix-blend-lighten"
     >
       <img
         src="/images/wallpaper-founders.webp"
