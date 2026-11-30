@@ -193,7 +193,8 @@ export default defineNuxtConfig({
         statusCode: 302,
       },
     },
-    '/': { prerender: true },
+    // Not prerendered: FAQs are edited in Thakhin, so the page must re-read them at runtime.
+    '/': { swr: 600 },
     '/privacy-policy': { prerender: true },
     '/platform': { ssr: false },
     '/platform/**': { ssr: false },
