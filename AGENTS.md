@@ -18,6 +18,7 @@ Project skills are in `.agents/skills/` (symlinked to `.claude/skills/`). Load o
 - `vue-debug-guides`: runtime errors, hydration mismatches
 - `vueuse-functions`: when a VueUse composable replaces hand-written logic
 - `vite`: build config
+- `aws-guidance`: any AWS task (AWS Agent Toolkit rules: use the `aws-mcp` server and its skills first)
 
 Not set up yet, so load these only if the task introduces them: `vitest`, `vue-testing-best-practices`, `nuxt-seo`, `nuxt-content`, `nuxt-i18n`, `nuxt-modules`, `pinia`, `comark`.
 
