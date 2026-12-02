@@ -22,7 +22,8 @@ const ServerEnv = PublicEnv.extend({
   LINKEDIN_CLIENT_SECRET: z.string().default(''),
   AWS_ACCESS_KEY: z.string(),
   AWS_SECRET_ACCESS_KEY: z.string(),
-  RESEND_API_KEY: z.string(),
+  EMAIL_FROM: z.string(),
+  EMAIL_REPLY_TO: z.email(),
   SMTP_URL: z.string().optional(),
   DISABLE_RATE_LIMITS: z.stringbool().default(false),
   ADMIN_EMAILS: z

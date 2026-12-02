@@ -55,8 +55,9 @@ const BROADCASTS: Record<
   },
 };
 
-// Resend's default limit is 2 requests/second; reminders go one by one to carry the QR.
-const SINGLE_SEND_INTERVAL_MS = 600;
+// Reminders go one by one to carry the QR. SES allows ~14/s in production;
+// the mailer's adaptive retry covers lower quotas such as the sandbox.
+const SINGLE_SEND_INTERVAL_MS = 100;
 
 type Recipient = {
   email: string;

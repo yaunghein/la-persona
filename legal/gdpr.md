@@ -234,7 +234,7 @@ Add or replace these sections:
    - Google Analytics (if enabled).
    - Landing-page enquiries.
 3. **Why we use it (legal basis)**: run the service (contract); share your card and exchanged contacts (legitimate interest / your action); billing (legal obligation); analytics (legitimate interest or consent for EU, see W7); marketing enquiries (consent).
-4. **Who we share it with (processors)**: Railway (hosting + database), Amazon Web Services S3 (`{AWS_REGION}`, file storage), Resend (email), HubSpot (landing-page enquiries), Google (sign-in, Calendar sync if you connect it, Analytics), LinkedIn and GitHub (sign-in), and the payment channel (D5). We do not sell data.
+4. **Who we share it with (processors)**: Railway (hosting + database), Amazon Web Services (`{AWS_REGION}`: S3 for file storage, SES for email), HubSpot (landing-page enquiries), Google (sign-in, Calendar sync if you connect it, Analytics), LinkedIn and GitHub (sign-in), and the payment channel (D5). We do not sell data.
 5. **Where it's stored**: region(s) and countries; international transfers.
 6. **How long we keep it** (matches W5):
    - Account data until you delete your account.
@@ -423,8 +423,8 @@ These need a person (owner / ops / legal), not a developer.
 
 1. **Privacy policy sign-off**: have W3 wording reviewed by a lawyer (Myanmar + GDPR basics if selling to the EU). Add the effective date.
 2. **Record of Processing Activities (RoPA)**: a spreadsheet listing each data category (accounts, cards, contacts, events, payments, analytics, logs, leads), purpose, legal basis, processor, location, and retention. One page. GDPR Art. 30.
-3. **Sub-processor list**: Railway, AWS, Resend, HubSpot, Google, LinkedIn, GitHub, payment provider(s). For each: what data, region, and a link to their DPA.
-4. **Sign / accept processor DPAs**: most (AWS, Resend, HubSpot, Google) offer click-through DPAs in their dashboards. Accept them and save PDFs in a shared drive.
+3. **Sub-processor list**: Railway, AWS (S3, SES), HubSpot, Google, LinkedIn, GitHub, payment provider(s). For each: what data, region, and a link to their DPA.
+4. **Sign / accept processor DPAs**: most (AWS, HubSpot, Google) offer click-through DPAs in their dashboards. Accept them and save PDFs in a shared drive.
 5. **Our own DPA template**: for company and community customers (they are the controller for their members' cards; we are the processor). Only urgent once a business customer asks. A lawyer can adapt a standard template.
 6. **Data subject request runbook** (internal doc):
    - Where requests arrive (D2 inbox), who owns them, and the 30-day deadline.
@@ -436,8 +436,8 @@ These need a person (owner / ops / legal), not a developer.
    - Notify affected customers within 24–48 h and the authority within 72 h where GDPR applies.
    - Template email.
    - Contacts at Railway/AWS.
-8. **Access review**: quarterly check of who has Thakhin admin (`ADMIN_EMAILS`), Railway, AWS, Resend, and HubSpot access. Remove ex-staff. Enable 2FA on all of them.
-9. **Secrets hygiene**: rotate `AWS_SECRET_ACCESS_KEY`, `RESEND_API_KEY`, and `BETTER_AUTH_SECRET` when someone leaves. Store `PRIVACY_LINK_SECRET` only in Railway.
+8. **Access review**: quarterly check of who has Thakhin admin (`ADMIN_EMAILS`), Railway, AWS, and HubSpot access. Remove ex-staff. Enable 2FA on all of them.
+9. **Secrets hygiene**: rotate `AWS_SECRET_ACCESS_KEY` (used for both S3 and SES) and `BETTER_AUTH_SECRET` when someone leaves. Store `PRIVACY_LINK_SECRET` only in Railway.
 10. **Data location decision**: write down the current DB (Railway region) and S3 (`AWS_REGION`) locations. If EU customers come, decide between EU hosting and Standard Contractual Clauses + Transfer Impact Assessment.
 11. **Staff awareness**: a short note to the team: don't export contact lists to personal tools, don't paste user data into chat or AI tools, and route privacy requests to the inbox.
 12. **Customer-facing answers**: prepare a short "Security & Privacy" FAQ (hosting, encryption, deletion, DPA available, sub-processors) for sales to send to business customers.
@@ -448,7 +448,7 @@ These need a person (owner / ops / legal), not a developer.
 ## Glossary
 
 - **Controller**: decides why and how personal data is used (a company using LA PERSONA for its staff cards; LA PERSONA itself for its own users).
-- **Processor**: handles data on a controller's behalf (LA PERSONA for a company customer; Resend for us).
+- **Processor**: handles data on a controller's behalf (LA PERSONA for a company customer; AWS for us).
 - **DPA (Data Processing Agreement)**: the contract between controller and processor about how data is handled.
 - **Erasure**: deleting personal data everywhere it lives, including files and copies we control.
 - **Retention**: how long we keep data before deleting it automatically.
