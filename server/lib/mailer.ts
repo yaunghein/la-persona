@@ -47,12 +47,14 @@ export const sendEmail = async (params: {
             Html: { Data: params.html, Charset: 'UTF-8' },
             Text: { Data: text, Charset: 'UTF-8' },
           },
-          // Every attachment today is a PNG QR ticket.
+          // Every attachment today is a PNG QR ticket. SES builds the MIME
+          // part with the encoding given here; without BASE64 the binary breaks.
           Attachments: params.attachments?.map((attachment) => ({
             FileName: attachment.filename,
             RawContent: attachment.content,
             ContentType: 'image/png',
             ContentDisposition: 'ATTACHMENT',
+            ContentTransferEncoding: 'BASE64',
           })),
         },
       },
