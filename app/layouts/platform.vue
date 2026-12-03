@@ -47,6 +47,7 @@ function companyLinksFor(org: (typeof companyOrgs.value)[number]) {
     { label: 'Insights', to: base },
     { label: 'Members', to: `${base}/members` },
     { label: 'Contacts', to: `${base}/contacts` },
+    { label: 'Forms', to: `${base}/forms` },
     { label: 'Settings', to: `${base}/settings` },
   ];
 }
@@ -64,6 +65,7 @@ function communityLinksFor(org: (typeof communityOrgs.value)[number]) {
     { label: 'Insights', to: base },
     { label: 'Members', to: `${base}/members` },
     { label: 'Events', to: `${base}/events` },
+    { label: 'Forms', to: `${base}/forms` },
     { label: 'Settings', to: `${base}/settings` },
   ];
 }
@@ -181,6 +183,7 @@ const currentPageLabel = computed(() => {
   if (path.startsWith(`${basePath}/teams`)) return 'Teams';
   if (path.startsWith(`${basePath}/members`)) return 'Members';
   if (path.startsWith(`${basePath}/events`)) return 'Events';
+  if (path.startsWith(`${basePath}/forms`)) return 'Forms';
   if (path.startsWith(`${basePath}/about`)) return 'About';
   if (path.startsWith(`${basePath}/settings`)) return 'Settings';
 

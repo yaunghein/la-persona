@@ -1,0 +1,382 @@
+import { z } from 'zod';
+import { StoredImageReference } from '~~/shared/contracts/card';
+import type { OrganizationType } from '~~/shared/utils/constants';
+
+export const FORM_FIELD_TYPES = [
+  'input',
+  'textarea',
+  'radio',
+  'checkboxes',
+  'file',
+] as const;
+export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
+
+export const FORM_INPUT_TYPES = ['text', 'email', 'phone', 'number'] as const;
+export type FormInputType = (typeof FORM_INPUT_TYPES)[number];
+
+export const FORM_TITLE_MAX = 120;
+export const FORM_FIELDS_MAX = 50;
+export const FORM_OPTIONS_MAX = 50;
+export const FORM_TEXT_ANSWER_MAX = 500;
+export const FORM_TEXTAREA_ANSWER_MAX = 5000;
+
+/** Visitors attach CVs and photos; PDFs open in the browser's own viewer. */
+export const FORM_FILE_CONTENT_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+] as const;
+export type FormFileContentType = (typeof FORM_FILE_CONTENT_TYPES)[number];
+export const FORM_FILE_MAX_BYTES = 10 * 1024 * 1024;
+
+/** Removed fields and options keep their id and answers; `hiddenAt` hides them. */
+export type FormFieldOption = {
+  id: string;
+  label: string;
+  hiddenAt?: string | null;
+};
+
+export type FormField = {
+  id: string;
+  type: FormFieldType;
+  label: string;
+  required: boolean;
+  helpText: string;
+  placeholder: string;
+  inputType?: FormInputType;
+  options?: FormFieldOption[];
+  /** One email field per form can receive the visitor's confirmation copy. */
+  sendsConfirmation?: boolean;
+  hiddenAt?: string | null;
+};
+
+export type FormFileAnswer = {
+  key: string;
+  name: string;
+  contentType: FormFileContentType;
+  size: number;
+};
+
+/** Phone answers are stored in international form (`+959…`). */
+export type FormAnswer = string | number | string[] | FormFileAnswer;
+export type FormAnswers = Record<string, FormAnswer>;
+
+/** Why a form refuses submissions; `null` means it is accepting. */
+export type FormClosedReason = 'archived' | 'closed' | 'expired' | 'full';
+
+// ── Requests ────────────────────────────────────────────────────────────────
+
+export const FormRouteParams = z.object({
+  formId: z.string().trim().min(1),
+});
+export type FormRouteParams = z.infer<typeof FormRouteParams>;
+
+export const FormSourceRouteParams = z.object({
+  sourceId: z.string().trim().min(1).max(32),
+});
+export type FormSourceRouteParams = z.infer<typeof FormSourceRouteParams>;
+
+export const FormFileRouteParams = z.object({
+  formId: z.string().trim().min(1),
+  submissionId: z.string().trim().min(1),
+  fieldId: z.string().trim().min(1),
+});
+export type FormFileRouteParams = z.infer<typeof FormFileRouteParams>;
+
+const FormTitle = z
+  .string()
+  .trim()
+  .min(1, 'Enter a title.')
+  .max(FORM_TITLE_MAX, `Keep the title under ${FORM_TITLE_MAX} characters.`);
+
+export const CreateFormRequest = z.object({ title: FormTitle });
+export type CreateFormRequest = z.infer<typeof CreateFormRequest>;
+
+const FieldOptionInput = z.object({
+  id: z.string().trim().min(1).max(32).optional(),
+  label: z.string().trim().min(1, 'Enter an option.').max(200),
+});
+
+/** New fields and options have no id yet; the server assigns one. */
+export const FormFieldInput = z
+  .object({
+    id: z.string().trim().min(1).max(32).optional(),
+    type: z.enum(FORM_FIELD_TYPES),
+    label: z.string().trim().min(1, 'Enter a question.').max(200),
+    required: z.boolean(),
+    helpText: z.string().trim().max(500).default(''),
+    placeholder: z.string().trim().max(200).default(''),
+    inputType: z.enum(FORM_INPUT_TYPES).optional(),
+    options: z.array(FieldOptionInput).max(FORM_OPTIONS_MAX).optional(),
+    sendsConfirmation: z.boolean().optional(),
+  })
+  .superRefine((field, context) => {
+    if (field.type === 'input' && !field.inputType) {
+      context.addIssue({
+        code: 'custom',
+        path: ['inputType'],
+        message: 'Choose an input type.',
+      });
+    }
+    const hasOptions = field.type === 'radio' || field.type === 'checkboxes';
+    if (hasOptions && !field.options?.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['options'],
+        message: 'Add at least one option.',
+      });
+    }
+    if (
+      field.sendsConfirmation &&
+      !(field.type === 'input' && field.inputType === 'email')
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['sendsConfirmation'],
+        message: 'Only an email field can receive the confirmation.',
+      });
+    }
+  });
+export type FormFieldInput = z.input<typeof FormFieldInput>;
+
+export const UpdateFormRequest = z
+  .object({
+    title: FormTitle.optional(),
+    description: z.string().max(20000).optional(),
+    imageKey: StoredImageReference.nullish(),
+    fields: z
+      .array(FormFieldInput)
+      .max(FORM_FIELDS_MAX, `A form can have up to ${FORM_FIELDS_MAX} fields.`)
+      .refine(
+        (fields) =>
+          fields.filter((field) => field.sendsConfirmation).length <= 1,
+        'Only one email field can receive the confirmation.'
+      )
+      .optional(),
+    isOpen: z.boolean().optional(),
+    closesAt: z.iso.datetime().nullable().optional(),
+    maxSubmissions: z
+      .number()
+      .int()
+      .min(1)
+      .max(1_000_000)
+      .nullable()
+      .optional(),
+    archived: z.boolean().optional(),
+    /** The `updatedAt` the editor loaded; a newer save by someone else is a 409. */
+    expectedUpdatedAt: z.iso.datetime(),
+  })
+  .refine((request) => Object.keys(request).length > 1, 'Nothing to update.');
+export type UpdateFormRequest = z.infer<typeof UpdateFormRequest>;
+
+export const ListFormsQuery = z.object({
+  archived: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+});
+export type ListFormsQuery = z.infer<typeof ListFormsQuery>;
+
+const SourceName = z
+  .string()
+  .trim()
+  .min(1, 'Enter a name.')
+  .max(80, 'Keep the name under 80 characters.');
+
+export const CreateFormSourceRequest = z.object({ name: SourceName });
+export type CreateFormSourceRequest = z.infer<typeof CreateFormSourceRequest>;
+
+export const UpdateFormSourceRequest = z
+  .object({ name: SourceName.optional(), archived: z.boolean().optional() })
+  .refine((request) => Object.keys(request).length > 0, 'Nothing to update.');
+export type UpdateFormSourceRequest = z.infer<typeof UpdateFormSourceRequest>;
+
+export const FormSubmissionsQuery = z.object({
+  sourceId: z.string().trim().min(1).max(32).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+export type FormSubmissionsQuery = z.infer<typeof FormSubmissionsQuery>;
+
+export const FormStatsQuery = z.object({
+  sourceId: z.string().trim().min(1).max(32).optional(),
+});
+export type FormStatsQuery = z.infer<typeof FormStatsQuery>;
+
+export const CreateFormUploadRequest = z.object({
+  fieldId: z.string().trim().min(1).max(32),
+  fileName: z.string().trim().min(1).max(200),
+  contentType: z.enum(FORM_FILE_CONTENT_TYPES, {
+    message: 'Upload a JPG, PNG, WebP or PDF file.',
+  }),
+  contentLength: z
+    .number()
+    .int()
+    .positive()
+    .max(FORM_FILE_MAX_BYTES, 'Files must be 10 MB or smaller.'),
+});
+export type CreateFormUploadRequest = z.infer<typeof CreateFormUploadRequest>;
+
+/** Answers are checked against the form's current fields on the server. */
+export const SubmitFormRequest = z.object({
+  answers: z.record(z.string().max(32), z.unknown()),
+  /** The form version the visitor loaded; a newer one means "please refresh". */
+  formVersion: z.iso.datetime(),
+});
+export type SubmitFormRequest = z.infer<typeof SubmitFormRequest>;
+
+// ── Responses ───────────────────────────────────────────────────────────────
+
+export type FormSummary = {
+  id: string;
+  title: string;
+  imageUrl: string | null;
+  closedReason: FormClosedReason | null;
+  archivedAt: string | null;
+  submissionCount: number;
+  sourceCount: number;
+  lastSubmittedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FormDetail = {
+  id: string;
+  title: string;
+  description: string;
+  imageKey: string | null;
+  imageUrl: string | null;
+  fields: FormField[];
+  isOpen: boolean;
+  closesAt: string | null;
+  maxSubmissions: number | null;
+  archivedAt: string | null;
+  closedReason: FormClosedReason | null;
+  submissionCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FormSource = {
+  id: string;
+  name: string;
+  url: string;
+  archivedAt: string | null;
+  submissionCount: number;
+  viewCount: number;
+  lastSubmittedAt: string | null;
+  createdAt: string;
+};
+
+export type FormSubmissionRow = {
+  id: string;
+  sourceId: string;
+  sourceName: string;
+  submittedAt: string;
+  answers: FormAnswers;
+};
+
+export type FormStats = {
+  views: number;
+  submissions: number;
+  /** Submissions per view, as a whole percentage; `null` before any view. */
+  conversionRate: number | null;
+  sources: {
+    id: string;
+    name: string;
+    archived: boolean;
+    views: number;
+    submissions: number;
+  }[];
+  trend: { labels: string[]; submissions: number[]; views: number[] };
+  choices: {
+    fieldId: string;
+    label: string;
+    type: 'radio' | 'checkboxes';
+    answered: number;
+    options: { id: string; label: string; count: number }[];
+  }[];
+};
+
+export type PublicForm = {
+  sourceId: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  fields: FormField[];
+  closedReason: FormClosedReason | null;
+  /** Sent back on submit so a form edited mid-visit asks for a refresh. */
+  version: string;
+  organization: {
+    name: string;
+    type: OrganizationType;
+    slug: string;
+    logoUrl: string | null;
+  };
+};
+
+export type FormFileLink = { url: string };
+
+export type FormUploadTicket = {
+  key: string;
+  uploadUrl: string;
+  headers: { 'Content-Type': FormFileContentType };
+  expiresAt: string;
+};
+
+export type FormSubmissionResult = { id: string };
+
+export const FORM_DETAIL_TABS = [
+  'dashboard',
+  'responses',
+  'questions',
+  'qr-codes',
+  'settings',
+] as const;
+export type FormDetailTab = (typeof FORM_DETAIL_TABS)[number];
+
+// ── Shared rules ────────────────────────────────────────────────────────────
+
+export function visibleFormFields(fields: FormField[]) {
+  return fields.filter((field) => !field.hiddenAt);
+}
+
+export function visibleFieldOptions(field: FormField) {
+  return (field.options ?? []).filter((option) => !option.hiddenAt);
+}
+
+export function formClosedReason(
+  form: {
+    isOpen: boolean;
+    archivedAt: Date | string | null;
+    closesAt: Date | string | null;
+    maxSubmissions: number | null;
+  },
+  submissionCount: number,
+  now = new Date()
+): FormClosedReason | null {
+  if (form.archivedAt) return 'archived';
+  if (form.closesAt && new Date(form.closesAt) <= now) return 'expired';
+  if (form.maxSubmissions !== null && submissionCount >= form.maxSubmissions) {
+    return 'full';
+  }
+  if (!form.isOpen) return 'closed';
+  return null;
+}
+
+/** Answer as plain text, for the table, CSV and email. */
+export function formatFormAnswer(
+  field: FormField,
+  answer: FormAnswer | undefined
+): string {
+  if (answer === undefined || answer === null || answer === '') return '';
+  if (typeof answer === 'object' && !Array.isArray(answer)) return answer.name;
+  const optionLabel = (id: string) =>
+    field.options?.find((option) => option.id === id)?.label ?? '';
+  if (field.type === 'radio') return optionLabel(String(answer));
+  if (field.type === 'checkboxes' && Array.isArray(answer)) {
+    return answer.map(optionLabel).filter(Boolean).join(', ');
+  }
+  return String(answer);
+}

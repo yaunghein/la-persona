@@ -19,6 +19,7 @@ Project skills are in `.agents/skills/` (symlinked to `.claude/skills/`). Load o
 - `vueuse-functions`: when a VueUse composable replaces hand-written logic
 - `vite`: build config
 - `aws-guidance`: any AWS task (AWS Agent Toolkit rules: use the `aws-mcp` server and its skills first)
+  - Never call the Cost Explorer API (`ce get-cost-and-usage`, `get-cost-forecast`, …) without asking first: each request costs $0.01. For cost questions, tell the user where to look in the AWS console (Billing and Cost Management → Cost Explorer, Bills, Budgets).
 
 Not set up yet, so load these only if the task introduces them: `vitest`, `vue-testing-best-practices`, `nuxt-seo`, `nuxt-content`, `nuxt-i18n`, `nuxt-modules`, `pinia`, `comark`.
 

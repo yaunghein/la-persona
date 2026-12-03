@@ -21,5 +21,6 @@ export * from './retired-card-slug';
 export * from './contact-label';
 export * from './attendee-label';
 export * from './faq';
+export * from './form';
 
 import './relations';

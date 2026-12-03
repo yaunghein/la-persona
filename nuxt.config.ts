@@ -18,6 +18,7 @@ const FEATURE_DOMAINS = [
   'contact',
   'event',
   'feedback',
+  'form',
   'marketing',
   'media',
   'onboarding',
@@ -170,6 +171,8 @@ export default defineNuxtConfig({
     scheduledTasks: {
       // Keep stored subscription statuses in sync with trial/term end dates.
       '*/10 * * * *': ['subscriptions:expire'],
+      // Files visitors uploaded but never submitted.
+      '30 3 * * *': ['forms:delete-orphan-files'],
     },
     prerender: {
       // Prerendering IPX images silently aborts the build; serve them at runtime.
@@ -211,6 +214,16 @@ export default defineNuxtConfig({
     },
     '/api/public/leads': {
       security: { rateLimiter: rateLimit(5) },
+    },
+    // Booth visitors often share one venue Wi-Fi IP, so these budgets are roomier.
+    '/api/public/form-sources/*/submissions': {
+      security: { rateLimiter: rateLimit(60) },
+    },
+    '/api/public/form-sources/*/uploads': {
+      security: { rateLimiter: rateLimit(60) },
+    },
+    '/api/public/form-sources/*/views': {
+      security: { rateLimiter: rateLimit(300) },
     },
     // Views and link clicks (60 a minute); the view cookie alone doesn't stop a script.
     '/api/public/cards/*/interactions': {

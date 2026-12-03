@@ -15,6 +15,8 @@ export const organizationPermissionStatements = {
   department: ['read', 'create', 'update', 'delete'],
   // `update` also covers attaching labels to a registration.
   attendeeLabel: ['read', 'create', 'update', 'delete'],
+  // Lead capture forms; organizers and company admins only.
+  form: ['create', 'read', 'update'],
 } as const;
 
 export const organizationAccessControl = createAccessControl(
@@ -52,6 +54,7 @@ export const organizationAdminRole = organizationAccessControl.newRole({
   media: ['upload'],
   checkIn: ['read', 'create'],
   attendeeLabel: ['read', 'create', 'update', 'delete'],
+  form: ['create', 'read', 'update'],
 });
 
 export const organizationRoles = {

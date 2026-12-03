@@ -1,3 +1,4 @@
+import { deleteObjects, listObjectsUnder } from '~~/server/lib/object-storage';
 import { nanoid } from 'nanoid';
 import { env } from '~~/env';
 import {
@@ -58,6 +59,8 @@ function toSummary(
     createdAt: row.createdAt.toISOString(),
     memberCount: row.memberCount,
     cardCount: row.cardCount,
+    formCount: row.formCount,
+    submissionCount: row.submissionCount,
   };
 }
 
@@ -117,6 +120,8 @@ export async function createOrganization(
       ...created,
       memberCount: ownerUserId ? 1 : 0,
       cardCount: 0,
+      formCount: 0,
+      submissionCount: 0,
     }),
     ownerInvitation: invited?.invitation ?? null,
     emails: invited?.emails ?? null,
@@ -389,5 +394,12 @@ export async function removeOrganization(organizationId: string) {
 
   const memberEmails = await listMemberEmails(organizationId);
   await deleteOrganization(organizationId);
+  // Visitors' form files are personal data; nothing points to them once the
+  // organization's forms are gone.
+  await deleteObjects(
+    (await listObjectsUnder(`organizations/${organizationId}/forms/`)).map(
+      (object) => object.key
+    )
+  );
   return { organization: detail.organization, memberEmails };
 }

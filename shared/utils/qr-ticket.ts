@@ -33,3 +33,36 @@ export function ticketQrRect(width: number, height: number) {
     size,
   };
 }
+
+/** What `QRCode.create` returns; passed in so this file doesn't bundle `qrcode`. */
+type QrMatrix = {
+  modules: { size: number; data: ArrayLike<number | boolean> };
+};
+
+/** Square finder patterns and round dots, the LA PERSONA QR style. */
+export function styledQrShapes(qr: QrMatrix, size: number) {
+  const matrixSize = qr.modules.size;
+  const moduleSize = size / matrixSize;
+  const dotRadius = moduleSize * QR_DOT_RADIUS_RATIO;
+
+  const shapes: string[] = [];
+  for (let y = 0; y < matrixSize; y += 1) {
+    for (let x = 0; x < matrixSize; x += 1) {
+      const cell = qr.modules.data[y * matrixSize + x];
+      if (cell !== true && cell !== 1) continue;
+
+      const drawX = x * moduleSize;
+      const drawY = y * moduleSize;
+      shapes.push(
+        isQrFinderCell(x, y, matrixSize)
+          ? `<rect x="${drawX}" y="${drawY}" width="${moduleSize}" height="${moduleSize}"/>`
+          : `<circle cx="${drawX + moduleSize / 2}" cy="${drawY + moduleSize / 2}" r="${dotRadius}"/>`
+      );
+    }
+  }
+  return shapes.join('');
+}
+
+export function styledQrSvg(qr: QrMatrix, size: number, color = '#000000') {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="${color}">${styledQrShapes(qr, size)}</svg>`;
+}

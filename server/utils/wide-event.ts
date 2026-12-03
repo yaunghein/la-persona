@@ -230,7 +230,8 @@ export function emitWideEvent(event: H3Event) {
   const isNoisy =
     path === '/api/auth/get-session' ||
     path === '/api/public/image-proxy' ||
-    /^\/api\/public\/cards\/[^/]+\/interactions$/.test(path);
+    /^\/api\/public\/cards\/[^/]+\/interactions$/.test(path) ||
+    /^\/api\/public\/form-sources\/[^/]+\/views$/.test(path);
   const method = wide.method.toUpperCase();
   const isRead = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
   const photoMissing = !!wide.vcf_photo && typeof wide.vcf_photo === 'object';

@@ -1,0 +1,120 @@
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
+import { customAlphabet, nanoid } from 'nanoid';
+import type { FormAnswers, FormField } from '~~/shared/contracts/form';
+import { organization, user } from './auth';
+
+// Printed in QR codes: short keeps the code sparse and easy to scan, and the
+// alphabet drops look-alikes (0/O, 1/l/I) for anyone typing the link.
+const sourceId = customAlphabet(
+  '23456789abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ',
+  12
+);
+
+export const form = pgTable(
+  'form',
+  {
+    id: text()
+      .primaryKey()
+      .notNull()
+      .$defaultFn(() => nanoid()),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    title: text().notNull(),
+    description: text().default('').notNull(),
+    imageKey: text(),
+    fields: jsonb().$type<FormField[]>().default([]).notNull(),
+    isOpen: boolean().default(false).notNull(),
+    closesAt: timestamp(),
+    maxSubmissions: integer(),
+    archivedAt: timestamp(),
+    createdByUserId: text().references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp().defaultNow().notNull(),
+    updatedAt: timestamp()
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index('form_organization_idx').on(table.organizationId)]
+);
+
+/** One QR code (booth, store, vendor) that leads to a form. */
+export const formSource = pgTable(
+  'form_source',
+  {
+    id: text()
+      .primaryKey()
+      .notNull()
+      .$defaultFn(() => sourceId()),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    archivedAt: timestamp(),
+    createdAt: timestamp().defaultNow().notNull(),
+    updatedAt: timestamp()
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index('form_source_form_idx').on(table.formId)]
+);
+
+export const formSubmission = pgTable(
+  'form_submission',
+  {
+    id: text()
+      .primaryKey()
+      .notNull()
+      .$defaultFn(() => nanoid()),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    // Sources are archived, never deleted, so every row keeps its QR. Checked
+    // at statement end, so deleting the whole form still cascades.
+    sourceId: text()
+      .notNull()
+      .references(() => formSource.id, { onDelete: 'no action' }),
+    answers: jsonb().$type<FormAnswers>().default({}).notNull(),
+    submittedAt: timestamp().defaultNow().notNull(),
+  },
+  (table) => [
+    index('form_submission_form_submitted_idx').on(
+      table.formId,
+      table.submittedAt
+    ),
+    index('form_submission_source_idx').on(table.sourceId),
+  ]
+);
+
+/** One row per visitor per QR per day, for the opens → submissions rate. */
+export const formView = pgTable(
+  'form_view',
+  {
+    id: text()
+      .primaryKey()
+      .notNull()
+      .$defaultFn(() => nanoid()),
+    formId: text()
+      .notNull()
+      .references(() => form.id, { onDelete: 'cascade' }),
+    sourceId: text()
+      .notNull()
+      .references(() => formSource.id, { onDelete: 'cascade' }),
+    viewedAt: timestamp().defaultNow().notNull(),
+  },
+  (table) => [
+    index('form_view_form_viewed_idx').on(table.formId, table.viewedAt),
+    index('form_view_source_idx').on(table.sourceId),
+  ]
+);

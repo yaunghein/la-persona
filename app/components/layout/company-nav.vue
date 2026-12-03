@@ -36,6 +36,7 @@ function linksFor(org: UserOrganization): CompanyLink[] {
     { label: 'Insights', to: base, exact: true },
     { label: 'Members', to: `${base}/members` },
     { label: 'Contacts', to: `${base}/contacts` },
+    { label: 'Forms', to: `${base}/forms` },
     { label: 'Settings', to: `${base}/settings` },
   ];
 }

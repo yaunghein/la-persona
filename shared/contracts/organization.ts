@@ -355,11 +355,14 @@ export type AdminOrganizationSummary = {
   createdAt: string;
   memberCount: number;
   cardCount: number;
+  /** Lead capture forms; Thakhin sees counts only, never answers. */
+  formCount: number;
+  submissionCount: number;
 };
 
 export type AdminOrganizationDetail = Omit<
   AdminOrganizationSummary,
-  'memberCount' | 'cardCount'
+  'memberCount' | 'cardCount' | 'formCount' | 'submissionCount'
 > & {
   members: {
     id: string;

@@ -446,6 +446,8 @@ const columns: TableColumn<OrgRow>[] = [
   { accessorKey: 'slug', header: sortableHeader('SLUG') },
   { accessorKey: 'memberCount', header: sortableHeader('MEMBERS') },
   { accessorKey: 'cardCount', header: sortableHeader('CARDS') },
+  { accessorKey: 'formCount', header: sortableHeader('FORMS') },
+  { accessorKey: 'submissionCount', header: sortableHeader('RESPONSES') },
   { accessorKey: 'type', header: sortableHeader('TYPE') },
   { accessorKey: 'createdAt', header: sortableHeader('CREATED') },
   ADMIN_ACTIONS_COLUMN,
@@ -548,6 +550,12 @@ const selectMenuUi = {
         </template>
         <template #cardCount-cell="{ row }">
           {{ row.original.cardCount }}
+        </template>
+        <template #formCount-cell="{ row }">
+          {{ row.original.formCount }}
+        </template>
+        <template #submissionCount-cell="{ row }">
+          {{ row.original.submissionCount }}
         </template>
         <template #type-cell="{ row }">
           <AdminStatusPill

@@ -1,37 +1,10 @@
 import QRCode from 'qrcode';
 import sharp from 'sharp';
 import {
-  isQrFinderCell,
-  QR_DOT_RADIUS_RATIO,
   QR_TICKET_BACKGROUND_PATH,
+  styledQrSvg,
   ticketQrRect,
 } from '~~/shared/utils/qr-ticket';
-
-function styledQrSvg(value: string, size: number, color = '#000000') {
-  const qr = QRCode.create(value, { errorCorrectionLevel: 'H' });
-  const matrixSize = qr.modules.size as number;
-  const matrixData = qr.modules.data as ArrayLike<number | boolean>;
-  const moduleSize = size / matrixSize;
-  const dotRadius = moduleSize * QR_DOT_RADIUS_RATIO;
-
-  const shapes: string[] = [];
-  for (let y = 0; y < matrixSize; y += 1) {
-    for (let x = 0; x < matrixSize; x += 1) {
-      const cell = matrixData[y * matrixSize + x];
-      if (cell !== true && cell !== 1) continue;
-
-      const drawX = x * moduleSize;
-      const drawY = y * moduleSize;
-      shapes.push(
-        isQrFinderCell(x, y, matrixSize)
-          ? `<rect x="${drawX}" y="${drawY}" width="${moduleSize}" height="${moduleSize}"/>`
-          : `<circle cx="${drawX + moduleSize / 2}" cy="${drawY + moduleSize / 2}" r="${dotRadius}"/>`
-      );
-    }
-  }
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="${color}">${shapes.join('')}</svg>`;
-}
 
 async function loadBackground(backgroundUrl?: string) {
   if (backgroundUrl) {
@@ -62,7 +35,12 @@ export async function renderQrTicketPng(
   return image
     .composite([
       {
-        input: Buffer.from(styledQrSvg(cardUrl, rect.size)),
+        input: Buffer.from(
+          styledQrSvg(
+            QRCode.create(cardUrl, { errorCorrectionLevel: 'H' }),
+            rect.size
+          )
+        ),
         left: rect.x,
         top: rect.y,
       },

@@ -3,6 +3,8 @@ import { nanoid } from 'nanoid';
 import { db } from '~~/server/db';
 import {
   card,
+  form,
+  formSubmission,
   member,
   organization,
   subscriptionPayment,
@@ -14,31 +16,52 @@ import {
 } from '~~/shared/utils/constants';
 
 export async function listOrganizationsWithCounts() {
-  const [orgs, memberCounts, cardCounts] = await Promise.all([
-    db.select().from(organization).orderBy(desc(organization.createdAt)),
-    db
-      .select({
-        organizationId: member.organizationId,
-        value: count(member.id),
-      })
-      .from(member)
-      .groupBy(member.organizationId),
-    db
-      .select({ organizationId: card.organizationId, value: count(card.id) })
-      .from(card)
-      .where(isNull(card.removedAt))
-      .groupBy(card.organizationId),
-  ]);
+  const [orgs, memberCounts, cardCounts, formCounts, submissionCounts] =
+    await Promise.all([
+      db.select().from(organization).orderBy(desc(organization.createdAt)),
+      db
+        .select({
+          organizationId: member.organizationId,
+          value: count(member.id),
+        })
+        .from(member)
+        .groupBy(member.organizationId),
+      db
+        .select({ organizationId: card.organizationId, value: count(card.id) })
+        .from(card)
+        .where(isNull(card.removedAt))
+        .groupBy(card.organizationId),
+      db
+        .select({ organizationId: form.organizationId, value: count(form.id) })
+        .from(form)
+        .groupBy(form.organizationId),
+      db
+        .select({
+          organizationId: form.organizationId,
+          value: count(formSubmission.id),
+        })
+        .from(formSubmission)
+        .innerJoin(form, eq(form.id, formSubmission.formId))
+        .groupBy(form.organizationId),
+    ]);
   const membersByOrg = new Map(
     memberCounts.map((row) => [row.organizationId, Number(row.value)])
   );
   const cardsByOrg = new Map(
     cardCounts.map((row) => [row.organizationId, Number(row.value)])
   );
+  const formsByOrg = new Map(
+    formCounts.map((row) => [row.organizationId, Number(row.value)])
+  );
+  const submissionsByOrg = new Map(
+    submissionCounts.map((row) => [row.organizationId, Number(row.value)])
+  );
   return orgs.map((org) => ({
     ...org,
     memberCount: membersByOrg.get(org.id) ?? 0,
     cardCount: cardsByOrg.get(org.id) ?? 0,
+    formCount: formsByOrg.get(org.id) ?? 0,
+    submissionCount: submissionsByOrg.get(org.id) ?? 0,
   }));
 }
 

@@ -24,6 +24,12 @@ export const ROUTES = {
   COMMUNITY: {
     PUBLIC: (orgSlug: string) => `/community/${orgSlug}`,
   },
+  FORMS: {
+    PUBLIC: (sourceId: string) => `/f/${sourceId}`,
+    PLATFORM_LIST: (orgSlug: string) => `${PLATFORM_ROOT}/${orgSlug}/forms`,
+    PLATFORM: (orgSlug: string, formId: string) =>
+      `${PLATFORM_ROOT}/${orgSlug}/forms/${formId}`,
+  },
   COMMUNITY_SETUP: {
     BOOTSTRAP: (orgSlug: string, eventId: string) =>
       `${PLATFORM_ROOT}/${orgSlug}/community-setup/${eventId}`,
@@ -114,6 +120,10 @@ export function publicEventAbsoluteUrl(eventId: string) {
 
 export function publicWalkInAbsoluteUrl(eventId: string) {
   return `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.EVENTS.WALK_IN(eventId)}`;
+}
+
+export function publicFormAbsoluteUrl(sourceId: string) {
+  return `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.FORMS.PUBLIC(sourceId)}`;
 }
 
 export function communityCardPath(cardSlug: string) {

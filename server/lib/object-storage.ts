@@ -1,5 +1,6 @@
 import {
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
@@ -9,12 +10,8 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '~~/env';
-import type {
-  UploadContentType,
-  UploadTicket,
-} from '~~/shared/contracts/media';
-
 const UPLOAD_TICKET_TTL_SECONDS = 60;
+const DOWNLOAD_URL_TTL_SECONDS = 5 * 60;
 
 let client: S3Client | undefined;
 
@@ -36,11 +33,11 @@ function objectStorageClient() {
  * Presigns a PUT for a server-chosen key. Content type and length are part of
  * the signature, so the client cannot upload a different type or a larger file.
  */
-export async function createUploadTicket(input: {
+export async function createUploadTicket<TContentType extends string>(input: {
   key: string;
-  contentType: UploadContentType;
+  contentType: TContentType;
   contentLength: number;
-}): Promise<UploadTicket> {
+}) {
   const command = new PutObjectCommand({
     Bucket: env.AWS_BUCKET_NAME,
     Key: input.key,
@@ -54,7 +51,9 @@ export async function createUploadTicket(input: {
   return {
     key: input.key,
     uploadUrl,
-    headers: { 'Content-Type': input.contentType },
+    headers: { 'Content-Type': input.contentType } as {
+      'Content-Type': TContentType;
+    },
     expiresAt: new Date(
       Date.now() + UPLOAD_TICKET_TTL_SECONDS * 1000
     ).toISOString(),
@@ -111,4 +110,82 @@ export async function readObjectRange(key: string, start: number, end: number) {
   );
   if (!response.Body) return Buffer.alloc(0);
   return Buffer.from(await response.Body.transformToByteArray());
+}
+
+/**
+ * A short-lived link to a private object. S3 serves it with the given type and
+ * file name, on its own origin, so nothing it contains runs on ours.
+ */
+export function createDownloadUrl(input: {
+  key: string;
+  contentType: string;
+  fileName: string;
+}) {
+  const fileName = input.fileName.replace(/["\\\r\n]/g, '_');
+  return getSignedUrl(
+    objectStorageClient(),
+    new GetObjectCommand({
+      Bucket: env.AWS_BUCKET_NAME,
+      Key: input.key,
+      ResponseContentType: input.contentType,
+      ResponseContentDisposition: `inline; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(input.fileName)}`,
+    }),
+    { expiresIn: DOWNLOAD_URL_TTL_SECONDS }
+  );
+}
+
+/** Stored type and size, or `null` when the object does not exist. */
+export async function findObjectMetadata(key: string) {
+  try {
+    const head = await objectStorageClient().send(
+      new HeadObjectCommand({ Bucket: env.AWS_BUCKET_NAME, Key: key })
+    );
+    return {
+      contentType: head.ContentType ?? '',
+      size: head.ContentLength ?? 0,
+    };
+  } catch (error) {
+    if (error instanceof NotFound) return null;
+    throw error;
+  }
+}
+
+/** Every key under `prefix`, nested folders included. */
+export async function listObjectsUnder(prefix: string) {
+  const objects: { key: string; lastModified: Date }[] = [];
+  let token: string | undefined;
+  do {
+    const page = await objectStorageClient().send(
+      new ListObjectsV2Command({
+        Bucket: env.AWS_BUCKET_NAME,
+        Prefix: prefix,
+        ContinuationToken: token,
+      })
+    );
+    for (const item of page.Contents ?? []) {
+      if (item.Key) {
+        objects.push({
+          key: item.Key,
+          lastModified: item.LastModified ?? new Date(0),
+        });
+      }
+    }
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return objects;
+}
+
+export async function deleteObjects(keys: string[]) {
+  // S3 deletes at most 1000 keys per request.
+  for (let start = 0; start < keys.length; start += 1000) {
+    await objectStorageClient().send(
+      new DeleteObjectsCommand({
+        Bucket: env.AWS_BUCKET_NAME,
+        Delete: {
+          Objects: keys.slice(start, start + 1000).map((Key) => ({ Key })),
+          Quiet: true,
+        },
+      })
+    );
+  }
 }
