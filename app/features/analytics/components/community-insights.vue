@@ -73,7 +73,7 @@ const columns: TableColumn<CommunityEventPerformance>[] = [
 </script>
 
 <template>
-  <div class="space-y-4 pb-20 sm:pb-0">
+  <div class="space-y-4 pb-18 sm:pb-0">
     <div
       class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
     >

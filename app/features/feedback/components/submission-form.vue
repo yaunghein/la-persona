@@ -196,7 +196,7 @@ defineExpose({
     <UFormField
       label="Message"
       name="message"
-      class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+      class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
     >
       <UTextarea
         v-model="state.message"

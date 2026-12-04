@@ -1,0 +1,1 @@
+ALTER TABLE "form" ADD COLUMN "submit_label" text;

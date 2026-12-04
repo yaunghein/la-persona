@@ -4,6 +4,7 @@ import { useSortable } from '@vueuse/integrations/useSortable';
 import {
   FORM_FIELDS_MAX,
   FORM_OPTIONS_MAX,
+  FORM_SUBMIT_LABEL_MAX,
   FORM_TITLE_MAX,
   visibleFieldOptions,
   visibleFormFields,
@@ -30,7 +31,7 @@ type DraftField = {
 type Draft = {
   title: string;
   description: string;
-  imageKey: string | null;
+  submitLabel: string;
   fields: DraftField[];
 };
 
@@ -45,7 +46,6 @@ const emit = defineEmits<{
 }>();
 
 const toast = useToast();
-const { organizationSlug } = useOrganizationSlug();
 
 const hasResponses = computed(() => props.form.submissionCount > 0);
 
@@ -53,7 +53,7 @@ function toDraft(form: FormDetail): Draft {
   return {
     title: form.title,
     description: form.description,
-    imageKey: form.imageKey,
+    submitLabel: form.submitLabel ?? '',
     fields: visibleFormFields(form.fields).map((field) => ({
       id: field.id,
       key: field.id,
@@ -77,10 +77,6 @@ function toDraft(form: FormDetail): Draft {
 
 const draft = ref<Draft>(toDraft(props.form));
 const savedSnapshot = ref(JSON.stringify(draft.value));
-const imagePreview = ref<string | null>(props.form.imageUrl);
-const imageFile = ref<File | null>(null);
-const imageInputRef = ref<HTMLInputElement | null>(null);
-const isUploading = ref(false);
 
 // A save from the other tab also changes the form; keep edits in progress
 // here unless this tab is the one that saved.
@@ -92,27 +88,38 @@ watch(
     isAwaitingOwnSave = false;
     draft.value = toDraft(props.form);
     savedSnapshot.value = JSON.stringify(draft.value);
-    imagePreview.value = props.form.imageUrl;
-    imageFile.value = null;
   }
 );
 
 const isDirty = computed(
-  () => !!imageFile.value || JSON.stringify(draft.value) !== savedSnapshot.value
+  () => JSON.stringify(draft.value) !== savedSnapshot.value
 );
 
 const formFieldClass =
-  '[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+// Same field style as the card edit form.
 const inputUi = {
-  base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
+  base: 'h-11.75 rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
 };
 const selectUi = {
-  base: 'h-[47px] w-full rounded-[4px] border border-line bg-raised px-4 text-sm text-ink',
+  base: 'h-11.75 w-full rounded-[4px] border border-line bg-raised ps-10 pe-9 text-sm text-ink',
+  leading: 'ps-4',
+  leadingIcon: 'size-4 text-subtle',
+  trailing: 'pe-3',
+  trailingIcon: 'size-4 text-subtle',
+  value: 'truncate text-ink',
   content: 'border border-line bg-surface',
   item: 'text-ink data-[highlighted]:bg-raised',
-  value: 'text-ink',
-  trailingIcon: 'text-subtle',
+  itemLeadingIcon: 'size-4',
 };
+// The default unchecked track matches the card; give it some contrast.
+const switchUi = {
+  base: 'data-[state=unchecked]:bg-ink/20',
+  label: 'text-sm font-normal text-subtle',
+};
+
+const kindIcon = (kind: FieldKind) =>
+  props.kinds.find((item) => item.value === kind)?.icon;
 
 const hasOptions = (kind: FieldKind) =>
   kind === 'radio' || kind === 'checkboxes';
@@ -168,6 +175,7 @@ watch(questionsEl, (el) => {
   if (!el) return;
   useSortable(questionsEl, sortableFields, {
     animation: 200,
+    forceFallback: true,
     handle: '.drag-handle',
     draggable: '.sortable-question',
     ghostClass: 'sortable-ghost',
@@ -219,36 +227,8 @@ function setConfirmation(field: DraftField, value: boolean) {
   field.sendsConfirmation = value;
 }
 
-function onImageChange(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  if (
-    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-    file.size > 5 * 1024 * 1024
-  ) {
-    toast.add({
-      title: 'Image not supported',
-      description: 'Use a JPG, PNG or WebP image up to 5 MB.',
-      color: 'warning',
-    });
-    return;
-  }
-  imageFile.value = file;
-  imagePreview.value = URL.createObjectURL(file);
-}
-
-function removeImage() {
-  imageFile.value = null;
-  imagePreview.value = null;
-  draft.value.imageKey = null;
-}
-
 function discard() {
   draft.value = toDraft(props.form);
-  imagePreview.value = props.form.imageUrl;
-  imageFile.value = null;
 }
 
 function validationError() {
@@ -265,7 +245,7 @@ function validationError() {
   return null;
 }
 
-async function save() {
+function save() {
   const error = validationError();
   if (error) {
     toast.add({
@@ -276,32 +256,11 @@ async function save() {
     return;
   }
 
-  let imageKey = draft.value.imageKey;
-  if (imageFile.value) {
-    isUploading.value = true;
-    try {
-      imageKey = await uploadImage(
-        imageFile.value,
-        { organizationSlug: organizationSlug.value },
-        { maxSizeMB: 1.5, maxWidthOrHeight: 2400 }
-      );
-    } catch (uploadError) {
-      toast.add({
-        title: 'Image upload failed',
-        description: apiErrorMessage(uploadError),
-        color: 'error',
-      });
-      return;
-    } finally {
-      isUploading.value = false;
-    }
-  }
-
   isAwaitingOwnSave = true;
   emit('save', {
     title: draft.value.title.trim(),
     description: draft.value.description,
-    imageKey,
+    submitLabel: draft.value.submitLabel.trim() || null,
     fields: draft.value.fields.map((field) => {
       const [type, inputType] = field.kind.split(':') as [
         FormFieldType,
@@ -331,295 +290,292 @@ defineExpose({ isDirty });
 </script>
 
 <template>
-  <div class="flex max-w-3xl flex-col gap-6 pb-24">
-    <section class="flex flex-col gap-8 rounded-lg bg-surface p-6">
-      <div class="flex flex-col gap-6">
-        <div class="space-y-2">
-          <p class="text-sm text-ink">Cover Image</p>
-          <p class="text-sm text-subtle">
-            Optional. Suggested ratio 4:3. Max Size 5 MB. JPEG, PNG
-            or&nbsp;WebP.
-          </p>
-        </div>
-        <div
-          class="relative aspect-4/3 w-full max-w-md overflow-hidden rounded-lg border border-raised"
-          :class="imagePreview ? '' : 'bg-canvas/50'"
+  <div class="grid grid-cols-1 items-start gap-8 xl:grid-cols-2 xl:gap-6">
+    <aside class="flex flex-col gap-3 xl:sticky xl:top-6">
+      <div class="flex flex-col gap-1 px-1">
+        <h2
+          class="text-base font-medium tracking-[0.125rem] uppercase text-ink"
         >
-          <img
-            v-if="imagePreview"
-            :src="imagePreview"
-            alt="Form cover preview"
-            class="size-full object-cover"
-          />
-          <div class="absolute inset-0 flex items-center justify-center gap-2">
-            <UButton
-              :label="imagePreview ? 'Replace' : 'Upload Image'"
-              leading-icon="i-lucide-upload"
-              color="neutral"
-              class="h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
-              @click="imageInputRef?.click()"
-            />
-            <UButton
-              v-if="imagePreview"
-              label="Remove"
-              color="neutral"
-              class="h-10 cursor-pointer rounded-full bg-raised px-5 text-sm font-medium text-ink hover:bg-line"
-              @click="removeImage"
-            />
-          </div>
-          <input
-            ref="imageInputRef"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            class="hidden"
-            @change="onImageChange"
-          />
-        </div>
+          Details
+        </h2>
       </div>
 
-      <UFormField label="Title" name="title" required :class="formFieldClass">
-        <UInput
-          v-model="draft.title"
-          :maxlength="FORM_TITLE_MAX"
-          class="w-full"
-          :ui="inputUi"
-        />
-      </UFormField>
-
-      <UFormField
-        label="Description"
-        name="description"
-        :class="formFieldClass"
-      >
-        <UiRichTextEditor
-          v-model="draft.description"
-          placeholder="Tell visitors what this form is for"
-        />
-      </UFormField>
-    </section>
-
-    <div class="flex flex-col gap-1 px-1">
-      <h2 class="text-xl font-medium tracking-[0.125rem] uppercase text-ink">
-        Questions
-      </h2>
-      <p class="text-sm text-subtle">
-        <template v-if="hasResponses">
-          This form has responses. Removing a question hides it, and the answers
-          already collected stay in&nbsp;Responses.
-        </template>
-        <template v-else>
-          Add the details you want to collect from&nbsp;visitors.
-        </template>
-      </p>
-    </div>
-
-    <div ref="questionsEl" class="flex flex-col gap-6">
-      <section
-        v-for="(field, index) in draft.fields"
-        :key="field.key"
-        class="sortable-question flex flex-col gap-6 rounded-lg bg-surface p-6"
-      >
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex items-center gap-1">
-            <UTooltip text="Drag to reorder">
-              <button
-                type="button"
-                class="drag-handle -ml-2 inline-flex h-9 w-8 shrink-0 cursor-grab items-center justify-center rounded-[4px] text-muted hover:bg-ink/5 active:cursor-grabbing"
-                aria-label="Drag to reorder question"
-              >
-                <UIcon name="i-lucide-grip-vertical" class="size-4" />
-              </button>
-            </UTooltip>
-            <p
-              class="text-xs font-medium uppercase tracking-[1.2px] text-subtle"
-            >
-              Question {{ index + 1 }}
-            </p>
-          </div>
-          <div class="flex items-center gap-1">
-            <UTooltip text="Remove question">
-              <UButton
-                icon="i-lucide-trash-2"
-                color="neutral"
-                variant="ghost"
-                class="size-8 cursor-pointer justify-center rounded-full text-ink hover:bg-ink/10"
-                aria-label="Remove question"
-                @click="removeField(index)"
-              />
-            </UTooltip>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 gap-6 sm:grid-cols-[1fr_14rem]">
-          <UFormField label="Question" :class="formFieldClass">
-            <UInput
-              v-model="field.label"
-              placeholder="e.g. Your name"
-              maxlength="200"
-              class="w-full"
-              :ui="inputUi"
-            />
-          </UFormField>
-          <UFormField label="Answer type" :class="formFieldClass">
-            <USelect
-              :model-value="field.kind"
-              :items="kindItems(field)"
-              value-key="value"
-              :disabled="isKindLocked(field)"
-              color="neutral"
-              class="w-full"
-              :ui="selectUi"
-              @update:model-value="changeKind(field, $event as FieldKind)"
-            />
-          </UFormField>
-        </div>
-        <p v-if="isKindLocked(field)" class="-mt-3 text-xs text-subtle">
-          The answer type is locked because this question already
-          has&nbsp;answers.
-        </p>
-
-        <UFormField label="Help text" :class="formFieldClass">
+      <section class="flex flex-col gap-5 rounded-lg bg-surface p-4">
+        <UFormField label="Title" name="title" required :class="formFieldClass">
           <UInput
-            v-model="field.helpText"
-            placeholder="Optional hint shown under the question"
-            maxlength="500"
+            v-model="draft.title"
+            :maxlength="FORM_TITLE_MAX"
             class="w-full"
             :ui="inputUi"
           />
         </UFormField>
 
         <UFormField
-          v-if="hasPlaceholder(field.kind)"
-          label="Placeholder"
+          label="Description"
+          name="description"
           :class="formFieldClass"
         >
+          <UiRichTextEditor
+            v-model="draft.description"
+            placeholder="Tell visitors what this form is for"
+          />
+        </UFormField>
+
+        <UFormField
+          label="Submit Button Label"
+          name="submitLabel"
+          help="Optional. Say what visitors get, like “Get the brochure” or “Book a&nbsp;demo”."
+          :class="formFieldClass"
+          :ui="{ help: 'mt-2 text-xs text-subtle' }"
+        >
           <UInput
-            v-model="field.placeholder"
-            placeholder="Optional example answer"
-            maxlength="200"
+            v-model="draft.submitLabel"
+            placeholder="Submit"
+            :maxlength="FORM_SUBMIT_LABEL_MAX"
             class="w-full"
             :ui="inputUi"
           />
         </UFormField>
-
-        <div v-if="hasOptions(field.kind)" class="flex flex-col gap-3">
-          <p class="text-sm font-medium text-ink">Options</p>
-          <div
-            v-for="(option, optionIndex) in field.options"
-            :key="option.key"
-            class="flex items-center gap-2"
-          >
-            <UIcon
-              :name="
-                field.kind === 'radio' ? 'i-lucide-circle' : 'i-lucide-square'
-              "
-              class="size-4 shrink-0 text-subtle"
-            />
-            <UInput
-              v-model="option.label"
-              maxlength="200"
-              :aria-label="`Option ${optionIndex + 1}`"
-              class="w-full"
-              :ui="inputUi"
-            />
-            <UTooltip text="Remove option">
-              <UButton
-                icon="i-lucide-x"
-                color="neutral"
-                variant="ghost"
-                class="size-8 shrink-0 cursor-pointer justify-center rounded-full text-ink hover:bg-ink/10"
-                aria-label="Remove option"
-                :disabled="field.options.length <= 1"
-                @click="removeOption(field, optionIndex)"
-              />
-            </UTooltip>
-          </div>
-          <UButton
-            label="Add Option"
-            leading-icon="i-lucide-plus"
-            color="neutral"
-            class="h-9 w-fit cursor-pointer rounded-full bg-ink/5 pr-5 pl-4 text-sm font-medium text-ink hover:bg-ink/15"
-            :disabled="field.options.length >= FORM_OPTIONS_MAX"
-            @click="addOption(field)"
-          />
-        </div>
-
-        <div class="flex flex-col gap-4 border-t border-line pt-5">
-          <div class="flex items-start justify-between gap-4">
-            <div class="space-y-1">
-              <p class="text-sm font-medium text-ink">Required</p>
-              <p class="text-sm text-subtle">
-                Visitors must answer this before&nbsp;submitting.
-              </p>
-            </div>
-            <USwitch
-              v-model="field.required"
-              color="neutral"
-              aria-label="Required"
-            />
-          </div>
-          <div
-            v-if="field.kind === 'input:email'"
-            class="flex items-start justify-between gap-4"
-          >
-            <div class="space-y-1">
-              <p class="text-sm font-medium text-ink">
-                Send a copy to this email
-              </p>
-              <p class="text-sm text-subtle">
-                Visitors get their answers by email. One email question per
-                form, at most one copy per address a&nbsp;day.
-              </p>
-            </div>
-            <USwitch
-              :model-value="field.sendsConfirmation"
-              color="neutral"
-              aria-label="Send a copy to this email"
-              @update:model-value="setConfirmation(field, $event)"
-            />
-          </div>
-        </div>
       </section>
-    </div>
 
-    <div
-      v-if="!draft.fields.length"
-      class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line px-6 py-12 text-center"
-    >
-      <UIcon name="i-lucide-list-plus" class="size-8 text-subtle" />
-      <p class="text-sm text-subtle">
-        No questions yet. Add one to start building your&nbsp;form.
-      </p>
-    </div>
-
-    <UDropdownMenu :items="addItems" :content="{ align: 'start' }">
-      <UButton
-        label="Add Question"
-        leading-icon="i-lucide-plus"
-        color="neutral"
-        class="h-10 w-fit cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
-      />
-    </UDropdownMenu>
-
-    <div
-      v-if="isDirty"
-      class="fixed inset-x-4 bottom-6 z-20 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-full bg-surface py-2 pr-2 pl-6 shadow-lg ring-1 ring-line"
-    >
-      <p class="text-sm text-ink">Unsaved changes</p>
-      <div class="flex items-center gap-2">
+      <div
+        class="flex flex-col-reverse items-stretch justify-end gap-2.5 pt-3 sm:flex-row sm:items-center"
+      >
         <UButton
           label="Discard"
           color="neutral"
           variant="ghost"
-          class="h-10 rounded-full px-5 text-sm"
-          :disabled="saving || isUploading"
+          class="h-10 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
+          :disabled="!isDirty || saving"
           @click="discard"
         />
         <UButton
-          label="Save"
+          label="Update Changes"
+          leading-icon="i-lucide-check"
           color="neutral"
-          class="h-10 cursor-pointer rounded-full bg-ink px-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-          :loading="saving || isUploading"
+          :disabled="!isDirty"
+          :loading="saving"
+          class="h-10 cursor-pointer justify-center rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="save"
+        />
+      </div>
+    </aside>
+
+    <div class="flex min-w-0 flex-col gap-3">
+      <div class="flex flex-col gap-1 px-1">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2
+            class="text-base font-medium tracking-[0.125rem] uppercase text-ink"
+          >
+            Questions
+          </h2>
+          <span class="text-sm tabular-nums text-subtle">
+            {{ draft.fields.length }}/{{ FORM_FIELDS_MAX }}
+          </span>
+        </div>
+      </div>
+
+      <div ref="questionsEl" class="flex flex-col gap-4">
+        <section
+          v-for="(field, index) in draft.fields"
+          :key="field.key"
+          class="sortable-question flex items-start gap-1 rounded-lg bg-surface py-3 pr-3 pl-1"
+        >
+          <UTooltip text="Drag to reorder">
+            <button
+              type="button"
+              class="drag-handle inline-flex h-11.75 w-8 shrink-0 items-center justify-center rounded-[4px] text-subtle hover:text-ink"
+              :aria-label="`Drag to reorder question ${index + 1}`"
+            >
+              <UIcon name="i-lucide-grip-vertical" class="size-4.5" />
+            </button>
+          </UTooltip>
+
+          <div class="flex min-w-0 flex-1 flex-col gap-2">
+            <!-- Phones: type and delete share a row, the question goes below. -->
+            <div
+              class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_auto]"
+            >
+              <UTooltip
+                text="Locked because this question already has answers."
+                :disabled="!isKindLocked(field)"
+              >
+                <!-- Wrapper: the tooltip's data-state would override the select's. -->
+                <div class="order-1 min-w-0">
+                  <USelect
+                    :model-value="field.kind"
+                    :items="kindItems(field)"
+                    value-key="value"
+                    :leading-icon="kindIcon(field.kind)"
+                    :trailing-icon="
+                      isKindLocked(field) ? 'i-lucide-lock' : undefined
+                    "
+                    :disabled="isKindLocked(field)"
+                    aria-label="Answer type"
+                    color="neutral"
+                    class="w-full"
+                    :ui="selectUi"
+                    @update:model-value="changeKind(field, $event as FieldKind)"
+                  />
+                </div>
+              </UTooltip>
+              <UInput
+                v-model="field.label"
+                placeholder="Question, e.g. Your name"
+                maxlength="200"
+                :aria-label="`Question ${index + 1}`"
+                class="order-3 col-span-2 min-w-0 sm:order-2 sm:col-span-1"
+                :ui="inputUi"
+              />
+              <UTooltip text="Remove question">
+                <UButton
+                  icon="i-lucide-trash-2"
+                  color="neutral"
+                  :ui="{ leadingIcon: 'size-4.5' }"
+                  class="order-2 size-11.75 shrink-0 cursor-pointer justify-center rounded-[4px] bg-ink/5 p-0 text-ink/60 hover:bg-error/10 hover:text-error sm:order-3"
+                  :aria-label="`Remove question ${index + 1}`"
+                  @click="removeField(index)"
+                />
+              </UTooltip>
+            </div>
+
+            <div
+              class="grid grid-cols-1 gap-2"
+              :class="hasPlaceholder(field.kind) && 'sm:grid-cols-2'"
+            >
+              <label class="flex min-w-0 flex-col gap-1">
+                <span class="text-sm text-subtle">Help text</span>
+                <UInput
+                  v-model="field.helpText"
+                  placeholder="Shown under the question"
+                  maxlength="500"
+                  class="w-full"
+                  :ui="inputUi"
+                />
+              </label>
+              <label
+                v-if="hasPlaceholder(field.kind)"
+                class="flex min-w-0 flex-col gap-1"
+              >
+                <span class="text-sm text-subtle">Placeholder</span>
+                <UInput
+                  v-model="field.placeholder"
+                  placeholder="Example inside the empty box"
+                  maxlength="200"
+                  class="w-full"
+                  :ui="inputUi"
+                />
+              </label>
+            </div>
+
+            <div v-if="hasOptions(field.kind)" class="flex flex-col gap-1.5">
+              <div
+                v-for="(option, optionIndex) in field.options"
+                :key="option.key"
+                class="flex items-center gap-2"
+              >
+                <UInput
+                  v-model="option.label"
+                  maxlength="200"
+                  :aria-label="`Option ${optionIndex + 1}`"
+                  class="min-w-0 flex-1"
+                  :ui="inputUi"
+                />
+                <UTooltip text="Remove option">
+                  <UButton
+                    icon="i-lucide-x"
+                    color="neutral"
+                    :ui="{ leadingIcon: 'size-4.5' }"
+                    class="size-11.75 shrink-0 cursor-pointer justify-center rounded-[4px] bg-ink/5 p-0 text-ink/60 hover:bg-error/10 hover:text-error"
+                    aria-label="Remove option"
+                    :disabled="field.options.length <= 1"
+                    @click="removeOption(field, optionIndex)"
+                  />
+                </UTooltip>
+              </div>
+              <UButton
+                label="Add option"
+                leading-icon="i-lucide-plus"
+                color="neutral"
+                variant="ghost"
+                class="h-8 w-fit cursor-pointer rounded-full px-3 text-sm font-medium text-subtle hover:bg-ink/5 hover:text-ink"
+                :ui="{ leadingIcon: 'size-4' }"
+                :disabled="field.options.length >= FORM_OPTIONS_MAX"
+                @click="addOption(field)"
+              />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+              <USwitch
+                v-model="field.required"
+                color="neutral"
+                label="Required"
+                :ui="switchUi"
+              />
+              <div
+                v-if="field.kind === 'input:email'"
+                class="flex items-center gap-1.5"
+              >
+                <USwitch
+                  :model-value="field.sendsConfirmation"
+                  color="neutral"
+                  label="Email visitors a copy"
+                  :ui="switchUi"
+                  @update:model-value="setConfirmation(field, $event)"
+                />
+                <UTooltip
+                  text="Visitors get their answers by email. One email question per form, at most one copy per address a day."
+                >
+                  <UIcon
+                    name="i-material-symbols:info-outline"
+                    class="size-4 text-subtle"
+                    tabindex="0"
+                  />
+                </UTooltip>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div
+        v-if="!draft.fields.length"
+        class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line px-6 py-8 text-center"
+      >
+        <UIcon name="i-lucide-list-plus" class="size-6 text-subtle" />
+        <p class="text-sm text-subtle">
+          No questions yet. Add one to start building your&nbsp;form.
+        </p>
+      </div>
+
+      <UDropdownMenu :items="addItems" :content="{ align: 'start' }">
+        <UButton
+          label="Add Question"
+          leading-icon="i-lucide-plus"
+          color="neutral"
+          class="h-10 w-full cursor-pointer justify-center rounded-lg border border-dashed border-line bg-transparent text-sm font-medium text-subtle hover:bg-ink/5 hover:text-ink"
+          :disabled="draft.fields.length >= FORM_FIELDS_MAX"
+        />
+      </UDropdownMenu>
+
+      <div
+        class="flex flex-col-reverse items-stretch justify-end gap-2.5 pt-3 sm:flex-row sm:items-center"
+      >
+        <UButton
+          label="Discard"
+          color="neutral"
+          variant="ghost"
+          class="h-10 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
+          :disabled="!isDirty || saving"
+          @click="discard"
+        />
+        <UButton
+          label="Update Changes"
+          leading-icon="i-lucide-check"
+          color="neutral"
+          :disabled="!isDirty"
+          :loading="saving"
+          class="h-10 cursor-pointer justify-center rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="save"
         />
       </div>

@@ -99,7 +99,7 @@ const linkTypeItems = computed(() =>
 );
 
 const formFieldClass =
-  '[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 
 const inputUi = {
   base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
@@ -497,7 +497,7 @@ watch(
           label="Link Type"
           name="socialDraft.label"
           :error="socialDraftErrors.label || false"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <CardLinkTypeSelect
             v-model="socialDraft.label"
@@ -510,7 +510,7 @@ watch(
           label="Custom Label"
           name="socialDraft.customLabel"
           :error="socialDraftErrors.customLabel || false"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.customLabel"
@@ -526,7 +526,7 @@ watch(
           label="Link"
           name="socialDraft.value"
           :error="socialDraftErrors.value || false"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.value"

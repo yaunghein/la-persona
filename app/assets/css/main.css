@@ -193,6 +193,21 @@ input[type='reset']:not(:disabled):active {
   }
 }
 
+/*
+ * Drag handles for SortableJS lists. Every list sets `forceFallback`, so the
+ * browser's native drag never takes over the cursor: an open hand at rest, a
+ * closed hand from press until drop.
+ */
+.drag-handle,
+.section-drag-handle {
+  cursor: grab;
+}
+
+html:has(.sortable-chosen),
+html:has(.sortable-chosen) * {
+  cursor: grabbing !important;
+}
+
 :lang(my) {
   line-height: 1.8;
   letter-spacing: normal;

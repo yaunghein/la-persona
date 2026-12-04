@@ -72,7 +72,7 @@ async function saveSection(event: { data: CreateFaqSectionRequest }) {
           label="Title"
           name="title"
           required
-          class="[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="state.title"

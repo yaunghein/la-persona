@@ -58,6 +58,32 @@ const selectedTab = computed({
   },
 });
 
+const hasNoEvents = computed(() => props.data.events.length === 0);
+
+const emptyState = computed(() => {
+  if (searchQuery.value.trim()) {
+    return { title: 'No events match your\u00a0search', description: '' };
+  }
+  if (hasNoEvents.value || activeTab.value === 'upcoming') {
+    return {
+      title: hasNoEvents.value ? 'No events yet' : 'No upcoming events',
+      description: props.canManage
+        ? 'Create an event to start taking registrations from your\u00a0community.'
+        : 'New events from this community will appear\u00a0here.',
+    };
+  }
+  if (activeTab.value === 'past') {
+    return {
+      title: 'No past events',
+      description: 'Events move here once they\u00a0end.',
+    };
+  }
+  return {
+    title: 'No registered events',
+    description: 'Events you register for will appear\u00a0here.',
+  };
+});
+
 const filteredEvents = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
 
@@ -158,10 +184,13 @@ function unavailableLabel(event: CommunityEvent) {
 </script>
 
 <template>
-  <div class="flex flex-col" :class="canManage && 'pb-20 sm:pb-0'">
+  <div
+    class="flex flex-col"
+    :class="!pagedEvents.length ? 'flex-1' : canManage && 'pb-8 sm:pb-0'"
+  >
     <div class="flex flex-col gap-5 pt-2 sm:gap-8 sm:pt-0">
       <div
-        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:min-h-10"
       >
         <div class="flex items-center gap-3">
           <h1
@@ -182,7 +211,7 @@ function unavailableLabel(event: CommunityEvent) {
         </div>
 
         <UButton
-          v-if="canManage"
+          v-if="canManage && pagedEvents.length"
           label="Create Event"
           leading-icon="i-lucide-plus"
           color="neutral"
@@ -191,7 +220,7 @@ function unavailableLabel(event: CommunityEvent) {
         />
       </div>
 
-      <div class="flex flex-col gap-4 sm:gap-6">
+      <div v-if="!hasNoEvents" class="flex flex-col gap-4 sm:gap-6">
         <UInput
           v-model="searchQuery"
           :placeholder="data.searchPlaceholder"
@@ -224,6 +253,45 @@ function unavailableLabel(event: CommunityEvent) {
     </div>
 
     <div
+      v-if="!pagedEvents.length"
+      class="flex flex-1 flex-col items-center justify-center gap-4 pt-20 pb-44 sm:pb-48 text-center"
+    >
+      <UIcon name="i-lucide-calendar" class="size-8 text-muted" />
+      <h2 class="text-base font-medium uppercase tracking-widest text-ink">
+        {{ emptyState.title }}
+      </h2>
+      <p v-if="emptyState.description" class="max-w-[18rem] text-sm text-muted">
+        {{ emptyState.description }}
+      </p>
+      <div
+        v-if="searchQuery.trim() || canManage"
+        class="mt-2 flex items-center gap-2"
+      >
+        <UButton
+          v-if="searchQuery.trim()"
+          label="Clear search"
+          color="neutral"
+          variant="ghost"
+          class="h-10 rounded-full px-5 text-sm"
+          @click="
+            () => {
+              searchQuery = '';
+            }
+          "
+        />
+        <UButton
+          v-if="canManage"
+          label="Create Event"
+          leading-icon="i-lucide-plus"
+          color="neutral"
+          class="h-10 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="emit('create')"
+        />
+      </div>
+    </div>
+
+    <div
+      v-else
       class="grid flex-1 grid-cols-1 items-start gap-6 pt-5 pb-10 sm:grid-cols-2 sm:pt-8 xl:grid-cols-3"
     >
       <article
@@ -282,26 +350,11 @@ function unavailableLabel(event: CommunityEvent) {
         </div>
       </article>
 
-      <BillingPremiumCardCta
-        v-if="pagedEvents.length"
-        @request="emit('request-card')"
-      />
-
-      <div
-        v-if="!pagedEvents.length"
-        class="col-span-full flex items-center justify-center py-20 text-sm text-subtle"
-      >
-        {{
-          searchQuery.trim()
-            ? 'No events match your search.'
-            : activeTab === 'registered'
-              ? "You haven't registered for any events yet."
-              : 'No events yet.'
-        }}
-      </div>
+      <BillingPremiumCardCta @request="emit('request-card')" />
     </div>
 
     <div
+      v-if="pagedEvents.length"
       class="mt-auto flex w-full min-w-0 items-center justify-center pt-0 pb-10 sm:justify-end"
     >
       <UPagination

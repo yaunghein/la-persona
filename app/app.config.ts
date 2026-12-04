@@ -14,6 +14,8 @@ export default defineAppConfig({
         overlay: 'bg-black/70',
         content: 'bg-surface ring-0 sm:ring-0 shadow-none divide-y-0',
         header: 'border-b-2 border-raised p-6',
+        close:
+          'absolute top-4 end-4 rounded-md bg-ink/5 text-ink hover:bg-ink/15',
         title: 'text-sm font-medium tracking-[1.4px] text-ink uppercase',
         body: 'p-6',
         footer:

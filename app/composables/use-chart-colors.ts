@@ -10,6 +10,8 @@ export function useChartColors() {
       ? {
           ink: '#121212',
           secondary: '#8e8e96',
+          // Context series beside a solid ink line.
+          faint: 'rgba(0, 0, 0, 0.25)',
           tick: '#6b6b74',
           grid: 'rgba(0, 0, 0, 0.06)',
           axis: 'rgba(0, 0, 0, 0.15)',
@@ -20,6 +22,7 @@ export function useChartColors() {
       : {
           ink: '#ffffff',
           secondary: '#a8a8a8',
+          faint: 'rgba(255, 255, 255, 0.28)',
           tick: '#8b8b8b',
           grid: 'rgba(255, 255, 255, 0.06)',
           axis: 'rgba(255, 255, 255, 0.15)',

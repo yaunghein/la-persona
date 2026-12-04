@@ -30,17 +30,25 @@ const infoItems = [
     icon: 'i-lucide-qr-code',
     title: 'Print a QR for each spot',
     description:
-      'Make a QR code for every booth, store or vendor. Each one tracks its own responses.',
+      'Make a QR for every booth, store or vendor. Each one tracks its own responses.',
   },
   {
     icon: 'i-lucide-chart-column',
     title: 'See every lead in one place',
     description:
-      'Responses from all QR codes land in one table and dashboard, ready to export.',
+      'Responses from all QRs land in one table and dashboard, ready to export.',
   },
 ];
 
 const { data: forms, isLoading } = useOrganizationFormsQuery(orgSlug, archived);
+// Hide the toolbar only when there are no forms at all, so archived forms stay reachable.
+const { data: archivedForms } = useOrganizationFormsQuery(orgSlug, true);
+const hasNoForms = computed(
+  () =>
+    !archived.value &&
+    forms.value?.length === 0 &&
+    archivedForms.value?.length === 0
+);
 const { mutate: createForm, isPending: isCreating } =
   useCreateFormMutation(orgSlug);
 const { mutate: duplicateForm } = useDuplicateFormMutation();
@@ -81,39 +89,6 @@ function onDuplicate(form: FormSummary) {
       }),
   });
 }
-
-const archiveTarget = ref<FormSummary | null>(null);
-const isArchiveOpen = ref(false);
-const { mutate: updateForm, isPending: isArchiving } = useUpdateFormMutation(
-  () => archiveTarget.value?.id ?? ''
-);
-
-function setArchived(form: FormSummary, value: boolean) {
-  archiveTarget.value = form;
-  updateForm(
-    { archived: value, expectedUpdatedAt: form.updatedAt },
-    {
-      onSuccess: () => {
-        isArchiveOpen.value = false;
-        toast.add({
-          title: value ? 'Form archived' : 'Form restored',
-          color: 'success',
-        });
-      },
-      onError: (error) =>
-        toast.add({
-          title: value ? 'Could not archive form' : 'Could not restore form',
-          description: apiErrorMessage(error),
-          color: 'error',
-        }),
-    }
-  );
-}
-
-function onArchive(form: FormSummary) {
-  archiveTarget.value = form;
-  isArchiveOpen.value = true;
-}
 </script>
 
 <template>
@@ -130,11 +105,10 @@ function onArchive(form: FormSummary) {
       :forms="forms ?? []"
       :info-items="infoItems"
       :loading="isLoading"
+      :has-no-forms="hasNoForms"
       @create="isCreateOpen = true"
       @open="openForm"
       @duplicate="onDuplicate"
-      @archive="onArchive"
-      @restore="setArchived($event, false)"
     />
 
     <FormNameModal
@@ -147,21 +121,5 @@ function onArchive(form: FormSummary) {
       :pending="isCreating"
       @confirm="onCreate"
     />
-
-    <UiConfirmDeleteModal
-      v-model:open="isArchiveOpen"
-      title="Archive Form?"
-      confirm-label="Archive"
-      :pending="isArchiving"
-      @confirm="archiveTarget && setArchived(archiveTarget, true)"
-    >
-      <span class="font-medium text-ink">"{{ archiveTarget?.title }}"</span>
-      stops taking responses and every QR code shows it as closed. Its
-      {{ archiveTarget?.submissionCount ?? 0 }}
-      {{
-        archiveTarget?.submissionCount === 1 ? 'response is' : 'responses are'
-      }}
-      kept, and you can restore it any&nbsp;time.
-    </UiConfirmDeleteModal>
   </template>
 </template>

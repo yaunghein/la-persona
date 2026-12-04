@@ -73,7 +73,7 @@ async function download(format: 'png' | 'svg') {
     v-model:open="open"
     side="right"
     inset
-    title="Download QR Code"
+    title="Download QR"
     close-icon="i-material-symbols:close-small"
     :ui="{
       content: 'bg-surface',
@@ -113,7 +113,7 @@ async function download(format: 'png' | 'svg') {
           <img
             v-if="preview"
             :src="preview"
-            alt="QR code preview"
+            alt="QR preview"
             class="max-h-90 w-auto"
           />
         </div>

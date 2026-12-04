@@ -454,7 +454,7 @@ const columns: TableColumn<OrgRow>[] = [
 ];
 
 const formFieldClass =
-  '[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 
 const inputUi = {
   base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
@@ -483,7 +483,7 @@ const selectMenuUi = {
 </script>
 
 <template>
-  <div :class="ADMIN_PAGE_CLASS">
+  <div :class="[ADMIN_PAGE_CLASS, 'pb-18 sm:pb-0']">
     <AdminPageHeader
       title="Organizations"
       description-class="max-w-107"

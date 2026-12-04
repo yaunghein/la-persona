@@ -234,6 +234,9 @@ const activeFilterCount = computed(() => {
 const hasFilters = computed(
   () => !!search.value || activeFilterCount.value > 0
 );
+const hasNoContacts = computed(
+  () => !isLoading.value && !hasContacts.value && !hasFilters.value
+);
 
 function clearFilters() {
   searchQuery.value = '';
@@ -303,7 +306,7 @@ const departmentFilterItems = computed(() => [
   })),
 ]);
 const formFieldClass =
-  '[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 const modalSelectUi = {
   base: 'h-[47px] w-full rounded-[4px] border border-line bg-raised px-4 text-sm text-ink',
   content: 'border border-line bg-surface',
@@ -496,10 +499,10 @@ watch(total, (count) => {
 <template>
   <div
     class="flex flex-col gap-5 sm:gap-8"
-    :class="hasContacts ? 'pb-20 sm:pb-0' : 'min-h-[calc(100dvh-7rem)]'"
+    :class="hasContacts ? 'pb-18 sm:pb-0' : 'flex-1'"
   >
     <div
-      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:pb-0"
+      class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:pb-0 sm:min-h-10"
     >
       <div class="flex items-center gap-2">
         <h1
@@ -520,7 +523,10 @@ watch(total, (count) => {
         </UTooltip>
       </div>
 
-      <div class="fixed right-4 top-3.75 flex items-center gap-2 sm:hidden">
+      <div
+        v-if="!hasNoContacts"
+        class="fixed right-4 top-3.75 flex items-center gap-2 sm:hidden"
+      >
         <UTooltip
           :text="
             viewMode === 'list' ? 'Switch to grid view' : 'Switch to list view'
@@ -552,6 +558,7 @@ watch(total, (count) => {
       </div>
 
       <div
+        v-if="!hasNoContacts"
         class="contents w-full flex-wrap items-center gap-2 sm:flex sm:w-auto sm:flex-nowrap"
       >
         <UButton
@@ -598,7 +605,7 @@ watch(total, (count) => {
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div v-if="!hasNoContacts" class="flex items-center gap-2">
       <UInput
         v-model="searchQuery"
         placeholder="Search contacts"
@@ -826,7 +833,7 @@ watch(total, (count) => {
 
     <div
       v-else-if="!hasContacts"
-      class="flex flex-1 flex-col items-center justify-center gap-4"
+      class="flex flex-1 flex-col items-center justify-center gap-4 pb-24 sm:pb-28"
     >
       <UIcon
         name="i-material-symbols:perm-contact-calendar-sharp"
@@ -836,13 +843,22 @@ watch(total, (count) => {
         <h2 class="text-base font-medium uppercase tracking-widest text-ink">
           No contacts match these&nbsp;filters
         </h2>
-        <UButton
-          label="Clear filters"
-          color="neutral"
-          variant="ghost"
-          class="h-10 text-sm rounded-full px-5"
-          @click="clearFilters"
-        />
+        <div class="mt-2 flex items-center gap-2">
+          <UButton
+            label="Clear filters"
+            color="neutral"
+            variant="ghost"
+            class="h-10 text-sm rounded-full px-5"
+            @click="clearFilters"
+          />
+          <UButton
+            label="Create New Contact"
+            leading-icon="i-lucide-plus"
+            color="neutral"
+            class="h-10 text-sm rounded-full bg-ink px-5 font-medium text-ink-inverse hover:bg-ink/90"
+            @click="openCreateContact"
+          />
+        </div>
       </template>
       <template v-else>
         <h2 class="text-base font-medium uppercase tracking-widest text-ink">

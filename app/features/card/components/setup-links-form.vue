@@ -272,6 +272,7 @@ watch(socialsListEl, (el) => {
   if (!el) return;
   useSortable(socialsListEl, socialsSortable, {
     animation: 200,
+    forceFallback: true,
     handle: '.drag-handle',
     draggable: '.sortable-link-row',
     ghostClass: 'sortable-ghost',
@@ -340,7 +341,7 @@ watch(isSocialSlideoverOpen, (open) => {
             <UTooltip text="Drag to reorder">
               <button
                 type="button"
-                class="drag-handle inline-flex h-10 w-9 cursor-grab items-center justify-center rounded-[4px] text-muted hover:bg-ink/5 active:cursor-grabbing"
+                class="drag-handle inline-flex h-10 w-9 items-center justify-center rounded-[4px] text-muted hover:bg-ink/5"
                 aria-label="Drag to reorder link"
               >
                 <UIcon name="i-lucide-grip-vertical" class="size-5" />
@@ -427,7 +428,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Link Type"
           name="socialDraft.label"
-          class="[&_label]:mb-2 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <CardLinkTypeSelect
             v-model="socialDraft.label"
@@ -439,7 +440,7 @@ watch(isSocialSlideoverOpen, (open) => {
           v-if="socialDraft.label === 'Custom'"
           label="Custom Label"
           name="socialDraft.customLabel"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.customLabel"
@@ -454,7 +455,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Link"
           name="socialDraft.value"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.value"

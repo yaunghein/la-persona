@@ -77,7 +77,7 @@ function patch<K extends keyof CommunitySettingsFormValues>(
 }
 
 const formFieldClass =
-  '[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 
 const currentYear = new Date().getFullYear();
 

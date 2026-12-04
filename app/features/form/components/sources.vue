@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui';
-import { formatDistanceToNowStrict } from 'date-fns';
-import type { FormSource } from '~~/shared/contracts/form';
+import { FORM_SOURCES_MAX, type FormSource } from '~~/shared/contracts/form';
 
 const props = defineProps<{
   sources: FormSource[];
+  showArchived: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -14,10 +14,9 @@ const emit = defineEmits<{
   rename: [source: FormSource];
   archive: [source: FormSource];
   restore: [source: FormSource];
+  delete: [source: FormSource];
 }>();
 
-const colorMode = useColorMode();
-const showArchived = ref(false);
 const previews = ref<Record<string, string>>({});
 
 const activeSources = computed(() =>
@@ -26,21 +25,27 @@ const activeSources = computed(() =>
 const archivedSources = computed(() =>
   props.sources.filter((source) => source.archivedAt)
 );
+const isAtLimit = computed(
+  () => activeSources.value.length >= FORM_SOURCES_MAX
+);
 const shownSources = computed(() =>
-  showArchived.value
+  props.showArchived
     ? [...activeSources.value, ...archivedSources.value]
     : activeSources.value
 );
 
+// Dark on a white tile in both color modes, like the printed code.
 watch(
-  [() => props.sources, () => colorMode.value],
-  async ([sources, mode]) => {
+  () => props.sources,
+  async (sources) => {
     if (!import.meta.client) return;
-    const color = mode === 'light' ? '#121212' : '#ffffff';
     const entries = await Promise.all(
       sources.map(
         async (source) =>
-          [source.id, await renderQrPreviewDataUrl(source.url, color)] as const
+          [
+            source.id,
+            await renderQrPreviewDataUrl(source.url, '#121212'),
+          ] as const
       )
     );
     previews.value = Object.fromEntries(entries);
@@ -48,13 +53,19 @@ watch(
   { immediate: true }
 );
 
-function toggleArchived() {
-  showArchived.value = !showArchived.value;
-}
-
-function lastResponse(source: FormSource) {
-  if (!source.lastSubmittedAt) return 'No responses yet';
-  return `Last response ${formatDistanceToNowStrict(new Date(source.lastSubmittedAt), { addSuffix: true })}`;
+function sourceStats(source: FormSource) {
+  // Same rule as the form dashboard's conversion.
+  const conversion = source.viewCount
+    ? `${Math.min(100, Math.round((source.submissionCount / source.viewCount) * 100))}%`
+    : 'N/A';
+  return [
+    {
+      label: source.submissionCount === 1 ? 'Response' : 'Responses',
+      value: source.submissionCount,
+    },
+    { label: 'Opens', value: source.viewCount },
+    { label: 'Conversion', value: conversion },
+  ];
 }
 
 function actionItems(source: FormSource): DropdownMenuItem[][] {
@@ -69,144 +80,187 @@ function actionItems(source: FormSource): DropdownMenuItem[][] {
         ? {
             label: 'Restore',
             icon: 'i-lucide-archive-restore',
+            disabled: isAtLimit.value,
             onSelect: () => emit('restore', source),
           }
         : {
             label: 'Archive',
             icon: 'i-lucide-archive',
-            color: 'error' as const,
             onSelect: () => emit('archive', source),
           },
+    ],
+    [
+      {
+        label: 'Delete',
+        icon: 'i-lucide-trash-2',
+        color: 'error' as const,
+        onSelect: () => emit('delete', source),
+      },
     ],
   ];
 }
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div
+    class="flex flex-col gap-6"
+    :class="shownSources.length && 'pb-10 sm:pb-0'"
+  >
     <div
       class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <p class="text-sm text-subtle">
-        Print a QR code for each booth, store or vendor. Responses show which
-        one they came&nbsp;from.
+        Print a QR for each booth, store or vendor. Responses show which one
+        they came&nbsp;from.
       </p>
-      <div class="flex shrink-0 items-center gap-2">
-        <UButton
-          v-if="archivedSources.length"
-          :label="`Archived (${archivedSources.length})`"
-          icon="i-lucide-archive"
-          color="neutral"
-          class="h-9 shrink-0 cursor-pointer gap-1.5 rounded-full px-3.5 text-sm font-medium text-ink hover:bg-ink/15"
-          :ui="{ leadingIcon: 'size-4' }"
-          :class="showArchived ? 'bg-ink/15' : 'bg-ink/5'"
-          :aria-pressed="showArchived"
-          @click="toggleArchived"
-        />
-        <UButton
-          label="Add QR Code"
-          leading-icon="i-lucide-plus"
-          color="neutral"
-          class="h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-          @click="emit('create')"
-        />
+      <div
+        v-if="sources.length"
+        class="flex min-h-10 shrink-0 items-center gap-2"
+      >
+        <span class="text-sm tabular-nums text-subtle">
+          {{ activeSources.length }}/{{ FORM_SOURCES_MAX }}
+        </span>
+        <UTooltip
+          v-if="shownSources.length"
+          :text="`Limit of ${FORM_SOURCES_MAX} QRs reached. Archive one to add another.`"
+          :disabled="!isAtLimit"
+        >
+          <UButton
+            label="Add QR"
+            leading-icon="i-lucide-plus"
+            color="neutral"
+            :disabled="isAtLimit"
+            class="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90 disabled:cursor-not-allowed"
+            @click="emit('create')"
+          />
+        </UTooltip>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
       <article
         v-for="source in shownSources"
         :key="source.id"
-        class="flex flex-col gap-5 rounded-lg bg-surface p-6"
-        :class="source.archivedAt && 'opacity-60'"
+        class="flex flex-col gap-5 rounded-lg bg-surface p-5 sm:p-4"
       >
         <div class="flex items-start justify-between gap-3">
-          <div class="flex min-w-0 flex-col gap-1">
-            <h3 class="line-clamp-1 text-base leading-5 text-ink">
-              {{ source.name }}
-            </h3>
-            <p class="line-clamp-1 text-xs leading-5 text-subtle">
-              {{ source.archivedAt ? 'Archived' : lastResponse(source) }}
-            </p>
-          </div>
-          <UDropdownMenu
-            :items="actionItems(source)"
-            :content="{ align: 'end' }"
+          <h3 class="line-clamp-2 text-xl leading-snug font-medium text-ink">
+            {{ source.name }}
+          </h3>
+          <span
+            class="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[0.625rem] leading-none font-medium tracking-wider uppercase"
+            :class="
+              source.archivedAt
+                ? 'bg-ink/5 text-subtle'
+                : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            "
           >
-            <UButton
-              icon="i-lucide-ellipsis"
-              color="neutral"
-              :aria-label="`Actions for ${source.name}`"
-              class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
-            />
-          </UDropdownMenu>
+            <span class="size-1.5 rounded-full bg-current" />
+            {{ source.archivedAt ? 'Archived' : 'Active' }}
+          </span>
         </div>
 
-        <div class="flex justify-center">
+        <div class="flex gap-5">
           <div
-            class="flex size-50 items-center justify-center rounded-xl border border-raised bg-canvas p-4"
+            class="size-32 shrink-0 rounded-xl bg-raised p-2"
+            :class="source.archivedAt && 'opacity-50'"
           >
-            <img
-              v-if="previews[source.id]"
-              :src="previews[source.id]"
-              :alt="`QR code for ${source.name}`"
-              class="size-full"
-            />
-            <UIcon v-else name="i-lucide-qr-code" class="size-16 text-subtle" />
-          </div>
-        </div>
-
-        <div
-          class="grid grid-cols-2 divide-x divide-line rounded-lg bg-raised/50"
-        >
-          <div class="flex flex-col gap-1 px-4 py-3">
-            <span
-              class="text-xs font-medium uppercase tracking-[1.2px] text-subtle"
+            <div
+              class="flex size-full items-center justify-center rounded-md bg-white p-2"
             >
-              Opens
-            </span>
-            <span class="text-lg font-bold text-ink">{{
-              source.viewCount
-            }}</span>
+              <img
+                v-if="previews[source.id]"
+                :src="previews[source.id]"
+                :alt="`QR for ${source.name}`"
+                class="size-full"
+              />
+              <UIcon
+                v-else
+                name="i-lucide-qr-code"
+                class="size-10 text-dark/40"
+              />
+            </div>
           </div>
-          <div class="flex flex-col gap-1 px-4 py-3">
-            <span
-              class="text-xs font-medium uppercase tracking-[1.2px] text-subtle"
-            >
-              Responses
-            </span>
-            <span class="text-lg font-bold text-ink">
-              {{ source.submissionCount }}
-            </span>
-          </div>
-        </div>
 
-        <div v-if="!source.archivedAt" class="flex items-center gap-2">
-          <UButton
-            label="Download"
-            leading-icon="i-lucide-download"
-            color="neutral"
-            class="h-10 flex-1 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-            @click="emit('download', source)"
-          />
-          <UTooltip text="Copy link">
-            <UButton
-              icon="i-lucide-link"
-              color="neutral"
-              :aria-label="`Copy link for ${source.name}`"
-              class="flex h-10 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
-              @click="emit('copy', source)"
-            />
-          </UTooltip>
+          <div class="flex min-w-0 flex-1 flex-col justify-between gap-4">
+            <dl class="flex">
+              <div
+                v-for="stat in sourceStats(source)"
+                :key="stat.label"
+                class="relative flex min-w-0 flex-1 flex-col-reverse gap-2 px-3 first:pl-0 last:pr-0 not-first:before:absolute not-first:before:top-1/2 not-first:before:left-0 not-first:before:h-6 not-first:before:w-px not-first:before:-translate-y-1/2 not-first:before:bg-raised"
+              >
+                <dt class="truncate text-sm leading-none text-muted">
+                  {{ stat.label }}
+                </dt>
+                <dd
+                  class="flex h-6 items-end leading-none tabular-nums text-ink"
+                  :class="
+                    stat.value === 'N/A' ? 'text-xl tracking-tight' : 'text-2xl'
+                  "
+                >
+                  {{ stat.value }}
+                </dd>
+              </div>
+            </dl>
+
+            <div class="flex items-center gap-2">
+              <template v-if="!source.archivedAt">
+                <UButton
+                  label="Download"
+                  icon="i-lucide-download"
+                  color="neutral"
+                  :ui="{ leadingIcon: 'size-4' }"
+                  class="h-10 flex-1 cursor-pointer justify-center gap-2 rounded-full bg-ink/5 px-4 text-sm font-medium text-ink hover:bg-ink/15"
+                  @click="emit('download', source)"
+                />
+                <UTooltip text="Copy link">
+                  <UButton
+                    icon="i-lucide-link"
+                    color="neutral"
+                    :aria-label="`Copy link for ${source.name}`"
+                    :ui="{ leadingIcon: 'size-4' }"
+                    class="flex h-10 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
+                    @click="emit('copy', source)"
+                  />
+                </UTooltip>
+              </template>
+              <UDropdownMenu
+                :items="actionItems(source)"
+                :content="{ align: 'end' }"
+              >
+                <UButton
+                  icon="i-mdi-dots-vertical"
+                  color="neutral"
+                  :aria-label="`Actions for ${source.name}`"
+                  :ui="{ leadingIcon: 'size-5' }"
+                  class="flex h-10 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
+                  :class="source.archivedAt && 'ml-auto'"
+                />
+              </UDropdownMenu>
+            </div>
+          </div>
         </div>
       </article>
     </div>
 
     <div
       v-if="!shownSources.length"
-      class="flex items-center justify-center py-20 text-sm text-subtle"
+      class="flex flex-col items-center justify-center gap-4 py-20 text-center"
     >
-      No active QR codes. Add one to start collecting&nbsp;responses.
+      <UIcon name="i-lucide-qr-code" class="size-8 text-muted" />
+      <h2 class="text-base font-medium uppercase tracking-widest text-ink">
+        {{ sources.length ? 'No active QRs' : 'No QRs yet' }}
+      </h2>
+      <p class="max-w-[18rem] text-sm text-muted">
+        Add a QR to start collecting&nbsp;responses.
+      </p>
+      <UButton
+        label="Add QR"
+        leading-icon="i-lucide-plus"
+        color="neutral"
+        class="mt-2 h-10 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+        @click="emit('create')"
+      />
     </div>
   </div>
 </template>

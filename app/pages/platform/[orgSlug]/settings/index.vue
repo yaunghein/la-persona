@@ -421,7 +421,7 @@ function retry() {
       <div class="grid gap-6 sm:grid-cols-2">
         <UFormField
           label="Company Name"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
           required
         >
           <UInput
@@ -434,7 +434,7 @@ function retry() {
         </UFormField>
         <UFormField
           label="Website"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="companyForm.website"

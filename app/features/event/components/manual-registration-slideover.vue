@@ -34,7 +34,7 @@ const inputUi = {
   base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
 };
 const fieldClass =
-  '[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 
 async function saveWalkIn(event: FormSubmitEvent<CreateWalkInRequest>) {
   try {

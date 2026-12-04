@@ -4,8 +4,10 @@ withDefaults(
     title: string;
     pending?: boolean;
     confirmLabel?: string;
+    /** `neutral` for a confirm that destroys nothing, like Duplicate. */
+    confirmColor?: 'error' | 'neutral';
   }>(),
-  { pending: false, confirmLabel: 'Delete' }
+  { pending: false, confirmLabel: 'Delete', confirmColor: 'error' }
 );
 
 const open = defineModel<boolean>('open', { required: true });
@@ -45,8 +47,12 @@ function close() {
       />
       <UButton
         :label="confirmLabel"
-        color="error"
+        :color="confirmColor"
         class="h-10 text-sm rounded-full px-6 font-medium"
+        :class="
+          confirmColor === 'neutral' &&
+          'bg-ink text-ink-inverse hover:bg-ink/90'
+        "
         :loading="pending"
         @click="$emit('confirm')"
       />

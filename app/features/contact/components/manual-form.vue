@@ -123,8 +123,7 @@ defineExpose({ isPending });
         :label="field.label"
         :name="field.name"
         :required="field.name === 'firstName'"
-        class="[&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
-        :class="layout === 'wide' ? '[&_label]:mb-3' : '[&_label]:mb-1'"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput v-model="state[field.name]" class="w-full" :ui="inputUi" />
       </UFormField>
@@ -133,8 +132,7 @@ defineExpose({ isPending });
         label="Phone Number"
         name="phone"
         required
-        class="[&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
-        :class="layout === 'wide' ? '[&_label]:mb-3' : '[&_label]:mb-1'"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UiPhoneField
           v-model="state.phone"
@@ -147,8 +145,7 @@ defineExpose({ isPending });
       <UFormField
         label="Email Address"
         name="email"
-        class="[&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
-        :class="layout === 'wide' ? '[&_label]:mb-3' : '[&_label]:mb-1'"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.email"
@@ -161,8 +158,7 @@ defineExpose({ isPending });
       <UFormField
         label="Where You Met"
         name="eventId"
-        class="[&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
-        :class="layout === 'wide' ? '[&_label]:mb-3' : '[&_label]:mb-1'"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <USelectMenu
           v-model="state.eventId"
@@ -178,10 +174,8 @@ defineExpose({ isPending });
       <UFormField
         label="Note"
         name="note"
-        class="[&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
-        :class="
-          layout === 'wide' ? '[&_label]:mb-3 xl:col-span-3' : '[&_label]:mb-1'
-        "
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        :class="{ 'xl:col-span-3': layout === 'wide' }"
       >
         <UTextarea
           v-model="state.note"

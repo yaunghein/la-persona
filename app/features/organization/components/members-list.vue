@@ -209,7 +209,7 @@ function closeInfo() {
 </script>
 
 <template>
-  <div class="flex flex-col pb-20 sm:pb-0">
+  <div class="flex flex-col pb-18 sm:pb-0">
     <div class="flex flex-col gap-8 pt-2 sm:pt-0">
       <div
         class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"

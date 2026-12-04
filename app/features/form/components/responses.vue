@@ -14,42 +14,23 @@ const props = defineProps<{
   total: number;
   pageSize: number;
   loading?: boolean;
-  sourceOptions: { label: string; value: string }[];
+  showDeletedFields: boolean;
 }>();
 
-const sourceId = defineModel<string>('sourceId', { default: '' });
 const page = defineModel<number>('page', { default: 1 });
 
 const emit = defineEmits<{
-  export: [];
   'open-file': [submissionId: string, fieldId: string];
 }>();
 
 const { siblingCount, showEdges } = usePaginationWindow();
-const showDeletedFields = ref(false);
-
-const ALL_SOURCES = '__all__';
-const selectedSource = computed({
-  get: () => sourceId.value || ALL_SOURCES,
-  set: (value: string) => {
-    sourceId.value = value === ALL_SOURCES ? '' : value;
-  },
-});
-const filterItems = computed(() => [
-  { label: 'All QR codes', value: ALL_SOURCES },
-  ...props.sourceOptions,
-]);
-
-const hasDeletedFields = computed(() =>
-  props.fields.some((field) => field.hiddenAt)
-);
 const shownFields = computed(() =>
-  props.fields.filter((field) => showDeletedFields.value || !field.hiddenAt)
+  props.fields.filter((field) => props.showDeletedFields || !field.hiddenAt)
 );
 
 const columns = computed<TableColumn<FormSubmissionRow>[]>(() => [
   { id: 'submittedAt', header: 'SUBMITTED' },
-  { id: 'source', header: 'QR CODE' },
+  { id: 'source', header: 'QR' },
   ...shownFields.value.map((field) => ({
     id: `field-${field.id}`,
     header: field.hiddenAt
@@ -64,10 +45,6 @@ const columns = computed<TableColumn<FormSubmissionRow>[]>(() => [
   })),
 ]);
 
-function toggleDeletedFields() {
-  showDeletedFields.value = !showDeletedFields.value;
-}
-
 function fileAnswer(row: FormSubmissionRow, field: FormField) {
   const answer = row.answers[field.id];
   return answer && typeof answer === 'object' && !Array.isArray(answer)
@@ -77,51 +54,23 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
 </script>
 
 <template>
-  <div class="flex flex-col">
-    <div
-      class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <p class="text-sm text-subtle">
-        {{ total }} {{ total === 1 ? 'response' : 'responses' }}
-      </p>
-      <div class="flex items-center gap-2">
-        <USelect
-          v-model="selectedSource"
-          :items="filterItems"
-          value-key="value"
-          leading-icon="i-lucide-qr-code"
-          aria-label="Filter by QR code"
-          class="min-w-0 flex-1 sm:w-60 sm:flex-none"
-          :ui="filterSelectUi"
-        />
-        <UTooltip
-          v-if="hasDeletedFields"
-          text="Show answers to deleted questions"
-        >
-          <UButton
-            icon="i-lucide-eye"
-            label="Deleted"
-            color="neutral"
-            class="h-9 shrink-0 cursor-pointer gap-1.5 rounded-full px-3.5 text-sm font-medium text-ink hover:bg-ink/15"
-            :ui="{ leadingIcon: 'size-4' }"
-            :class="showDeletedFields ? 'bg-ink/15' : 'bg-ink/5'"
-            :aria-pressed="showDeletedFields"
-            aria-label="Show deleted fields"
-            @click="toggleDeletedFields"
-          />
-        </UTooltip>
-        <UTooltip text="Export responses as CSV">
-          <UButton
-            icon="i-lucide-download"
-            color="neutral"
-            class="flex h-9 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
-            :ui="{ leadingIcon: 'size-4' }"
-            aria-label="Export responses as CSV"
-            @click="emit('export')"
-          />
-        </UTooltip>
-      </div>
-    </div>
+  <div
+    v-if="!loading && !total"
+    class="flex flex-1 flex-col items-center justify-center gap-4 py-20 text-center"
+  >
+    <UIcon name="i-lucide-inbox" class="size-8 text-muted" />
+    <h2 class="text-base font-medium uppercase tracking-widest text-ink">
+      No responses yet
+    </h2>
+    <p class="max-w-[18rem] text-sm text-muted">
+      Share a QR to start collecting&nbsp;leads.
+    </p>
+  </div>
+
+  <div v-else class="flex flex-col">
+    <p class="text-sm text-subtle">
+      {{ total }} {{ total === 1 ? 'response' : 'responses' }}
+    </p>
 
     <div
       class="hide-scrollbar shrink-0 overflow-x-auto overflow-y-hidden pt-2 pb-6"
@@ -136,7 +85,7 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
           tr: 'bg-transparent',
           empty: 'py-16 text-center text-sm text-muted',
         }"
-        empty="No responses yet. Share a QR code to start collecting leads."
+        empty="No responses yet. Share a QR to start collecting leads."
         class="w-full"
       >
         <template #submittedAt-cell="{ row }">

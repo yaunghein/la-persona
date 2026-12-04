@@ -54,7 +54,7 @@ export async function authorizeFormSourceAccess(
   permission: OrganizationPermissionKey
 ) {
   const context = await findFormSourceContext(sourceId);
-  if (!context) throw notFound('QR code');
+  if (!context) throw notFound('QR');
 
   const access = await authorizeOrganizationAccessById(
     event,

@@ -11,7 +11,14 @@ import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 
 type FileAnswer = { key: string; name: string };
 type PhoneAnswer = { number: string; countryCode: string };
-type AnswerValue = string | string[] | PhoneAnswer | FileAnswer | undefined;
+// UInput with type="number" stores a number, not a string.
+type AnswerValue =
+  | string
+  | number
+  | string[]
+  | PhoneAnswer
+  | FileAnswer
+  | undefined;
 
 const route = useRoute();
 const sourceId = computed(() => String(route.params.sourceId || ''));
@@ -33,8 +40,6 @@ usePageSeo({
       : form.value
         ? `Fill in this form from ${form.value.organization.name} on LA PERSONA.`
         : null,
-  image: () => form.value?.imageUrl,
-  imageAlt: () => form.value?.title,
   noindex: true,
 });
 
@@ -108,7 +113,7 @@ const inputUi = {
 const formFieldUi = {
   label: 'text-sm font-medium text-ink',
   description: 'text-sm text-subtle',
-  container: 'mt-3',
+  container: 'mt-1.5',
   error: 'mt-2 text-sm',
 };
 
@@ -170,6 +175,7 @@ function removeFile(field: FormField) {
 
 function isBlank(value: AnswerValue) {
   if (value === undefined) return true;
+  if (typeof value === 'number') return Number.isNaN(value);
   if (typeof value === 'string') return !value.trim();
   if (Array.isArray(value)) return !value.length;
   if ('number' in value) return !value.number.trim();
@@ -357,18 +363,6 @@ function reloadPage() {
               />
             </div>
 
-            <div
-              v-if="form.imageUrl"
-              class="relative aspect-4/3 w-full overflow-hidden rounded-lg bg-raised"
-            >
-              <UiSkeletonImage
-                :src="form.imageUrl"
-                :alt="form.title"
-                width="480"
-                class="absolute inset-0 size-full object-cover"
-              />
-            </div>
-
             <div class="flex flex-col gap-4">
               <p
                 class="text-xs font-medium uppercase tracking-[1.2px] text-subtle"
@@ -415,6 +409,7 @@ function reloadPage() {
                   :inputmode="
                     field.inputType === 'number' ? 'decimal' : undefined
                   "
+                  :min="field.inputType === 'number' ? 0 : undefined"
                   :autocomplete="
                     field.inputType === 'email' ? 'email' : undefined
                   "
@@ -536,7 +531,7 @@ function reloadPage() {
             <UButton
               type="submit"
               form="lead-form"
-              label="Submit"
+              :label="form.submitLabel || 'Submit'"
               color="neutral"
               block
               :loading="isSubmitting"

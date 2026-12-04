@@ -17,6 +17,7 @@ const emit = defineEmits<{
   save: [changes: Omit<UpdateFormRequest, 'expectedUpdatedAt'>];
   archive: [];
   restore: [];
+  delete: [];
 }>();
 
 type SettingsState = {
@@ -79,8 +80,6 @@ const dateLabel = computed(() =>
     : 'Select a date'
 );
 
-const formFieldClass =
-  '[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 const inputUi = {
   base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
 };
@@ -128,7 +127,7 @@ function discard() {
 </script>
 
 <template>
-  <div class="flex max-w-2xl flex-col gap-6 pb-24">
+  <div class="flex flex-col gap-6">
     <div
       v-if="closedExplanation"
       class="flex items-start gap-3 rounded-lg bg-surface p-5"
@@ -151,7 +150,7 @@ function discard() {
           <p class="text-sm font-medium text-ink">Accepting responses</p>
           <p class="text-sm text-subtle">
             <template v-if="hasQuestions">
-              Turn off to stop new responses on every QR&nbsp;code.
+              Turn off to stop new responses on every&nbsp;QR.
             </template>
             <template v-else>
               Add at least one question before opening the&nbsp;form.
@@ -184,39 +183,37 @@ function discard() {
           v-if="state.hasCloseDate"
           class="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
-          <UFormField label="Date" :class="formFieldClass">
-            <UPopover
-              v-model:open="isDatePickerOpen"
-              :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
-              :ui="{ content: 'border border-line bg-surface' }"
+          <UPopover
+            v-model:open="isDatePickerOpen"
+            :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
+            :ui="{ content: 'border border-line bg-surface' }"
+          >
+            <button
+              type="button"
+              aria-label="Close date"
+              class="flex h-11.75 w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
+              :class="state.closeDate ? 'text-ink' : 'text-ink/50'"
             >
-              <button
-                type="button"
-                class="flex h-11.75 w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
-                :class="state.closeDate ? 'text-ink' : 'text-ink/50'"
-              >
-                <span>{{ dateLabel }}</span>
-                <UIcon name="i-lucide-calendar" class="size-5 text-subtle" />
-              </button>
-              <template #content="{ close }">
-                <UCalendar
-                  v-model="selectedDate"
-                  class="p-2"
-                  @update:model-value="() => close()"
-                />
-              </template>
-            </UPopover>
-          </UFormField>
-          <UFormField label="Time" :class="formFieldClass">
-            <USelect
-              v-model="state.closeTime"
-              :items="timeOptions"
-              value-key="value"
-              color="neutral"
-              class="w-full"
-              :ui="selectUi"
-            />
-          </UFormField>
+              <span>{{ dateLabel }}</span>
+              <UIcon name="i-lucide-calendar" class="size-5 text-subtle" />
+            </button>
+            <template #content="{ close }">
+              <UCalendar
+                v-model="selectedDate"
+                class="p-2"
+                @update:model-value="() => close()"
+              />
+            </template>
+          </UPopover>
+          <USelect
+            v-model="state.closeTime"
+            :items="timeOptions"
+            value-key="value"
+            color="neutral"
+            aria-label="Close time"
+            class="w-full"
+            :ui="selectUi"
+          />
         </div>
       </div>
 
@@ -236,72 +233,103 @@ function discard() {
             aria-label="Limit responses"
           />
         </div>
-        <UFormField
+        <UInput
           v-if="state.hasLimit"
-          label="Maximum responses"
-          :class="formFieldClass"
+          v-model="state.limit"
+          type="number"
+          min="1"
+          inputmode="numeric"
+          aria-label="Maximum responses"
+          class="w-full sm:w-60"
+          :ui="{ ...inputUi, trailing: 'pe-4' }"
         >
-          <UInput
-            v-model="state.limit"
-            type="number"
-            min="1"
-            inputmode="numeric"
-            class="w-full sm:w-60"
-            :ui="inputUi"
-          />
-        </UFormField>
-      </div>
-    </section>
-
-    <section class="flex flex-col gap-4 rounded-lg bg-surface p-6">
-      <div class="space-y-1">
-        <p class="text-sm font-medium text-ink">
-          {{ form.archivedAt ? 'Restore form' : 'Archive form' }}
-        </p>
-        <p class="text-sm text-subtle">
-          <template v-if="form.archivedAt">
-            Bring the form back to your list. Turn on responses again when
-            you're&nbsp;ready.
+          <template #trailing>
+            <span class="text-sm text-subtle">responses</span>
           </template>
-          <template v-else>
-            Hide the form and stop all responses. Every response is kept, and
-            you can restore it any&nbsp;time.
-          </template>
-        </p>
+        </UInput>
       </div>
-      <UButton
-        :label="form.archivedAt ? 'Restore Form' : 'Archive Form'"
-        :leading-icon="
-          form.archivedAt ? 'i-lucide-archive-restore' : 'i-lucide-archive'
-        "
-        color="neutral"
-        class="h-10 w-fit cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
-        @click="form.archivedAt ? emit('restore') : emit('archive')"
-      />
     </section>
 
     <div
-      v-if="isDirty"
-      class="fixed inset-x-4 bottom-6 z-20 mx-auto flex max-w-xl items-center justify-between gap-4 rounded-full bg-surface py-2 pr-2 pl-6 shadow-lg ring-1 ring-line"
+      class="flex flex-col-reverse items-stretch justify-end gap-2.5 sm:flex-row sm:items-center"
     >
-      <p class="text-sm text-ink">Unsaved changes</p>
-      <div class="flex items-center gap-2">
-        <UButton
-          label="Discard"
-          color="neutral"
-          variant="ghost"
-          class="h-10 rounded-full px-5 text-sm"
-          :disabled="saving"
-          @click="discard"
-        />
-        <UButton
-          label="Save"
-          color="neutral"
-          class="h-10 cursor-pointer rounded-full bg-ink px-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-          :loading="saving"
-          @click="save"
-        />
-      </div>
+      <UButton
+        label="Discard"
+        color="neutral"
+        variant="ghost"
+        class="h-10 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
+        :disabled="!isDirty || saving"
+        @click="discard"
+      />
+      <UButton
+        label="Update Changes"
+        leading-icon="i-lucide-check"
+        color="neutral"
+        :disabled="!isDirty"
+        :loading="saving"
+        class="h-10 cursor-pointer justify-center rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+        @click="save"
+      />
+    </div>
+
+    <div class="mt-6 flex flex-col gap-3">
+      <h2
+        class="px-1 text-base font-medium tracking-[0.125rem] uppercase text-error"
+      >
+        Danger Zone
+      </h2>
+      <section
+        class="flex flex-col gap-6 rounded-lg border border-error/25 bg-error/2.5 p-6"
+      >
+        <div
+          class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div class="space-y-1">
+            <p class="text-sm font-medium text-ink">
+              {{ form.archivedAt ? 'Restore form' : 'Archive form' }}
+            </p>
+            <p class="text-sm text-subtle">
+              <template v-if="form.archivedAt">
+                Bring the form back to your list. Turn on responses again when
+                you're&nbsp;ready.
+              </template>
+              <template v-else>
+                Hide the form and stop all responses. Every response is kept,
+                and you can restore it any&nbsp;time.
+              </template>
+            </p>
+          </div>
+          <UButton
+            :label="form.archivedAt ? 'Restore Form' : 'Archive Form'"
+            :leading-icon="
+              form.archivedAt ? 'i-lucide-archive-restore' : 'i-lucide-archive'
+            "
+            color="error"
+            variant="outline"
+            class="h-10 w-fit shrink-0 cursor-pointer rounded-full pr-6 pl-5 text-sm font-medium"
+            @click="form.archivedAt ? emit('restore') : emit('archive')"
+          />
+        </div>
+
+        <div
+          class="flex flex-col gap-4 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div class="space-y-1">
+            <p class="text-sm font-medium text-ink">Delete form</p>
+            <p class="text-sm text-subtle">
+              Delete the form, its responses, QRs and uploaded files for good.
+              Printed QRs stop working. This can't be&nbsp;undone.
+            </p>
+          </div>
+          <UButton
+            label="Delete Form"
+            leading-icon="i-lucide-trash-2"
+            color="error"
+            class="h-10 w-fit shrink-0 cursor-pointer rounded-full pr-6 pl-5 text-sm font-medium"
+            @click="emit('delete')"
+          />
+        </div>
+      </section>
     </div>
   </div>
 </template>

@@ -422,6 +422,7 @@ watch(socialsListEl, (el) => {
   if (!el) return;
   useSortable(socialsListEl, socialsSortable, {
     animation: 200,
+    forceFallback: true,
     handle: '.drag-handle',
     draggable: '.sortable-link-row',
     ghostClass: 'sortable-ghost',
@@ -683,7 +684,7 @@ function onFormError(event: FormErrorEvent) {
     <UFormField
       label="What would you like to create?"
       name="type"
-      class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+      class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
     >
       <URadioGroup
         v-model="state.type"
@@ -706,7 +707,7 @@ function onFormError(event: FormErrorEvent) {
       v-if="state.type === 'existing_design'"
       label="Choose one of the designs"
       name="sourceCardId"
-      class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+      class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
     >
       <URadioGroup
         v-model="state.sourceCardId"
@@ -751,7 +752,7 @@ function onFormError(event: FormErrorEvent) {
       <UFormField
         label="Full Name"
         name="name"
-        class="w-full [&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="w-full [&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.name"
@@ -765,7 +766,7 @@ function onFormError(event: FormErrorEvent) {
       <UFormField
         label="Professional Title / Role"
         name="position"
-        class="w-full [&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="w-full [&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.position"
@@ -779,7 +780,7 @@ function onFormError(event: FormErrorEvent) {
       <UFormField
         label="Company / Brand Name"
         name="company"
-        class="w-full [&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="w-full [&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.company"
@@ -793,7 +794,7 @@ function onFormError(event: FormErrorEvent) {
       <UFormField
         label="Phone Number"
         name="phone"
-        class="w-full [&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="w-full [&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         @focusout="prefillContactLink('Phone')"
       >
         <UiPhoneField
@@ -810,7 +811,7 @@ function onFormError(event: FormErrorEvent) {
       <UFormField
         label="Email Address"
         name="email"
-        class="w-full [&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="w-full [&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         @focusout="prefillContactLink('Gmail')"
       >
         <UInput
@@ -825,7 +826,7 @@ function onFormError(event: FormErrorEvent) {
       <UFormField
         label="Personal Website / Portfolio"
         name="website"
-        class="w-full [&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="w-full [&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         @focusout="prefillContactLink('Website')"
       >
         <UInput
@@ -877,7 +878,7 @@ function onFormError(event: FormErrorEvent) {
           <UTooltip text="Drag to reorder">
             <button
               type="button"
-              class="drag-handle inline-flex h-10 w-9 cursor-grab items-center justify-center rounded-[4px] text-subtle hover:bg-surface active:cursor-grabbing"
+              class="drag-handle inline-flex h-10 w-9 items-center justify-center rounded-[4px] text-subtle hover:bg-surface"
               aria-label="Drag to reorder link"
             >
               <UIcon name="i-lucide-grip-vertical" class="size-5" />
@@ -997,7 +998,7 @@ function onFormError(event: FormErrorEvent) {
       <UFormField
         label="Upload Payment Receipt"
         name="receiptFile"
-        class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UFileUpload
           v-model="receiptFile"
@@ -1039,7 +1040,7 @@ function onFormError(event: FormErrorEvent) {
         <UFormField
           label="Link Type"
           name="socialDraft.label"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <CardLinkTypeSelect
             v-model="socialDraft.label"
@@ -1051,7 +1052,7 @@ function onFormError(event: FormErrorEvent) {
           v-if="socialDraft.label === 'Custom'"
           label="Custom Label"
           name="socialDraft.customLabel"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.customLabel"
@@ -1066,7 +1067,7 @@ function onFormError(event: FormErrorEvent) {
         <UFormField
           label="Link"
           name="socialDraft.value"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.value"

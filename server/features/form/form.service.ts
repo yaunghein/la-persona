@@ -2,8 +2,11 @@ import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import {
   countAnsweredFields,
+  countActiveFormSources,
   countChoiceAnswers,
   countFormSubmissions,
+  deleteForm,
+  deleteFormSourceWithSubmissions,
   findFormSourceContext,
   findFormSubmission,
   insertFormSource,
@@ -30,12 +33,15 @@ import { sanitizeRichText } from '~~/server/lib/html-sanitizer';
 import {
   createDownloadUrl,
   createUploadTicket,
+  deleteObjects,
   findObjectMetadata,
+  listObjectsUnder,
 } from '~~/server/lib/object-storage';
 import type { Page } from '~~/shared/contracts/collection';
 import {
   FORM_FILE_CONTENT_TYPES,
   FORM_FILE_MAX_BYTES,
+  FORM_SOURCES_MAX,
   FORM_TEXTAREA_ANSWER_MAX,
   FORM_TEXT_ANSWER_MAX,
   formClosedReason,
@@ -74,13 +80,6 @@ const TREND_MAX_DAYS = 90;
 /** Every visitor file for a form lives under this prefix. */
 function formFilePrefix(form: Pick<FormRecord, 'id' | 'organizationId'>) {
   return `organizations/${form.organizationId}/forms/${form.id}/`;
-}
-
-/** Image keys must be this organization's uploads, not someone else's files. */
-function assertOwnImageKey(organizationId: string, key: string | null) {
-  if (key && !key.startsWith(`organizations/${organizationId}/`)) {
-    throw badRequest('Upload the image again.', 'invalid_image');
-  }
 }
 
 export async function listForms(organizationId: string, archived: boolean) {
@@ -195,9 +194,6 @@ export async function updateForm(
   request: UpdateFormRequest
 ): Promise<FormDetail> {
   const submissionCount = await countFormSubmissions(record.id);
-  if (request.imageKey !== undefined) {
-    assertOwnImageKey(record.organizationId, request.imageKey);
-  }
 
   const fields = request.fields
     ? mergeFields(record.fields, request.fields, submissionCount > 0)
@@ -225,7 +221,10 @@ export async function updateForm(
         request.description === undefined
           ? undefined
           : (sanitizeRichText(request.description) ?? ''),
-      imageKey: request.imageKey,
+      submitLabel:
+        request.submitLabel === undefined
+          ? undefined
+          : request.submitLabel || null,
       fields: request.fields ? fields : undefined,
       isOpen: request.isOpen,
       closesAt:
@@ -263,11 +262,20 @@ export async function duplicateForm(record: FormRecord, userId: string) {
     organizationId: record.organizationId,
     title: `${record.title} (copy)`.slice(0, 120),
     description: record.description,
-    imageKey: record.imageKey,
+    submitLabel: record.submitLabel,
     fields,
     createdByUserId: userId,
   });
   return toFormDetail(copy, 0);
+}
+
+/** QRs, responses and views cascade with the row. */
+export async function deleteFormForever(record: FormRecord) {
+  await deleteForm(record.id);
+  // Visitors' uploaded files are personal data; nothing points to them now.
+  await deleteObjects(
+    (await listObjectsUnder(formFilePrefix(record))).map((object) => object.key)
+  );
 }
 
 export async function listSources(formId: string) {
@@ -275,7 +283,17 @@ export async function listSources(formId: string) {
   return { items: rows.map(toFormSource) };
 }
 
+async function assertSourceLimitNotReached(formId: string) {
+  if ((await countActiveFormSources(formId)) >= FORM_SOURCES_MAX) {
+    throw conflict(
+      `A form can have up to ${FORM_SOURCES_MAX} active QRs. Archive one to add another.`,
+      'form_source_limit_reached'
+    );
+  }
+}
+
 export async function createSource(record: FormRecord, name: string) {
+  await assertSourceLimitNotReached(record.id);
   const source = await insertFormSource(record.id, name);
   return toFormSource({
     source,
@@ -289,6 +307,9 @@ export async function updateSource(
   source: FormSourceRecord,
   request: UpdateFormSourceRequest
 ) {
+  if (request.archived === false && source.archivedAt) {
+    await assertSourceLimitNotReached(source.formId);
+  }
   const updated = await updateFormSource(source.id, {
     name: request.name,
     archivedAt:
@@ -302,6 +323,20 @@ export async function updateSource(
     (item) => item.source.id === updated.id
   );
   return toFormSource(row!);
+}
+
+/** Deletes the QR with every response and open recorded through it. */
+export async function deleteSourceForever(source: FormSourceRecord) {
+  const submissions = await deleteFormSourceWithSubmissions(source.id);
+  const fileKeys = submissions.flatMap((submission) =>
+    Object.values(submission.answers).flatMap((answer) =>
+      answer && typeof answer === 'object' && 'key' in answer
+        ? [answer.key]
+        : []
+    )
+  );
+  await deleteObjects(fileKeys);
+  return { deletedResponses: submissions.length };
 }
 
 export async function listSubmissions(
@@ -335,7 +370,7 @@ export async function exportSubmissionsCsv(
     csv: toCsv([
       [
         'Submitted at',
-        'QR code',
+        'QR',
         ...fields.map((field) =>
           field.hiddenAt ? `${field.label} (deleted)` : field.label
         ),
@@ -543,7 +578,8 @@ function answerSchema(field: FormField, prefix: string): z.ZodType {
         case 'number':
           return z.coerce
             .number({ message: 'Enter a number.' })
-            .refine(Number.isFinite, 'Enter a number.');
+            .refine(Number.isFinite, 'Enter a number.')
+            .refine((value) => value >= 0, 'Enter 0 or more.');
         default:
           return z.string().trim().max(FORM_TEXT_ANSWER_MAX);
       }

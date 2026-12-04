@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { StoredImageReference } from '~~/shared/contracts/card';
 import type { OrganizationType } from '~~/shared/utils/constants';
 
 export const FORM_FIELD_TYPES = [
@@ -15,8 +14,11 @@ export const FORM_INPUT_TYPES = ['text', 'email', 'phone', 'number'] as const;
 export type FormInputType = (typeof FORM_INPUT_TYPES)[number];
 
 export const FORM_TITLE_MAX = 120;
+export const FORM_SUBMIT_LABEL_MAX = 40;
 export const FORM_FIELDS_MAX = 50;
 export const FORM_OPTIONS_MAX = 50;
+/** Active QR codes per form; archived ones don't count, since they can't be deleted. */
+export const FORM_SOURCES_MAX = 50;
 export const FORM_TEXT_ANSWER_MAX = 500;
 export const FORM_TEXTAREA_ANSWER_MAX = 5000;
 
@@ -144,7 +146,15 @@ export const UpdateFormRequest = z
   .object({
     title: FormTitle.optional(),
     description: z.string().max(20000).optional(),
-    imageKey: StoredImageReference.nullish(),
+    /** Empty or null falls back to "Submit". */
+    submitLabel: z
+      .string()
+      .trim()
+      .max(
+        FORM_SUBMIT_LABEL_MAX,
+        `Keep the button text under ${FORM_SUBMIT_LABEL_MAX} characters.`
+      )
+      .nullish(),
     fields: z
       .array(FormFieldInput)
       .max(FORM_FIELDS_MAX, `A form can have up to ${FORM_FIELDS_MAX} fields.`)
@@ -231,10 +241,10 @@ export type SubmitFormRequest = z.infer<typeof SubmitFormRequest>;
 export type FormSummary = {
   id: string;
   title: string;
-  imageUrl: string | null;
   closedReason: FormClosedReason | null;
   archivedAt: string | null;
   submissionCount: number;
+  viewCount: number;
   sourceCount: number;
   lastSubmittedAt: string | null;
   createdAt: string;
@@ -245,8 +255,7 @@ export type FormDetail = {
   id: string;
   title: string;
   description: string;
-  imageKey: string | null;
-  imageUrl: string | null;
+  submitLabel: string | null;
   fields: FormField[];
   isOpen: boolean;
   closesAt: string | null;
@@ -303,7 +312,7 @@ export type PublicForm = {
   sourceId: string;
   title: string;
   description: string;
-  imageUrl: string | null;
+  submitLabel: string | null;
   fields: FormField[];
   closedReason: FormClosedReason | null;
   /** Sent back on submit so a form edited mid-visit asks for a refresh. */

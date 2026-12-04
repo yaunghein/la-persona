@@ -7,7 +7,7 @@ const props = defineProps<{
   placeholder: string;
   /** Typing a new name offers `Create "…"`. */
   creatable?: boolean;
-  /** Shows a "Manage labels" link in the dropdown footer. */
+  /** Shows a "Manage labels" row in the dropdown footer. */
   manageable?: boolean;
   loading?: boolean;
   ui?: Record<string, string>;
@@ -58,23 +58,30 @@ function manage() {
     </template>
 
     <template v-if="creatable || manageable" #content-bottom>
-      <div
-        class="flex items-center justify-between gap-3 border-t border-line px-3 py-2 text-xs"
-      >
+      <div class="border-t border-line p-1">
         <button
           v-if="manageable"
           type="button"
-          class="cursor-pointer font-medium text-ink hover:underline"
+          class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-ink/5"
           @click="manage"
         >
+          <UIcon name="i-lucide-settings-2" class="size-4 shrink-0" />
           Manage labels
+          <span class="ml-auto text-xs tabular-nums text-subtle">
+            {{ labels.length }}/{{ MAX_LABELS_PER_OWNER }}
+          </span>
         </button>
-        <span v-else-if="isAtLimit" class="text-subtle">
-          Limit of {{ MAX_LABELS_PER_OWNER }} labels&nbsp;reached
-        </span>
-        <span class="ml-auto tabular-nums text-subtle">
-          {{ labels.length }}/{{ MAX_LABELS_PER_OWNER }}
-        </span>
+        <div
+          v-else
+          class="flex items-center justify-between gap-3 px-2.5 py-2 text-xs"
+        >
+          <span v-if="isAtLimit" class="text-subtle">
+            Limit of {{ MAX_LABELS_PER_OWNER }} labels&nbsp;reached
+          </span>
+          <span class="ml-auto tabular-nums text-subtle">
+            {{ labels.length }}/{{ MAX_LABELS_PER_OWNER }}
+          </span>
+        </div>
       </div>
     </template>
   </USelectMenu>

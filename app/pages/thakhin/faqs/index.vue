@@ -47,6 +47,7 @@ watch(sectionsEl, (el) => {
   if (!el) return;
   useSortable(sectionsEl, sections, {
     animation: 200,
+    forceFallback: true,
     handle: '.section-drag-handle',
     draggable: '.sortable-faq-section',
     ghostClass: 'sortable-ghost',
@@ -131,7 +132,7 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <div :class="ADMIN_PAGE_CLASS">
+  <div :class="[ADMIN_PAGE_CLASS, 'pb-18 sm:pb-0']">
     <AdminPageHeader
       title="FAQs"
       description-class="max-w-115"

@@ -40,7 +40,7 @@ watch(open, (isOpen) => {
 });
 
 const formFieldClass =
-  '[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 
 async function saveFaq(event: { data: CreateFaqRequest }) {
   try {

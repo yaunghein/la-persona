@@ -176,6 +176,21 @@ export function useDuplicateFormMutation() {
   });
 }
 
+export function useDeleteFormMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (formId: string) =>
+      $fetch<null>(formUrl(formId), { method: 'DELETE' }),
+    onSuccess: (_, formId) => {
+      queryClient.removeQueries({ queryKey: formQueryKeys.detail(formId) });
+      // Only lists: the deleted form's own queries would refetch into a 404.
+      return queryClient.invalidateQueries({
+        queryKey: [...formQueryKeys.all, 'list'],
+      });
+    },
+  });
+}
+
 export function useCreateFormSourceMutation(formId: MaybeRefOrGetter<string>) {
   const invalidateForms = useInvalidateForms();
   return useMutation({
@@ -183,6 +198,17 @@ export function useCreateFormSourceMutation(formId: MaybeRefOrGetter<string>) {
       $fetch<FormSource>(formUrl(toValue(formId), 'sources'), {
         method: 'POST',
         body: { name },
+      }),
+    onSuccess: invalidateForms,
+  });
+}
+
+export function useDeleteFormSourceMutation() {
+  const invalidateForms = useInvalidateForms();
+  return useMutation({
+    mutationFn: (sourceId: string) =>
+      $fetch<null>(`/api/form-sources/${sourceId}` as string, {
+        method: 'DELETE',
       }),
     onSuccess: invalidateForms,
   });

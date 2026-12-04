@@ -45,6 +45,14 @@ export async function listOrganizationForms(
     .from(formSubmission)
     .groupBy(formSubmission.formId)
     .as('submissions');
+  const views = db
+    .select({
+      formId: formView.formId,
+      viewCount: count().as('view_count'),
+    })
+    .from(formView)
+    .groupBy(formView.formId)
+    .as('views');
   const sources = db
     .select({
       formId: formSource.formId,
@@ -60,10 +68,12 @@ export async function listOrganizationForms(
       form,
       submissionCount: sql<number>`coalesce(${submissions.submissionCount}, 0)::int`,
       lastSubmittedAt: submissions.lastSubmittedAt,
+      viewCount: sql<number>`coalesce(${views.viewCount}, 0)::int`,
       sourceCount: sql<number>`coalesce(${sources.sourceCount}, 0)::int`,
     })
     .from(form)
     .leftJoin(submissions, eq(submissions.formId, form.id))
+    .leftJoin(views, eq(views.formId, form.id))
     .leftJoin(sources, eq(sources.formId, form.id))
     .where(
       and(
@@ -79,7 +89,7 @@ export async function insertFormWithDefaultSource(values: {
   organizationId: string;
   title: string;
   description?: string;
-  imageKey?: string | null;
+  submitLabel?: string | null;
   fields?: FormField[];
   createdByUserId: string;
 }) {
@@ -104,7 +114,7 @@ export async function updateFormIfUnchanged(
       FormRecord,
       | 'title'
       | 'description'
-      | 'imageKey'
+      | 'submitLabel'
       | 'fields'
       | 'isOpen'
       | 'closesAt'
@@ -180,12 +190,36 @@ export async function findFormSourceContext(sourceId: string) {
   return rows[0] ?? null;
 }
 
+export async function countActiveFormSources(formId: string) {
+  const rows = await db
+    .select({ value: count() })
+    .from(formSource)
+    .where(and(eq(formSource.formId, formId), isNull(formSource.archivedAt)));
+  return rows[0]?.value ?? 0;
+}
+
+export async function deleteForm(formId: string) {
+  await db.delete(form).where(eq(form.id, formId));
+}
+
 export async function insertFormSource(formId: string, name: string) {
   const [created] = await db
     .insert(formSource)
     .values({ formId, name })
     .returning();
   return created!;
+}
+
+/** Views cascade; responses don't (see `formSubmission.sourceId`), so they go first. */
+export async function deleteFormSourceWithSubmissions(sourceId: string) {
+  return db.transaction(async (tx) => {
+    const submissions = await tx
+      .delete(formSubmission)
+      .where(eq(formSubmission.sourceId, sourceId))
+      .returning({ answers: formSubmission.answers });
+    await tx.delete(formSource).where(eq(formSource.id, sourceId));
+    return submissions;
+  });
 }
 
 export async function updateFormSource(

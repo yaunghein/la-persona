@@ -201,7 +201,7 @@ const selectUi = {
   placeholder: 'text-ink/50',
 };
 const formFieldClass =
-  '[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 
 function openInfo() {
   isInfoOpen.value = true;
@@ -376,7 +376,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col pb-20 sm:pb-0">
+  <div class="flex flex-col">
     <div class="flex flex-col gap-8 pt-2 sm:pt-0">
       <div class="flex items-center gap-3">
         <h1

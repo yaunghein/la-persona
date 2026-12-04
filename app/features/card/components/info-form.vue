@@ -501,6 +501,7 @@ watch(socialsListEl, (el) => {
   if (!el) return;
   useSortable(socialsListEl, socialsSortable, {
     animation: 200,
+    forceFallback: true,
     handle: '.drag-handle',
     draggable: '.sortable-link-row',
     ghostClass: 'sortable-ghost',
@@ -602,7 +603,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="First Name"
           name="firstName"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="state.firstName"
@@ -615,7 +616,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Last Name"
           name="lastName"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="state.lastName"
@@ -628,7 +629,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Professional Title / Role"
           name="position"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="state.position"
@@ -641,7 +642,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Company / Brand Name"
           name="company"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="state.company"
@@ -658,7 +659,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Phone Number"
           name="phone"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UiPhoneField
             v-model="state.phone"
@@ -672,7 +673,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Email Address"
           name="email"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="state.email"
@@ -685,7 +686,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Personal Website / Portfolio"
           name="website"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="state.website"
@@ -739,7 +740,7 @@ watch(isSocialSlideoverOpen, (open) => {
             <UTooltip text="Drag to reorder">
               <button
                 type="button"
-                class="drag-handle inline-flex h-10 w-9 cursor-grab items-center justify-center rounded-[4px] text-subtle hover:bg-surface active:cursor-grabbing"
+                class="drag-handle inline-flex h-10 w-9 items-center justify-center rounded-[4px] text-subtle hover:bg-surface"
                 aria-label="Drag to reorder link"
               >
                 <UIcon name="i-lucide-grip-vertical" class="size-5" />
@@ -828,7 +829,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Link Type"
           name="socialDraft.label"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <CardLinkTypeSelect
             v-model="socialDraft.label"
@@ -840,7 +841,7 @@ watch(isSocialSlideoverOpen, (open) => {
           v-if="socialDraft.label === 'Custom'"
           label="Custom Label"
           name="socialDraft.customLabel"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.customLabel"
@@ -855,7 +856,7 @@ watch(isSocialSlideoverOpen, (open) => {
         <UFormField
           label="Link"
           name="socialDraft.value"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.value"

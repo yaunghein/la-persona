@@ -263,7 +263,7 @@ function openInfo() {
     </div>
     <USkeleton class="h-80 w-full rounded-lg" />
   </div>
-  <div v-else class="space-y-4 pb-20 sm:pb-0">
+  <div v-else class="space-y-4 pb-18 sm:pb-0">
     <div
       class="flex flex-col sm:flex-row gap-3 sm:gap-0 items-center justify-between"
     >

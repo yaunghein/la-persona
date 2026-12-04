@@ -30,7 +30,7 @@ export const form = pgTable(
       .references(() => organization.id, { onDelete: 'cascade' }),
     title: text().notNull(),
     description: text().default('').notNull(),
-    imageKey: text(),
+    submitLabel: text(),
     fields: jsonb().$type<FormField[]>().default([]).notNull(),
     isOpen: boolean().default(false).notNull(),
     closesAt: timestamp(),
@@ -80,8 +80,9 @@ export const formSubmission = pgTable(
     formId: text()
       .notNull()
       .references(() => form.id, { onDelete: 'cascade' }),
-    // Sources are archived, never deleted, so every row keeps its QR. Checked
-    // at statement end, so deleting the whole form still cascades.
+    // No cascade, so a QR can't vanish under its responses by accident;
+    // deleting a QR removes its responses first. Checked at statement end, so
+    // deleting the whole form still cascades.
     sourceId: text()
       .notNull()
       .references(() => formSource.id, { onDelete: 'no action' }),

@@ -7,6 +7,7 @@ const props = defineProps<{
   forms: FormSummary[];
   infoItems: { icon: string; title: string; description: string }[];
   loading?: boolean;
+  hasNoForms?: boolean;
 }>();
 
 const archived = defineModel<boolean>('archived', { default: false });
@@ -15,8 +16,6 @@ const emit = defineEmits<{
   create: [];
   open: [form: FormSummary];
   duplicate: [form: FormSummary];
-  archive: [form: FormSummary];
-  restore: [form: FormSummary];
 }>();
 
 const searchQuery = ref('');
@@ -49,6 +48,23 @@ const pagedForms = computed(() => {
   return filteredForms.value.slice(start, start + itemsPerPage);
 });
 
+const emptyState = computed(() => {
+  if (searchQuery.value.trim()) {
+    return { title: 'No forms match your\u00a0search', description: '' };
+  }
+  if (archived.value) {
+    return {
+      title: 'No archived forms',
+      description: 'Forms you archive will appear here, ready to\u00a0restore.',
+    };
+  }
+  return {
+    title: 'No forms yet',
+    description:
+      'Create a form and share its QR codes to start collecting\u00a0leads.',
+  };
+});
+
 watch([searchQuery, archived], () => {
   page.value = 1;
 });
@@ -61,10 +77,25 @@ function closeInfo() {
   isInfoOpen.value = false;
 }
 
-function responsesLabel(form: FormSummary) {
-  const responses = `${form.submissionCount} ${form.submissionCount === 1 ? 'response' : 'responses'}`;
-  if (!form.lastSubmittedAt) return responses;
-  return `${responses} • last ${formatDistanceToNowStrict(new Date(form.lastSubmittedAt), { addSuffix: true })}`;
+function activityLabel(form: FormSummary) {
+  if (!form.lastSubmittedAt) return 'No responses yet';
+  return `Last response ${formatDistanceToNowStrict(new Date(form.lastSubmittedAt), { addSuffix: true })}`;
+}
+
+function formStats(form: FormSummary) {
+  // Same rule as the form dashboard's conversion.
+  const conversion = form.viewCount
+    ? `${Math.min(100, Math.round((form.submissionCount / form.viewCount) * 100))}%`
+    : 'N/A';
+  return [
+    {
+      label: form.submissionCount === 1 ? 'Response' : 'Responses',
+      value: form.submissionCount,
+    },
+    { label: 'Opens', value: form.viewCount ?? 'N/A' },
+    { label: 'Conversion', value: conversion },
+    { label: 'QRs', value: form.sourceCount },
+  ];
 }
 
 function actionItems(form: FormSummary): DropdownMenuItem[][] {
@@ -75,27 +106,19 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
         icon: 'i-lucide-copy',
         onSelect: () => emit('duplicate', form),
       },
-      form.archivedAt
-        ? {
-            label: 'Restore',
-            icon: 'i-lucide-archive-restore',
-            onSelect: () => emit('restore', form),
-          }
-        : {
-            label: 'Archive',
-            icon: 'i-lucide-archive',
-            onSelect: () => emit('archive', form),
-          },
     ],
   ];
 }
 </script>
 
 <template>
-  <div class="flex flex-col pb-20 sm:pb-0">
+  <div
+    class="flex flex-col"
+    :class="!loading && !pagedForms.length ? 'flex-1' : 'pb-8 sm:pb-0'"
+  >
     <div class="flex flex-col gap-5 pt-2 sm:gap-8 sm:pt-0">
       <div
-        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+        class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:min-h-10"
       >
         <div class="flex items-center gap-3">
           <h1
@@ -116,6 +139,7 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
         </div>
 
         <UButton
+          v-if="loading || pagedForms.length"
           label="Create Form"
           leading-icon="i-lucide-plus"
           color="neutral"
@@ -124,7 +148,7 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
         />
       </div>
 
-      <div class="flex flex-col gap-4 sm:gap-6">
+      <div v-if="!hasNoForms" class="flex flex-col gap-4 sm:gap-6">
         <UInput
           v-model="searchQuery"
           placeholder="Search Forms"
@@ -163,80 +187,119 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
       <USkeleton
         v-for="index in 3"
         :key="index"
-        class="aspect-[1/0.9] w-full rounded-lg"
+        class="h-52 w-full rounded-lg"
       />
     </div>
 
     <div
+      v-else-if="!pagedForms.length"
+      class="flex flex-1 flex-col items-center justify-center gap-4 pt-20 pb-44 sm:pb-48 text-center"
+    >
+      <UIcon name="i-lucide-clipboard-list" class="size-8 text-muted" />
+      <h2 class="text-base font-medium uppercase tracking-widest text-ink">
+        {{ emptyState.title }}
+      </h2>
+      <p v-if="emptyState.description" class="max-w-[18rem] text-sm text-muted">
+        {{ emptyState.description }}
+      </p>
+      <div class="mt-2 flex items-center gap-2">
+        <UButton
+          v-if="searchQuery.trim()"
+          label="Clear search"
+          color="neutral"
+          variant="ghost"
+          class="h-10 rounded-full px-5 text-sm"
+          @click="
+            () => {
+              searchQuery = '';
+            }
+          "
+        />
+        <UButton
+          label="Create Form"
+          leading-icon="i-lucide-plus"
+          color="neutral"
+          class="h-10 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="emit('create')"
+        />
+      </div>
+    </div>
+
+    <div
       v-else
-      class="grid flex-1 grid-cols-1 items-start gap-6 pt-5 pb-10 sm:grid-cols-2 sm:pt-8 xl:grid-cols-3"
+      class="grid grid-cols-1 content-start gap-6 pt-5 pb-10 sm:grid-cols-2 sm:pt-8 xl:grid-cols-3"
     >
       <article
         v-for="form in pagedForms"
         :key="form.id"
-        class="flex aspect-[1/0.9] w-full cursor-pointer flex-col overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+        class="flex w-full cursor-pointer flex-col rounded-lg bg-surface outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
         tabindex="0"
         @click="emit('open', form)"
         @keydown.enter.prevent="emit('open', form)"
         @keydown.space.prevent="emit('open', form)"
       >
-        <div class="relative min-h-0 flex-1 overflow-hidden bg-raised">
-          <UiSkeletonImage
-            v-if="form.imageUrl"
-            :src="form.imageUrl"
-            :alt="form.title"
-            width="640"
-            class="size-full object-cover"
-          />
-          <div v-else class="flex size-full items-center justify-center">
-            <UIcon name="i-lucide-clipboard-list" class="size-12 text-subtle" />
+        <div class="flex flex-1 flex-col gap-10 p-5 sm:p-4">
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="line-clamp-2 text-xl leading-snug font-medium text-ink">
+              {{ form.title }}
+            </h2>
+            <span
+              class="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[0.625rem] leading-none font-medium tracking-wider uppercase"
+              :class="
+                form.closedReason
+                  ? 'bg-ink/5 text-subtle'
+                  : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+              "
+            >
+              <span class="size-1.5 rounded-full bg-current" />
+              {{ formStatusLabel(form.closedReason) }}
+            </span>
           </div>
-          <span
-            class="absolute top-1.5 right-1.5 rounded-md bg-dark px-2.5 py-1.5 text-[0.625rem] font-medium tracking-wider text-white uppercase"
-          >
-            {{ formStatusLabel(form.closedReason) }}
-          </span>
+
+          <dl class="mt-auto flex">
+            <div
+              v-for="stat in formStats(form)"
+              :key="stat.label"
+              class="relative flex min-w-0 flex-1 flex-col-reverse gap-2 px-3 first:pl-0 last:pr-0 not-first:before:absolute not-first:before:top-1/2 not-first:before:left-0 not-first:before:h-6 not-first:before:w-px not-first:before:-translate-y-1/2 not-first:before:bg-raised"
+            >
+              <dt class="truncate text-sm leading-none text-muted">
+                {{ stat.label }}
+              </dt>
+              <dd
+                class="flex h-6 items-end leading-none tabular-nums text-ink"
+                :class="
+                  stat.value === 'N/A' ? 'text-xl tracking-tight' : 'text-2xl'
+                "
+              >
+                {{ stat.value }}
+              </dd>
+            </div>
+          </dl>
         </div>
 
         <div
-          class="flex shrink-0 items-center justify-between gap-4 bg-surface px-5 pt-5 pb-6"
+          class="flex items-center justify-between gap-3 border-t border-raised py-3 pr-2 pl-5 sm:pl-4"
         >
-          <div class="flex min-w-0 flex-col gap-1">
-            <h2 class="line-clamp-1 text-base leading-5 text-ink">
-              {{ form.title }}
-            </h2>
-            <p class="line-clamp-1 text-xs leading-5 text-subtle">
-              {{ responsesLabel(form) }}
-            </p>
-          </div>
-
+          <p class="min-w-0 truncate text-sm text-muted">
+            {{ activityLabel(form) }}
+          </p>
           <UDropdownMenu :items="actionItems(form)" :content="{ align: 'end' }">
             <UButton
-              icon="i-lucide-ellipsis"
+              icon="i-mdi-dots-vertical"
               color="neutral"
+              variant="ghost"
               aria-label="Form actions"
-              class="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
+              :ui="{ leadingIcon: 'size-5' }"
+              class="shrink-0 cursor-pointer text-muted"
               @click.stop
             />
           </UDropdownMenu>
         </div>
       </article>
-
-      <div
-        v-if="!pagedForms.length"
-        class="col-span-full flex items-center justify-center py-20 text-sm text-subtle"
-      >
-        {{
-          searchQuery.trim()
-            ? 'No forms match your search.'
-            : archived
-              ? 'No archived forms.'
-              : 'No forms yet. Create one to start collecting leads.'
-        }}
-      </div>
     </div>
 
     <div
+      v-if="pagedForms.length"
       class="mt-auto flex w-full min-w-0 items-center justify-center pt-0 pb-10 sm:justify-end"
     >
       <UPagination
@@ -270,8 +333,7 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
             Capture leads anywhere
           </h3>
           <p class="text-sm leading-relaxed text-subtle">
-            Visitors scan a QR code and fill in your form, no app or account
-            needed.
+            Visitors scan a QR and fill in your form, no app or account needed.
           </p>
         </div>
 

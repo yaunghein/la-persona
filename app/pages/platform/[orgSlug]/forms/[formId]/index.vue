@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { DropdownMenuItem } from '@nuxt/ui';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
   FORM_DETAIL_TABS,
@@ -105,6 +106,9 @@ const sourceOptions = computed(() =>
     value: source.id,
   }))
 );
+const activeSourceCount = computed(
+  () => (sources.value ?? []).filter((source) => !source.archivedAt).length
+);
 function goBack() {
   navigateTo(ROUTES.FORMS.PLATFORM_LIST(organizationSlug.value));
 }
@@ -169,11 +173,14 @@ function archiveForm() {
   });
 }
 
-const { mutate: duplicateForm } = useDuplicateFormMutation();
+const isDuplicateFormOpen = ref(false);
+const { mutate: duplicateForm, isPending: isDuplicating } =
+  useDuplicateFormMutation();
 
 function onDuplicate() {
   duplicateForm(formId.value, {
     onSuccess: (copy) => {
+      isDuplicateFormOpen.value = false;
       toast.add({ title: 'Form duplicated', color: 'success' });
       navigateTo({
         path: ROUTES.FORMS.PLATFORM(organizationSlug.value, copy.id),
@@ -184,7 +191,66 @@ function onDuplicate() {
   });
 }
 
+const isDeleteFormOpen = ref(false);
+const { mutate: deleteForm, isPending: isDeleting } = useDeleteFormMutation();
+
+function onDelete() {
+  deleteForm(formId.value, {
+    onSuccess: () => {
+      isDeleteFormOpen.value = false;
+      toast.add({ title: 'Form deleted', color: 'success' });
+      goBack();
+    },
+    onError: (error) => showError('Could not delete form', error),
+  });
+}
+
 // ── Responses ───────────────────────────────────────────────────────────────
+
+const showDeletedFields = ref(false);
+const showArchivedSources = ref(false);
+const tabActions = computed<DropdownMenuItem[]>(() => {
+  if (activeTab.value === 'qr-codes') {
+    const archivedCount =
+      sources.value?.filter((source) => source.archivedAt).length ?? 0;
+    if (!archivedCount) return [];
+    return [
+      {
+        label: `Show archived QRs (${archivedCount})`,
+        icon: 'i-lucide-archive',
+        type: 'checkbox' as const,
+        checked: showArchivedSources.value,
+        onUpdateChecked: (checked: boolean) => {
+          showArchivedSources.value = checked;
+        },
+        onSelect: (event: Event) => event.preventDefault(),
+      },
+    ];
+  }
+  if (activeTab.value !== 'responses') return [];
+  const hasDeletedFields = form.value?.fields.some((field) => field.hiddenAt);
+  return [
+    ...(hasDeletedFields
+      ? [
+          {
+            label: 'Show deleted questions',
+            icon: 'i-lucide-eye',
+            type: 'checkbox' as const,
+            checked: showDeletedFields.value,
+            onUpdateChecked: (checked: boolean) => {
+              showDeletedFields.value = checked;
+            },
+            onSelect: (event: Event) => event.preventDefault(),
+          },
+        ]
+      : []),
+    {
+      label: 'Export CSV',
+      icon: 'i-lucide-download',
+      onSelect: exportResponses,
+    },
+  ];
+});
 
 async function exportResponses() {
   if (!submissions.value?.total) {
@@ -250,11 +316,11 @@ function onCreateSource(name: string) {
   createSource(name, {
     onSuccess: (source) => {
       isCreateSourceOpen.value = false;
-      toast.add({ title: 'QR code added', color: 'success' });
+      toast.add({ title: 'QR added', color: 'success' });
       downloadingSource.value = source;
       isDownloadOpen.value = true;
     },
-    onError: (error) => showError('Could not add QR code', error),
+    onError: (error) => showError('Could not add QR', error),
   });
 }
 
@@ -265,9 +331,9 @@ function onRenameSource(name: string) {
     {
       onSuccess: () => {
         isRenameSourceOpen.value = false;
-        toast.add({ title: 'QR code renamed', color: 'success' });
+        toast.add({ title: 'QR renamed', color: 'success' });
       },
-      onError: (error) => showError('Could not rename QR code', error),
+      onError: (error) => showError('Could not rename QR', error),
     }
   );
 }
@@ -279,17 +345,35 @@ function setSourceArchived(source: FormSource, archived: boolean) {
       onSuccess: () => {
         isArchiveSourceOpen.value = false;
         toast.add({
-          title: archived ? 'QR code archived' : 'QR code restored',
+          title: archived ? 'QR archived' : 'QR restored',
           color: 'success',
         });
       },
       onError: (error) =>
         showError(
-          archived ? 'Could not archive QR code' : 'Could not restore QR code',
+          archived ? 'Could not archive QR' : 'Could not restore QR',
           error
         ),
     }
   );
+}
+
+const deletingSource = ref<FormSource | null>(null);
+const isDeleteSourceOpen = ref(false);
+const { mutate: deleteSource, isPending: isDeletingSource } =
+  useDeleteFormSourceMutation();
+
+function onDeleteSource() {
+  const source = deletingSource.value;
+  if (!source) return;
+  deleteSource(source.id, {
+    onSuccess: () => {
+      isDeleteSourceOpen.value = false;
+      if (sourceFilter.value === source.id) sourceFilter.value = '';
+      toast.add({ title: 'QR deleted', color: 'success' });
+    },
+    onError: (error) => showError('Could not delete QR', error),
+  });
 }
 
 function lastResponseText(source: FormSource) {
@@ -336,19 +420,25 @@ function lastResponseText(source: FormSource) {
     v-model:active-tab="activeTab"
     :title="form.title"
     :status-label="formStatusLabel(form.closedReason)"
-    :is-archived="!!form.archivedAt"
+    :is-accepting="!form.closedReason"
+    :tab-actions="tabActions"
     @back="goBack"
-    @duplicate="onDuplicate"
-    @archive="isArchiveFormOpen = true"
-    @restore="saveForm({ archived: false }, 'Form restored')"
+    @duplicate="isDuplicateFormOpen = true"
   >
-    <template v-if="activeTab === 'dashboard'">
-      <FormDashboard
-        v-if="stats"
-        v-model:source-id="sourceFilter"
-        :stats="stats"
-        :source-options="sourceOptions"
+    <template
+      v-if="activeTab === 'dashboard' || activeTab === 'responses'"
+      #toolbar
+    >
+      <FormSourceFilter
+        v-model="sourceFilter"
+        :options="sourceOptions"
+        :active-source-count="activeSourceCount"
+        @manage="activeTab = 'qr-codes'"
       />
+    </template>
+
+    <template v-if="activeTab === 'dashboard'">
+      <FormDashboard v-if="stats" :stats="stats" />
       <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <USkeleton v-for="index in 4" :key="index" class="h-27 rounded-lg" />
       </div>
@@ -356,21 +446,20 @@ function lastResponseText(source: FormSource) {
 
     <FormResponses
       v-else-if="activeTab === 'responses'"
-      v-model:source-id="sourceFilter"
       v-model:page="responsesPage"
       :fields="form.fields"
       :rows="submissions?.items ?? []"
       :total="submissions?.total ?? 0"
       :page-size="FORM_SUBMISSIONS_PAGE_SIZE"
       :loading="isFetchingSubmissions"
-      :source-options="sourceOptions"
-      @export="exportResponses"
+      :show-deleted-fields="showDeletedFields"
       @open-file="openFile"
     />
 
     <FormSources
       v-else-if="activeTab === 'qr-codes'"
       :sources="sources ?? []"
+      :show-archived="showArchivedSources"
       @create="isCreateSourceOpen = true"
       @download="
         (source) => {
@@ -392,6 +481,12 @@ function lastResponseText(source: FormSource) {
         }
       "
       @restore="(source) => setSourceArchived(source, false)"
+      @delete="
+        (source) => {
+          deletingSource = source;
+          isDeleteSourceOpen = true;
+        }
+      "
     />
 
     <!-- Kept mounted so switching tabs doesn't drop unsaved edits. -->
@@ -409,15 +504,16 @@ function lastResponseText(source: FormSource) {
       @save="(changes) => saveForm(changes)"
       @archive="isArchiveFormOpen = true"
       @restore="saveForm({ archived: false }, 'Form restored')"
+      @delete="isDeleteFormOpen = true"
     />
   </FormDetailShell>
 
   <FormNameModal
     v-model:open="isCreateSourceOpen"
-    title="Add a QR code"
-    label="QR code name"
+    title="Add a QR"
+    label="QR name"
     placeholder="e.g. Booth A, Junction City store"
-    confirm-label="Add QR Code"
+    confirm-label="Add QR"
     :max-length="80"
     :pending="isCreatingSource"
     @confirm="onCreateSource"
@@ -425,8 +521,8 @@ function lastResponseText(source: FormSource) {
 
   <FormNameModal
     v-model:open="isRenameSourceOpen"
-    title="Rename QR code"
-    label="QR code name"
+    title="Rename QR"
+    label="QR name"
     :initial-value="renamingSource?.name"
     confirm-label="Save"
     :max-length="80"
@@ -443,7 +539,7 @@ function lastResponseText(source: FormSource) {
 
   <UiConfirmDeleteModal
     v-model:open="isArchiveSourceOpen"
-    title="Archive QR Code?"
+    title="Archive QR?"
     confirm-label="Archive"
     :pending="isUpdatingSource"
     @confirm="archivingSource && setSourceArchived(archivingSource, true)"
@@ -459,6 +555,20 @@ function lastResponseText(source: FormSource) {
   </UiConfirmDeleteModal>
 
   <UiConfirmDeleteModal
+    v-model:open="isDeleteSourceOpen"
+    title="Delete QR?"
+    :pending="isDeletingSource"
+    @confirm="onDeleteSource"
+  >
+    <span class="font-medium text-ink">"{{ deletingSource?.name }}"</span>
+    and its {{ deletingSource?.submissionCount ?? 0 }}
+    {{ deletingSource?.submissionCount === 1 ? 'response' : 'responses' }}
+    are deleted for good, along with any files visitors uploaded through it.
+    Printed copies stop working. This can't be undone. To keep the responses,
+    archive the QR&nbsp;instead.
+  </UiConfirmDeleteModal>
+
+  <UiConfirmDeleteModal
     v-model:open="isArchiveFormOpen"
     title="Archive Form?"
     confirm-label="Archive"
@@ -466,9 +576,35 @@ function lastResponseText(source: FormSource) {
     @confirm="archiveForm"
   >
     <span class="font-medium text-ink">"{{ form?.title }}"</span>
-    stops taking responses and every QR code shows it as closed. Its
+    stops taking responses and every QR shows it as closed. Its
     {{ form?.submissionCount ?? 0 }}
     {{ form?.submissionCount === 1 ? 'response is' : 'responses are' }} kept,
     and you can restore it any&nbsp;time.
+  </UiConfirmDeleteModal>
+
+  <UiConfirmDeleteModal
+    v-model:open="isDuplicateFormOpen"
+    title="Duplicate Form?"
+    confirm-label="Duplicate"
+    confirm-color="neutral"
+    :pending="isDuplicating"
+    @confirm="onDuplicate"
+  >
+    A copy of <span class="font-medium text-ink">"{{ form?.title }}"</span>
+    opens with the same questions, settings and cover, plus a new Default QR.
+    Responses and other QRs stay with the&nbsp;original.
+  </UiConfirmDeleteModal>
+
+  <UiConfirmDeleteModal
+    v-model:open="isDeleteFormOpen"
+    title="Delete Form?"
+    :pending="isDeleting"
+    @confirm="onDelete"
+  >
+    <span class="font-medium text-ink">"{{ form?.title }}"</span>
+    and its {{ form?.submissionCount ?? 0 }}
+    {{ form?.submissionCount === 1 ? 'response' : 'responses' }}, QRs and
+    uploaded files are deleted for good. Printed QRs stop working. This can't be
+    undone. To keep the responses, archive the form&nbsp;instead.
   </UiConfirmDeleteModal>
 </template>

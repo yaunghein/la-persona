@@ -54,7 +54,7 @@ const toolbarItems: EditorToolbarItem[][] = [
       class="flex min-h-40 w-full flex-col rounded-[4px] border border-line bg-raised"
       :ui="{
         content: 'relative min-h-32 w-full flex-1 h-auto!',
-        base: 'tiptap min-h-32 cursor-text px-4 py-3 text-sm leading-normal text-ink *:my-0 [&_p]:my-0 [&_p]:leading-normal [&_li]:my-0',
+        base: 'tiptap min-h-32 cursor-text px-3 py-2.5 sm:px-3 text-sm leading-normal text-ink *:my-0 [&_p]:my-0 [&_p]:leading-normal [&_li]:my-0',
       }"
     >
       <UEditorToolbar

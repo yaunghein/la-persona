@@ -56,7 +56,7 @@ watch(existingKey, (key) => {
   <UFormField
     :label="label"
     required
-    class="[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+    class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
   >
     <div v-if="existingKey" class="flex flex-col gap-3">
       <p class="font-mono text-xs text-ink/50">{{ fileName }}</p>

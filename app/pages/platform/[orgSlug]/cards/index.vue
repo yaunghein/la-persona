@@ -174,9 +174,12 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <div class="space-y-6 pb-20 sm:pb-0">
+  <div
+    class="flex flex-col space-y-6"
+    :class="!isLoading && !cards?.length ? 'flex-1' : 'pb-18 sm:pb-0'"
+  >
     <div
-      class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+      class="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:min-h-10"
     >
       <div class="flex items-center justify-between gap-2">
         <h1
@@ -198,6 +201,7 @@ async function confirmDelete() {
       </div>
 
       <UButton
+        v-if="isLoading || cards?.length"
         label="Request New Card"
         leading-icon="i-lucide-plus"
         color="neutral"
@@ -243,25 +247,28 @@ async function confirmDelete() {
       <BillingPremiumCardCta @request="openRequestForm" />
     </div>
 
-    <UContainer v-else class="h-[calc(100vh-10rem)] min-h-96">
-      <div class="flex flex-col items-center justify-center text-center h-full">
-        <div
-          class="bg-raised w-11 aspect-square flex items-center justify-center rounded-sm"
-        >
-          <UIcon
-            name="i-material-symbols:cards-stack-outline-sharp"
-            class="w-5 h-5"
-          />
-        </div>
-        <h2 class="text-sm tracking-[1.4px] font-semibold uppercase mt-8 mb-4">
-          No cards in here yet
-        </h2>
-        <p class="text-muted max-w-sm text-sm leading-relaxed">
-          It looks like you don't have any card yet.<br />
-          Create one to get started.
-        </p>
-      </div>
-    </UContainer>
+    <div
+      v-else
+      class="flex flex-1 flex-col items-center justify-center gap-4 pb-24 sm:pb-28 text-center"
+    >
+      <UIcon
+        name="i-material-symbols:cards-stack-outline-sharp"
+        class="size-8 text-muted"
+      />
+      <h2 class="text-base font-medium uppercase tracking-widest text-ink">
+        No cards yet
+      </h2>
+      <p class="max-w-[18rem] text-sm text-muted">
+        Request your first card to start sharing your&nbsp;persona.
+      </p>
+      <UButton
+        label="Request New Card"
+        leading-icon="i-lucide-plus"
+        color="neutral"
+        class="mt-2 h-10 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+        @click="openRequestForm"
+      />
+    </div>
   </div>
 
   <CardPendingApprovalInfo

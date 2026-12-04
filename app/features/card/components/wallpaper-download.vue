@@ -246,7 +246,7 @@ async function downloadQr() {
       <UFormField
         label="Choose Your Phone Model"
         name="phoneModel"
-        class="sm:col-start-1 [&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="sm:col-start-1 [&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <USelectMenu
           v-model="selectedModel"

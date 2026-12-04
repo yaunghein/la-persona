@@ -1,7 +1,8 @@
 export const ADMIN_PAGE_CLASS = 'flex flex-col gap-5 sm:gap-8';
 
+/** The page's main action: floats at the bottom on phones. */
 export const ADMIN_PRIMARY_BUTTON_CLASS =
-  'h-10 cursor-pointer rounded-full border-2 border-raised bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90';
+  'fixed bottom-6 left-1/2 z-10 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 cursor-pointer rounded-full border-2 border-raised bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90';
 
 export const ADMIN_SLIDEOVER_BUTTON_CLASS =
   'h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90';

@@ -315,7 +315,7 @@ const columns: TableColumn<InvitationRow>[] = [
 ];
 
 const formFieldClass =
-  '[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
+  '[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink';
 
 const inputUi = {
   base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
@@ -330,7 +330,7 @@ const selectUi = {
 </script>
 
 <template>
-  <div :class="ADMIN_PAGE_CLASS">
+  <div :class="[ADMIN_PAGE_CLASS, 'pb-18 sm:pb-0']">
     <AdminPageHeader
       title="Invitations"
       description-class="max-w-105"

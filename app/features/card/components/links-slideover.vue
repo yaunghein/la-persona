@@ -166,7 +166,7 @@ watch(open, (isOpen) => {
         <UFormField
           label="Link Type"
           name="socialDraft.label"
-          class="[&_label]:mb-2 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <CardLinkTypeSelect
             v-model="socialDraft.label"
@@ -178,7 +178,7 @@ watch(open, (isOpen) => {
           v-if="socialDraft.label === CUSTOM_SOCIAL_LABEL"
           label="Custom Label"
           name="socialDraft.customLabel"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.customLabel"
@@ -193,7 +193,7 @@ watch(open, (isOpen) => {
         <UFormField
           label="Link"
           name="socialDraft.value"
-          class="[&_label]:mb-1 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
         >
           <UInput
             v-model="socialDraft.value"

@@ -36,6 +36,7 @@ watch(listEl, (el) => {
   if (!el) return;
   useSortable(listEl, items, {
     animation: 200,
+    forceFallback: true,
     handle: '.drag-handle',
     draggable: '.sortable-faq-row',
     ghostClass: 'sortable-ghost',
@@ -95,7 +96,7 @@ function faqMenu(faq: FaqItem): DropdownMenuItem[][] {
       <UTooltip text="Drag to reorder">
         <button
           type="button"
-          class="section-drag-handle inline-flex h-9 w-8 shrink-0 cursor-grab items-center justify-center rounded-[4px] text-muted hover:bg-ink/5 active:cursor-grabbing"
+          class="section-drag-handle inline-flex h-9 w-8 shrink-0 items-center justify-center rounded-[4px] text-muted hover:bg-ink/5"
           aria-label="Drag to reorder section"
         >
           <UIcon name="i-lucide-grip-vertical" class="size-4" />
@@ -130,7 +131,7 @@ function faqMenu(faq: FaqItem): DropdownMenuItem[][] {
         <UTooltip text="Drag to reorder">
           <button
             type="button"
-            class="drag-handle inline-flex h-9 w-8 shrink-0 cursor-grab items-center justify-center rounded-[4px] text-muted hover:bg-ink/5 active:cursor-grabbing"
+            class="drag-handle inline-flex h-9 w-8 shrink-0 items-center justify-center rounded-[4px] text-muted hover:bg-ink/5"
             aria-label="Drag to reorder question"
           >
             <UIcon name="i-lucide-grip-vertical" class="size-4" />

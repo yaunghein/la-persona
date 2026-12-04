@@ -83,7 +83,7 @@ function onSubmit(event: FormSubmitEvent<UpdateCardRequest>) {
       <UFormField
         label="First Name"
         name="firstName"
-        class="[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.firstName"
@@ -97,7 +97,7 @@ function onSubmit(event: FormSubmitEvent<UpdateCardRequest>) {
       <UFormField
         label="Last Name"
         name="lastName"
-        class="[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.lastName"
@@ -111,7 +111,7 @@ function onSubmit(event: FormSubmitEvent<UpdateCardRequest>) {
       <UFormField
         label="Professional Title / Role"
         name="position"
-        class="[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.position"
@@ -125,7 +125,7 @@ function onSubmit(event: FormSubmitEvent<UpdateCardRequest>) {
       <UFormField
         label="Phone Number"
         name="phone"
-        class="[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.phone"
@@ -139,7 +139,7 @@ function onSubmit(event: FormSubmitEvent<UpdateCardRequest>) {
       <UFormField
         label="Email Address"
         name="email"
-        class="[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.email"
@@ -153,7 +153,7 @@ function onSubmit(event: FormSubmitEvent<UpdateCardRequest>) {
       <UFormField
         label="Personal Website / Portfolio"
         name="website"
-        class="[&_label]:mb-3 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
       >
         <UInput
           v-model="state.website"

@@ -13,7 +13,6 @@ import {
   type PublicForm,
 } from '~~/shared/contracts/form';
 import type { OrganizationType } from '~~/shared/utils/constants';
-import { resolveObjectStorageUrl } from '~~/shared/utils/object-storage';
 import { publicFormAbsoluteUrl } from '~~/shared/utils/routes';
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null);
@@ -21,6 +20,7 @@ const iso = (value: Date | null) => (value ? value.toISOString() : null);
 export function toFormSummary(row: {
   form: FormRecord;
   submissionCount: number;
+  viewCount: number;
   sourceCount: number;
   lastSubmittedAt: Date | string | null;
 }): FormSummary {
@@ -28,10 +28,10 @@ export function toFormSummary(row: {
   return {
     id: form.id,
     title: form.title,
-    imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
     closedReason: formClosedReason(form, row.submissionCount),
     archivedAt: iso(form.archivedAt),
     submissionCount: row.submissionCount,
+    viewCount: row.viewCount,
     sourceCount: row.sourceCount,
     // Aggregates over a subquery come back from the driver as strings.
     lastSubmittedAt: row.lastSubmittedAt
@@ -50,8 +50,7 @@ export function toFormDetail(
     id: form.id,
     title: form.title,
     description: form.description,
-    imageKey: form.imageKey,
-    imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
+    submitLabel: form.submitLabel,
     fields: form.fields,
     isOpen: form.isOpen,
     closesAt: iso(form.closesAt),
@@ -108,7 +107,7 @@ export function toPublicForm(context: {
     sourceId: source.id,
     title: form.title,
     description: form.description,
-    imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
+    submitLabel: form.submitLabel,
     fields: closedReason ? [] : fields,
     closedReason,
     version: form.updatedAt.toISOString(),

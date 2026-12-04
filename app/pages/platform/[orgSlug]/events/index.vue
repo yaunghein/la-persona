@@ -234,7 +234,7 @@ function onRegister(event: { id: string }) {
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <div class="flex flex-1 flex-col">
     <div v-if="isLoading" class="flex flex-1 flex-col gap-6 pt-2 sm:pt-0">
       <USkeleton class="h-8 w-64 rounded-md" />
       <USkeleton class="h-10 w-full rounded-full" />

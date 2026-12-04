@@ -148,72 +148,74 @@ const activeTab = computed({
       @renew="openRenewal"
     />
 
-    <div
-      class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:mt-0"
-    >
-      <div>
-        <div
-          class="flex flex-wrap items-center gap-y-2 -translate-x-2 sm:translate-x-0"
-        >
-          <UTooltip text="Back to cards">
-            <UButton
-              icon="i-lucide-chevron-left"
-              color="primary"
-              class="h-10 bg-transparent mr-1 sm:mr-2 text-ink hover:bg-ink/10"
-              aria-label="Back to cards"
-              :to="`/platform/${orgSlug}/cards`"
-            />
-          </UTooltip>
-          <h1
-            class="text-lg sm:text-2xl font-medium tracking-widest uppercase leading-tight"
-          >
-            {{ card?.firstName }} {{ card?.lastName }}
-          </h1>
-          <UBadge
-            class="ml-3 font-semibold"
-            :class="[
-              isPendingApproval
-                ? 'cursor-pointer bg-amber-500/20 text-amber-700 dark:text-amber-300'
-                : 'bg-raised text-ink',
-              isCommunity ? 'normal-case' : 'uppercase',
-            ]"
-            size="sm"
-            @click="openPendingInfo"
-          >
-            {{ badgeLabel }}
-          </UBadge>
+    <div class="flex flex-col gap-8 pt-2 sm:pt-0">
+      <div class="flex min-w-0 items-start gap-3">
+        <UTooltip text="Back to cards">
+          <UButton
+            icon="i-lucide-chevron-left"
+            color="primary"
+            class="size-7! bg-ink/5 mt-1 mr-1 sm:mr-2 text-ink hover:bg-ink/10 flex items-center justify-center"
+            aria-label="Back to cards"
+            :to="`/platform/${orgSlug}/cards`"
+          />
+        </UTooltip>
+        <div class="mt-1 min-w-0 max-w-3xl">
+          <!-- Inline so the badge follows the name's last word when it wraps. -->
+          <div class="text-xl leading-[1.2] text-balance sm:text-2xl">
+            <h1 class="inline font-normal tracking-widest uppercase text-ink">
+              {{ card?.firstName }} {{ card?.lastName }}
+            </h1>
+            <UBadge
+              class="relative -top-1 ml-3 inline-block rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider"
+              :class="[
+                isPendingApproval
+                  ? 'cursor-pointer bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                  : 'bg-ink/10 text-ink',
+                isCommunity ? 'normal-case' : 'uppercase',
+              ]"
+              @click="openPendingInfo"
+            >
+              {{ badgeLabel }}
+            </UBadge>
+          </div>
+          <p class="mt-2 text-sm leading-5 text-muted">
+            Manage your contact information, QR, and wallpaper.
+          </p>
         </div>
-        <p class="text-sm leading-5 text-muted ml-0 sm:ml-10">
-          Manage your contact information, QR, and wallpaper.
-        </p>
       </div>
 
-      <UButton
-        v-if="showUpgradeButton"
-        :label="upgradeButtonLabel"
-        icon="i-lucide-chevrons-up"
-        color="neutral"
-        class="self-start h-10 text-sm rounded-full bg-ink px-5 font-medium text-ink-inverse hover:bg-ink/90"
-        @click="openPremiumUpgrade"
-      />
+      <div
+        class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+      >
+        <UTabs
+          v-model="activeTab"
+          :items="tabs"
+          :content="false"
+          color="neutral"
+          variant="pill"
+          size="lg"
+          :ui="{
+            root: 'items-start w-fit max-w-full',
+            list: 'bg-surface w-fit max-w-full rounded-lg p-1 overflow-x-auto',
+            indicator: 'bg-raised',
+            trigger:
+              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-md px-4 py-2.5 grow-0',
+          }"
+        />
+        <UButton
+          v-if="showUpgradeButton"
+          :label="upgradeButtonLabel"
+          leading-icon="i-lucide-chevrons-up"
+          color="neutral"
+          :ui="{ leadingIcon: 'size-4' }"
+          class="h-11 w-fit cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="openPremiumUpgrade"
+        />
+      </div>
     </div>
 
-    <UTabs
-      v-model="activeTab"
-      :items="tabs"
-      :ui="{
-        root: 'items-start mt-2 sm:mt-6',
-        list: 'bg-surface w-full max-w-[32rem] rounded-[8px] p-1 overflow-x-auto',
-        indicator: 'bg-raised',
-        trigger: 'data-[state=active]:text-ink rounded-[4px] px-4 py-2.5',
-        content: 'mt-5',
-      }"
-    >
-      <template #content="{ item }">
-        <CardInfoForm v-if="item.value === 'contact'" />
-        <CardWallpaperDownload v-if="item.value === 'wallpaper'" />
-      </template>
-    </UTabs>
+    <CardInfoForm v-if="activeTab === 'contact'" />
+    <CardWallpaperDownload v-if="activeTab === 'wallpaper'" />
 
     <BillingCardPaymentSlideover
       v-if="card"
