@@ -337,10 +337,10 @@ export type FormUploadTicket = {
 export type FormSubmissionResult = { id: string };
 
 export const FORM_DETAIL_TABS = [
-  'dashboard',
-  'responses',
   'questions',
+  'responses',
   'qr-codes',
+  'insights',
   'settings',
 ] as const;
 export type FormDetailTab = (typeof FORM_DETAIL_TABS)[number];

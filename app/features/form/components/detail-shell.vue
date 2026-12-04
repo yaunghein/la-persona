@@ -6,6 +6,8 @@ const props = defineProps<{
   title: string;
   statusLabel: string;
   isAccepting: boolean;
+  /** Why the form is closed, when it isn't obvious from the form itself. */
+  statusHint?: string;
   activeTab: FormDetailTab;
   /** Actions for the current tab, shown first in the menu. */
   tabActions?: DropdownMenuItem[];
@@ -18,18 +20,18 @@ const emit = defineEmits<{
 }>();
 
 const tabItems: TabsItem[] = [
-  { label: 'Dashboard', value: 'dashboard' },
-  { label: 'Responses', value: 'responses' },
   { label: 'Questions', value: 'questions' },
+  { label: 'Responses', value: 'responses' },
   { label: 'QRs', value: 'qr-codes' },
+  { label: 'Insights', value: 'insights' },
   { label: 'Settings', value: 'settings' },
 ];
 
 const tabIcons: Record<FormDetailTab, string> = {
-  dashboard: 'i-lucide-layout-dashboard',
-  responses: 'i-lucide-inbox',
   questions: 'i-lucide-list-checks',
+  responses: 'i-lucide-inbox',
   'qr-codes': 'i-lucide-qr-code',
+  insights: 'i-lucide-layout-dashboard',
   settings: 'i-lucide-settings',
 };
 
@@ -72,17 +74,19 @@ const selectedTab = computed({
           <h1 class="inline font-normal tracking-widest uppercase text-ink">
             {{ title }}
           </h1>
-          <span
-            class="relative -top-1 ml-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider uppercase"
-            :class="
-              isAccepting
-                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                : 'bg-ink/5 text-subtle'
-            "
-          >
-            <span class="size-1.5 rounded-full bg-current" />
-            {{ statusLabel }}
-          </span>
+          <UTooltip :text="statusHint" :disabled="!statusHint">
+            <span
+              class="relative -top-1 ml-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider uppercase"
+              :class="
+                isAccepting
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-ink/5 text-subtle'
+              "
+            >
+              <span class="size-1.5 rounded-full bg-current" />
+              {{ statusLabel }}
+            </span>
+          </UTooltip>
         </div>
       </div>
 

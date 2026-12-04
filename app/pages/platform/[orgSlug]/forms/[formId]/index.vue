@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { format, formatDistanceToNowStrict } from 'date-fns';
 import {
   FORM_DETAIL_TABS,
+  visibleFormFields,
   type FormDetailTab,
   type FormSource,
   type UpdateFormRequest,
@@ -32,7 +33,9 @@ const activeTab = computed<FormDetailTab>({
     const tab = route.query.tab;
     return FORM_DETAIL_TABS.includes(tab as FormDetailTab)
       ? (tab as FormDetailTab)
-      : 'dashboard';
+      : form.value?.submissionCount
+        ? 'responses'
+        : 'questions';
   },
   set: (tab) => {
     router.replace({ query: { ...route.query, tab } });
@@ -163,6 +166,16 @@ function saveForm(
       onError: (error) => showError('Could not save changes', error),
     }
   );
+}
+
+// A form can't open without questions, so the first questions saved open it.
+function saveQuestions(changes: Omit<UpdateFormRequest, 'expectedUpdatedAt'>) {
+  const isFirstQuestions =
+    form.value?.closedReason === 'closed' &&
+    !visibleFormFields(form.value.fields).length &&
+    !!changes.fields?.length;
+  if (!isFirstQuestions) return saveForm(changes);
+  saveForm({ ...changes, isOpen: true }, 'Form is open');
 }
 
 const isArchiveFormOpen = ref(false);
@@ -421,12 +434,17 @@ function lastResponseText(source: FormSource) {
     :title="form.title"
     :status-label="formStatusLabel(form.closedReason)"
     :is-accepting="!form.closedReason"
+    :status-hint="
+      form.closedReason === 'closed' && !visibleFormFields(form.fields).length
+        ? 'Closed because this form has no questions yet. It opens when you save your first question.'
+        : undefined
+    "
     :tab-actions="tabActions"
     @back="goBack"
     @duplicate="isDuplicateFormOpen = true"
   >
     <template
-      v-if="activeTab === 'dashboard' || activeTab === 'responses'"
+      v-if="activeTab === 'insights' || activeTab === 'responses'"
       #toolbar
     >
       <FormSourceFilter
@@ -437,7 +455,7 @@ function lastResponseText(source: FormSource) {
       />
     </template>
 
-    <template v-if="activeTab === 'dashboard'">
+    <template v-if="activeTab === 'insights'">
       <FormDashboard v-if="stats" :stats="stats" />
       <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <USkeleton v-for="index in 4" :key="index" class="h-27 rounded-lg" />
@@ -495,7 +513,7 @@ function lastResponseText(source: FormSource) {
       :form="form"
       :kinds="fieldKinds"
       :saving="isSaving"
-      @save="(changes) => saveForm(changes)"
+      @save="saveQuestions"
     />
     <FormSettings
       v-show="activeTab === 'settings'"
