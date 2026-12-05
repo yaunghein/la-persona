@@ -30,6 +30,7 @@ import type {
 import type {
   AddCardPeriodRequest,
   CardPeriod,
+  ReceiptLink,
   UpdatePaymentItemRequest,
 } from '~~/shared/contracts/billing';
 import type { Collection } from '~~/shared/contracts/collection';
@@ -315,6 +316,11 @@ export const adminApi = {
     $fetch(url(`faqs/${faqId}`), { method: 'PATCH', body: changes }),
   deleteFaq: (faqId: string) =>
     $fetch<void>(url(`faqs/${faqId}`), { method: 'DELETE' }),
+
+  paymentReceiptLink: (paymentId: string) =>
+    $fetch<ReceiptLink>(url(`payments/${paymentId}/receipt`)),
+  cardRequestReceiptLink: (cardRequestId: string) =>
+    $fetch<ReceiptLink>(url(`card-requests/${cardRequestId}/receipt`)),
 
   deleteFeedback: (feedbackId: string) =>
     $fetch<void>(url(`feedback/${feedbackId}`), { method: 'DELETE' }),

@@ -472,7 +472,8 @@ async function requestCard(formData: RequestCardFormState) {
     receiptUrl = await uploadImage(
       receiptFile.value,
       { organizationSlug: organizationSlug.value },
-      { maxSizeMB: 0.8, maxWidthOrHeight: 1200 }
+      { maxSizeMB: 0.8, maxWidthOrHeight: 1200 },
+      'receipt'
     );
   } catch (error) {
     toast.add({

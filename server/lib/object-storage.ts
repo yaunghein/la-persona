@@ -118,7 +118,8 @@ export async function readObjectRange(key: string, start: number, end: number) {
  */
 export function createDownloadUrl(input: {
   key: string;
-  contentType: string;
+  /** Defaults to the type the object was stored with. */
+  contentType?: string;
   fileName: string;
 }) {
   const fileName = input.fileName.replace(/["\\\r\n]/g, '_');

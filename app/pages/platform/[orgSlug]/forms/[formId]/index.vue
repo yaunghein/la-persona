@@ -291,22 +291,11 @@ async function exportResponses() {
 }
 
 async function openFile(submissionId: string, fieldId: string) {
-  // Opened before the request so the browser treats it as a click, not a popup.
-  const tab = window.open('', '_blank');
   try {
-    const { url } = await fetchFormFileLink(
-      formId.value,
-      submissionId,
-      fieldId
+    await openSignedLink(() =>
+      fetchFormFileLink(formId.value, submissionId, fieldId)
     );
-    if (tab) {
-      tab.opener = null;
-      tab.location.href = url;
-    } else {
-      window.location.href = url;
-    }
   } catch (error) {
-    tab?.close();
     showError('Could not open file', error);
   }
 }

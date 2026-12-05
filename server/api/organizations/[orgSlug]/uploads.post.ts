@@ -1,5 +1,5 @@
 import { issueOrganizationUploadTicket } from '~~/server/features/media/media.service';
-import { CreateUploadRequest } from '~~/shared/contracts/media';
+import { CreateOrganizationUploadRequest } from '~~/shared/contracts/media';
 import { OrganizationRouteParams } from '~~/shared/contracts/organization';
 
 export default defineEventHandler(async (event) => {
@@ -9,11 +9,22 @@ export default defineEventHandler(async (event) => {
     orgSlug,
     'media:upload'
   );
-  const request = await parseRequestBody(event, CreateUploadRequest);
+  const { purpose, ...request } = await parseRequestBody(
+    event,
+    CreateOrganizationUploadRequest
+  );
   enrichLog(event, {
-    upload: { content_type: request.contentType, bytes: request.contentLength },
+    upload: {
+      purpose,
+      content_type: request.contentType,
+      bytes: request.contentLength,
+    },
   });
 
-  const ticket = await issueOrganizationUploadTicket(organization.id, request);
+  const ticket = await issueOrganizationUploadTicket(
+    organization.id,
+    request,
+    purpose
+  );
   return respondCreated(event, resolveObjectStorageUrl(ticket.key), ticket);
 });

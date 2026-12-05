@@ -197,6 +197,31 @@ export function listOrganizationBillingHistory(organizationId: string) {
     );
 }
 
+/** Whether a payment or card request already uses this receipt file. */
+export async function existsReceiptKey(key: string) {
+  const [payment] = await db
+    .select({ id: subscriptionPayment.id })
+    .from(subscriptionPayment)
+    .where(eq(subscriptionPayment.receiptUrl, key))
+    .limit(1);
+  if (payment) return true;
+  const [request] = await db
+    .select({ id: cardRequest.id })
+    .from(cardRequest)
+    .where(eq(cardRequest.paymentReceiptUrl, key))
+    .limit(1);
+  return !!request;
+}
+
+export async function findPaymentReceiptKey(paymentId: string) {
+  const [row] = await db
+    .select({ receiptUrl: subscriptionPayment.receiptUrl })
+    .from(subscriptionPayment)
+    .where(eq(subscriptionPayment.id, paymentId))
+    .limit(1);
+  return row?.receiptUrl ?? null;
+}
+
 export async function findPayer(userId: string | null) {
   if (!userId) return null;
   const [row] = await db

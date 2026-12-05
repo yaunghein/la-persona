@@ -43,8 +43,7 @@ function toPeriod(row: {
     id: row.id,
     paymentId: row.paymentId,
     cardId: row.cardId ?? '',
-    cardName:
-      cardName(row.cardFirstName, row.cardLastName) || 'Deleted card',
+    cardName: cardName(row.cardFirstName, row.cardLastName) || 'Deleted card',
     planCode: row.planCode,
     planName: row.planName,
     amountMinor: row.amountMinor,
@@ -162,16 +161,16 @@ export async function addCardPeriod(
     const hasEnd = Boolean(displayedEnd(subscription));
     let planCode = subscription?.planCode || 'standard';
     let endAt: Date;
-  let amountMinor = 0;
-  let currency = 'MMK';
-  const status = 'approved';
+    let amountMinor = 0;
+    let currency = 'MMK';
+    const status = 'approved';
 
-  if (request.kind === 'paid') {
-    const plan = await findActivePlan(tx, request.planCode);
-    if (!plan) throw conflict('Selected subscription plan is invalid');
-    planCode = plan.code;
-    currency = plan.currency;
-    amountMinor = request.amountMinor;
+    if (request.kind === 'paid') {
+      const plan = await findActivePlan(tx, request.planCode);
+      if (!plan) throw conflict('Selected subscription plan is invalid');
+      planCode = plan.code;
+      currency = plan.currency;
+      amountMinor = request.amountMinor;
       endAt = addYears(startAt, 1);
     } else if ('endAt' in request) {
       if (hasEnd) {

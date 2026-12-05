@@ -27,6 +27,18 @@ type UpdateRow = CardUpdateRequestForReview;
 
 const toast = useToast();
 
+async function openReceipt(cardRequestId: string) {
+  try {
+    await openSignedLink(() => adminApi.cardRequestReceiptLink(cardRequestId));
+  } catch (error) {
+    toast.add({
+      title: 'Could not open receipt',
+      description: apiErrorMessage(error),
+      color: 'error',
+    });
+  }
+}
+
 const { data, isLoading: pending } = useCardRequestsQuery();
 const rows = computed(() => data.value?.items ?? []);
 const { mutateAsync: reviewCardRequest } = useReviewCardRequestMutation();
@@ -390,8 +402,7 @@ const columns: TableColumn<CardRequestRow>[] = [
               variant="ghost"
               class="h-9 cursor-pointer rounded-full px-3.5 text-sm font-medium text-ink hover:bg-ink/15"
               :ui="{ leadingIcon: 'size-4' }"
-              :to="resolveObjectStorageUrl(row.original.paymentReceiptUrl)"
-              target="_blank"
+              @click.stop="openReceipt(row.original.id)"
             />
             <span v-else class="text-subtle">—</span>
           </template>
@@ -511,8 +522,7 @@ const columns: TableColumn<CardRequestRow>[] = [
           label="View receipt"
           leading-icon="i-lucide-external-link"
           color="neutral"
-          :to="resolveObjectStorageUrl(selectedRequest.paymentReceiptUrl)"
-          target="_blank"
+          @click="openReceipt(selectedRequest.id)"
           :class="ADMIN_SLIDEOVER_BUTTON_CLASS"
         />
       </template>

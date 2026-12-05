@@ -10,13 +10,27 @@ export const FILE_EXTENSIONS: Record<UploadContentType, string> = {
   'image/webp': 'webp',
 };
 
+/**
+ * Bank transfer screenshots. The bucket policy keeps this folder off public
+ * URLs; Thakhin opens them through short-lived signed links.
+ */
+export function receiptKeyPrefix(organizationId: string) {
+  return `organizations/${organizationId}/receipts/`;
+}
+
 /** Uploads are namespaced by organization so keys never collide across tenants. */
 export function issueOrganizationUploadTicket(
   organizationId: string,
-  request: CreateUploadRequest
+  request: CreateUploadRequest,
+  purpose: 'image' | 'receipt' = 'image'
 ) {
+  const folder =
+    purpose === 'receipt'
+      ? receiptKeyPrefix(organizationId)
+      : `organizations/${organizationId}/`;
   return createUploadTicket({
-    key: `organizations/${organizationId}/${crypto.randomUUID()}.${FILE_EXTENSIONS[request.contentType]}`,
-    ...request,
+    key: `${folder}${crypto.randomUUID()}.${FILE_EXTENSIONS[request.contentType]}`,
+    contentType: request.contentType,
+    contentLength: request.contentLength,
   });
 }

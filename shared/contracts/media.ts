@@ -24,6 +24,15 @@ export const CreateUploadRequest = z.object({
 
 export type CreateUploadRequest = z.infer<typeof CreateUploadRequest>;
 
+/** Members' uploads; payment receipts go to a private folder. */
+export const CreateOrganizationUploadRequest = CreateUploadRequest.extend({
+  purpose: z.enum(['image', 'receipt']).default('image'),
+});
+
+export type CreateOrganizationUploadRequest = z.infer<
+  typeof CreateOrganizationUploadRequest
+>;
+
 /** Thakhin uploads assets for an organization it is not a member of. */
 export const CreateAdminUploadRequest = CreateUploadRequest.extend({
   organizationId: z.string().min(1),

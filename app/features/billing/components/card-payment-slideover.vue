@@ -42,7 +42,8 @@ async function confirmPayment() {
     const receiptUrl = await uploadImage(
       receiptFile.value,
       { organizationSlug: props.organizationSlug },
-      { maxSizeMB: 0.8, maxWidthOrHeight: 1200 }
+      { maxSizeMB: 0.8, maxWidthOrHeight: 1200 },
+      'receipt'
     );
     isUploading.value = false;
     await submitPayment({ kind: props.kind, receiptUrl });

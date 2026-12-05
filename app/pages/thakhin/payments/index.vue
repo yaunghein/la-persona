@@ -23,6 +23,18 @@ definePageMeta({
 type PaymentRow = PaymentForReview;
 
 const toast = useToast();
+
+async function openReceipt(paymentId: string) {
+  try {
+    await openSignedLink(() => adminApi.paymentReceiptLink(paymentId));
+  } catch (error) {
+    toast.add({
+      title: 'Could not open receipt',
+      description: apiErrorMessage(error),
+      color: 'error',
+    });
+  }
+}
 const queryClient = useQueryClient();
 const { data, isLoading: pending } = usePaymentReviewQueueQuery();
 const rows = computed(() => data.value?.items ?? []);
@@ -328,8 +340,7 @@ const columns: TableColumn<PaymentRow>[] = [
             variant="ghost"
             class="h-9 cursor-pointer rounded-full px-3.5 text-sm font-medium text-ink hover:bg-ink/15"
             :ui="{ leadingIcon: 'size-4' }"
-            :to="resolveObjectStorageUrl(row.original.receiptUrl)"
-            target="_blank"
+            @click.stop="openReceipt(row.original.id)"
           />
           <span v-else class="text-muted">—</span>
         </template>

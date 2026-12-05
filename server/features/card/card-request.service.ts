@@ -1,6 +1,7 @@
 import { nanoid } from 'nanoid';
 import { env } from '~~/env';
 import { sendPaymentSubmissionEmails } from '~~/server/features/billing/billing.notifications';
+import { assertFreshReceipt } from '~~/server/features/billing/billing.service';
 import {
   listActivePlansByCode,
   runInTransaction,
@@ -92,6 +93,7 @@ export async function submitCardRequest(params: {
   request: CreateCardRequestRequest;
 }) {
   const { request, organizationId, requester } = params;
+  await assertFreshReceipt(organizationId, request.receiptUrl);
   const now = new Date();
   const term = { startAt: now, endAt: addYears(now, 1) };
 

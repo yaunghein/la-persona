@@ -1,6 +1,7 @@
 import {
   activatePaidSubscription,
   decideSubmittedPayment,
+  existsReceiptKey,
   findCardSubscription,
   findPayer,
   findPaymentForReview,
@@ -42,6 +43,8 @@ import type {
   ReviewPaymentRequest,
   SubscriptionPlanSummary,
 } from '~~/shared/contracts/billing';
+import { receiptKeyPrefix } from '~~/server/features/media/media.service';
+import { objectExists } from '~~/server/lib/object-storage';
 import type { Collection, Page } from '~~/shared/contracts/collection';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 
@@ -136,6 +139,21 @@ function cardHolderName(target: CardWithContext) {
 }
 
 /**
+ * A receipt must be a new upload to the paying organization's private
+ * receipts folder: not a public image, another organization's file, or a
+ * screenshot already used for an earlier payment.
+ */
+export async function assertFreshReceipt(organizationId: string, key: string) {
+  if (
+    !key.startsWith(receiptKeyPrefix(organizationId)) ||
+    !(await objectExists(key)) ||
+    (await existsReceiptKey(key))
+  ) {
+    throw badRequest('Upload the receipt again.', 'invalid_receipt');
+  }
+}
+
+/**
  * Records a receipt for a renewal or premium upgrade. Price and term come
  * from the server-side quote; nothing monetary is taken from the client.
  */
@@ -147,6 +165,7 @@ export async function submitCardPayment(params: {
 }) {
   const { target, kind, payer } = params;
   assertPersonalCard(target);
+  await assertFreshReceipt(target.card.organizationId, params.receiptUrl);
 
   const state = (await cardSubscriptionState(target)) ?? NO_PERIOD;
   const scenario = resolveCardPaymentScenario(kind, state);

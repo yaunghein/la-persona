@@ -84,6 +84,9 @@ export type BillingHistoryEntry = {
   updatedAt: string;
 };
 
+/** A five-minute link to a private receipt image. */
+export type ReceiptLink = { url: string };
+
 export const PaymentRouteParams = z.object({
   paymentId: z.string().trim().min(1),
 });

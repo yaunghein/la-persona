@@ -18,12 +18,15 @@ export type ImageCompressionOptions = {
 export async function uploadImage(
   file: File,
   target: ImageUploadTarget,
-  compression: ImageCompressionOptions
+  compression: ImageCompressionOptions,
+  /** `receipt` stores the file privately (payment screenshots). */
+  purpose: 'image' | 'receipt' = 'image'
 ): Promise<string> {
   const compressed = await imageCompression(file, compression);
   const request = {
     contentType: compressed.type,
     contentLength: compressed.size,
+    purpose,
   };
 
   const ticket =
