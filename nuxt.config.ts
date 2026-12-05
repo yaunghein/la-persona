@@ -4,12 +4,8 @@ const DEFAULT_OG_IMAGE = `${(process.env.BASE_URL || '').replace(/\/$/, '')}/og.
 
 // E2E runs send every request from one IP, so per-IP limits would fail the suite.
 const RATE_LIMITS_DISABLED = process.env.DISABLE_RATE_LIMITS === 'true';
-// Keyed on Railway's `X-Real-IP`: the default reads the first X-Forwarded-For
-// entry, which the client writes, so a script could dodge every limit.
 const rateLimit = (tokensPerInterval: number) =>
-  RATE_LIMITS_DISABLED
-    ? false
-    : { tokensPerInterval, interval: 300000, ipHeader: 'x-real-ip' };
+  RATE_LIMITS_DISABLED ? false : { tokensPerInterval, interval: 300000 };
 
 // Feature modules under app/features/<domain>. Components auto-import with the
 // domain as prefix (features/event/components/create-slideover.vue -> <EventCreateSlideover>).
@@ -72,7 +68,7 @@ export default defineNuxtConfig({
     },
   },
   security: {
-    rateLimiter: RATE_LIMITS_DISABLED ? false : { ipHeader: 'x-real-ip' },
+    ...(RATE_LIMITS_DISABLED && { rateLimiter: false }),
     headers: {
       permissionsPolicy: {
         camera: ['self'],
