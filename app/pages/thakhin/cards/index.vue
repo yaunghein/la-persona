@@ -799,8 +799,8 @@ const BACKGROUND_THEME_ITEMS: { label: string; value: BackgroundTheme }[] = [
         :loading="pending"
         :pagination-options="paginationOptions"
         :get-row-id="(row) => row.id"
-        :ui="ADMIN_TABLE_UI"
-        class="w-full min-w-5xl"
+        :ui="{ ...ADMIN_TABLE_UI, base: 'w-full min-w-5xl' }"
+        class="w-full"
         @select="(_event, row) => openEdit(row.original)"
       >
         <template #displayName-cell="{ row }">

@@ -85,6 +85,14 @@ export const FormSourceRouteParams = z.object({
 });
 export type FormSourceRouteParams = z.infer<typeof FormSourceRouteParams>;
 
+export const FormSubmissionRouteParams = z.object({
+  formId: z.string().trim().min(1),
+  submissionId: z.string().trim().min(1),
+});
+export type FormSubmissionRouteParams = z.infer<
+  typeof FormSubmissionRouteParams
+>;
+
 export const FormFileRouteParams = z.object({
   formId: z.string().trim().min(1),
   submissionId: z.string().trim().min(1),

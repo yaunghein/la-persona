@@ -380,8 +380,8 @@ const selectUi = {
         :loading="pending"
         :pagination-options="paginationOptions"
         :get-row-id="(row) => row.id"
-        :ui="ADMIN_TABLE_UI"
-        class="w-full min-w-4xl"
+        :ui="{ ...ADMIN_TABLE_UI, base: 'w-full min-w-4xl' }"
+        class="w-full"
       >
         <template #email-cell="{ row }">
           <span class="font-medium text-ink">{{ row.original.email }}</span>

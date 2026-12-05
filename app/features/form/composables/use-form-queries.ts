@@ -191,6 +191,19 @@ export function useDeleteFormMutation() {
   });
 }
 
+export function useDeleteFormSubmissionMutation(
+  formId: MaybeRefOrGetter<string>
+) {
+  const invalidateForms = useInvalidateForms();
+  return useMutation({
+    mutationFn: (submissionId: string) =>
+      $fetch<null>(formUrl(toValue(formId), `submissions/${submissionId}`), {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidateForms,
+  });
+}
+
 export function useCreateFormSourceMutation(formId: MaybeRefOrGetter<string>) {
   const invalidateForms = useInvalidateForms();
   return useMutation({

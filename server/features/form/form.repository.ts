@@ -289,6 +289,23 @@ export async function listFormSubmissions(
   return { items, total: totals[0]?.value ?? 0 };
 }
 
+/** The deleted response, or `null` when the form has no such response. */
+export async function deleteFormSubmission(
+  formId: string,
+  submissionId: string
+) {
+  const rows = await db
+    .delete(formSubmission)
+    .where(
+      and(
+        eq(formSubmission.id, submissionId),
+        eq(formSubmission.formId, formId)
+      )
+    )
+    .returning({ answers: formSubmission.answers });
+  return rows[0] ?? null;
+}
+
 export async function findFormSubmission(formId: string, submissionId: string) {
   const rows = await db
     .select()

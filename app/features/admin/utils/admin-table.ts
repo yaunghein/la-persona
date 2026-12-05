@@ -25,9 +25,6 @@ export const ADMIN_ACTIONS_COLUMN = {
   enableSorting: false,
   enableGlobalFilter: false,
   meta: {
-    class: {
-      th: 'sticky right-0 z-10 w-14 border-l border-raised bg-surface',
-      td: 'sticky right-0 z-10 w-14 border-l border-raised bg-surface',
-    },
+    class: { th: STICKY_ACTIONS_CELL, td: STICKY_ACTIONS_CELL },
   },
 } as const;

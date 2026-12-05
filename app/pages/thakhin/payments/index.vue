@@ -293,8 +293,8 @@ const columns: TableColumn<PaymentRow>[] = [
         :loading="pending"
         :pagination-options="paginationOptions"
         :get-row-id="(row) => row.id"
-        :ui="ADMIN_TABLE_UI"
-        class="w-full min-w-[48rem]"
+        :ui="{ ...ADMIN_TABLE_UI, base: 'w-full min-w-[48rem]' }"
+        class="w-full"
         @select="(_event, row) => openPayment(row.original)"
       >
         <template #id-cell="{ row }">

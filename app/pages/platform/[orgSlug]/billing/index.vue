@@ -133,8 +133,8 @@ const columns: TableColumn<BillingTableRow>[] = [
     header: '',
     meta: {
       class: {
-        th: 'w-10',
-        td: 'text-right',
+        th: STICKY_ACTIONS_CELL,
+        td: `${STICKY_ACTIONS_CELL} text-right`,
       },
     },
   },
@@ -326,20 +326,18 @@ function getStatusLabel(status: string, amountMinor: number) {
     </div>
 
     <template v-else>
-      <div
-        v-if="viewMode === 'list'"
-        class="hide-scrollbar flex-1 overflow-x-auto overflow-y-hidden"
-      >
+      <div v-if="viewMode === 'list'" class="flex-1">
         <UTable
           :data="tableRows"
           :columns="columns"
           :ui="{
+            base: 'w-full min-w-245',
             th: 'px-4 py-4 border-b border-raised',
             td: 'px-4 py-4 border-b border-raised',
             tr: 'bg-transparent',
             empty: 'py-16 text-center text-sm text-muted',
           }"
-          class="w-full min-w-245"
+          class="hide-scrollbar w-full"
         >
           <template #action-cell>
             <UTooltip text="Download invoice">

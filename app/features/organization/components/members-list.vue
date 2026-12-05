@@ -111,7 +111,11 @@ const columns: TableColumn<CommunityMember>[] = [
   { accessorKey: 'connections', header: 'CONNECTIONS' },
   { id: 'events', header: 'EVENTS' },
   { accessorKey: 'status', header: 'STATUS' },
-  { id: 'actions', header: '' },
+  {
+    id: 'actions',
+    header: '',
+    meta: { class: { th: STICKY_ACTIONS_CELL, td: STICKY_ACTIONS_CELL } },
+  },
 ];
 
 function getActionItems(member: CommunityMember): DropdownMenuItem[][] {
@@ -289,20 +293,18 @@ function closeInfo() {
     <div v-if="loading" class="flex flex-col gap-2 pt-2 pb-6">
       <USkeleton v-for="i in 6" :key="i" class="h-16 w-full rounded-md" />
     </div>
-    <div
-      v-else
-      class="hide-scrollbar shrink-0 overflow-x-auto overflow-y-hidden pt-2 pb-6"
-    >
+    <div v-else class="shrink-0 pt-2 pb-6">
       <UTable
         :data="pagedMembers"
         :columns="columns"
         :ui="{
+          base: 'w-full min-w-225',
           th: 'px-4 py-4 border-b border-raised text-xs font-medium tracking-wide uppercase text-ink',
           td: 'px-4 py-4 border-b border-raised text-sm',
           tr: 'bg-transparent cursor-pointer hover:bg-raised/50',
           empty: 'py-16 text-center text-sm text-muted',
         }"
-        class="w-full min-w-225"
+        class="hide-scrollbar w-full"
         @select="(_event, row) => openProfile(row.original)"
       >
         <template #name-cell="{ row }">

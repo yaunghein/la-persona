@@ -112,8 +112,10 @@ const columns = computed<TableColumn<ContactRow>[]>(() => [
     header: '',
     meta: {
       class: {
-        th: 'w-10',
-        td: itemCellClass('text-right text-muted text-base'),
+        th: STICKY_ACTIONS_CELL,
+        td: itemCellClass(
+          `${STICKY_ACTIONS_CELL} text-right text-muted text-base`
+        ),
       },
     },
   },
@@ -133,12 +135,13 @@ const columns = computed<TableColumn<ContactRow>[]>(() => [
       },
     }"
     :ui="{
+      base: 'w-full min-w-250',
       th: 'px-4 py-4 border-b border-raised',
       td: 'px-4 py-3 border-b border-raised',
       tr: 'bg-transparent cursor-pointer hover:bg-raised/50',
       empty: 'py-16 text-center text-sm text-muted',
     }"
-    class="w-full min-w-250"
+    class="hide-scrollbar w-full"
     @select="
       (_event, row) => {
         if (row.original.item) emit('edit', row.original.item);

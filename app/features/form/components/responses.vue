@@ -21,6 +21,7 @@ const page = defineModel<number>('page', { default: 1 });
 
 const emit = defineEmits<{
   'open-file': [submissionId: string, fieldId: string];
+  delete: [row: FormSubmissionRow];
 }>();
 
 const { siblingCount, showEdges } = usePaginationWindow();
@@ -43,6 +44,11 @@ const columns = computed<TableColumn<FormSubmissionRow>[]>(() => [
       },
     },
   })),
+  {
+    id: 'actions',
+    header: '',
+    meta: { class: { th: STICKY_ACTIONS_CELL, td: STICKY_ACTIONS_CELL } },
+  },
 ]);
 
 function fileAnswer(row: FormSubmissionRow, field: FormField) {
@@ -72,9 +78,7 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
       {{ total }} {{ total === 1 ? 'response' : 'responses' }}
     </p>
 
-    <div
-      class="hide-scrollbar shrink-0 overflow-x-auto overflow-y-hidden pt-2 pb-6"
-    >
+    <div class="shrink-0 pt-2 pb-6">
       <UTable
         :data="rows"
         :columns="columns"
@@ -86,7 +90,7 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
           empty: 'py-16 text-center text-sm text-muted',
         }"
         empty="No responses yet. Share a QR to start collecting leads."
-        class="w-full"
+        class="hide-scrollbar w-full"
       >
         <template #submittedAt-cell="{ row }">
           <span class="whitespace-nowrap text-ink">
@@ -123,6 +127,27 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
           >
             {{ formatFormAnswer(field, row.original.answers[field.id]) || '—' }}
           </span>
+        </template>
+        <template #actions-cell="{ row }">
+          <UDropdownMenu
+            :items="[
+              {
+                label: 'Delete',
+                icon: 'i-lucide-trash-2',
+                color: 'error',
+                onSelect: () => emit('delete', row.original),
+              },
+            ]"
+            :content="{ align: 'end' }"
+          >
+            <UButton
+              icon="i-mdi-dots-vertical"
+              color="neutral"
+              aria-label="Actions for this response"
+              :ui="{ leadingIcon: 'size-5' }"
+              class="flex size-9 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 text-ink hover:bg-ink/10"
+            />
+          </UDropdownMenu>
         </template>
       </UTable>
     </div>

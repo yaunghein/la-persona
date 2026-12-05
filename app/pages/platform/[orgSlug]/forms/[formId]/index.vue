@@ -6,6 +6,7 @@ import {
   visibleFormFields,
   type FormDetailTab,
   type FormSource,
+  type FormSubmissionRow,
   type UpdateFormRequest,
 } from '~~/shared/contracts/form';
 import { slugify } from '~~/shared/utils/slugify';
@@ -371,6 +372,25 @@ function setSourceArchived(source: FormSource, archived: boolean) {
   );
 }
 
+const deletingSubmission = ref<FormSubmissionRow | null>(null);
+const isDeleteSubmissionOpen = ref(false);
+const { mutate: deleteSubmission, isPending: isDeletingSubmission } =
+  useDeleteFormSubmissionMutation(formId);
+
+function onDeleteSubmission() {
+  const submission = deletingSubmission.value;
+  if (!submission) return;
+  const wasLastOnPage = submissions.value?.items.length === 1;
+  deleteSubmission(submission.id, {
+    onSuccess: () => {
+      isDeleteSubmissionOpen.value = false;
+      if (wasLastOnPage && responsesPage.value > 1) responsesPage.value -= 1;
+      toast.add({ title: 'Response deleted', color: 'success' });
+    },
+    onError: (error) => showError('Could not delete response', error),
+  });
+}
+
 const deletingSource = ref<FormSource | null>(null);
 const isDeleteSourceOpen = ref(false);
 const { mutate: deleteSource, isPending: isDeletingSource } =
@@ -472,6 +492,12 @@ function lastResponseText(source: FormSource) {
       :loading="isFetchingSubmissions"
       :show-deleted-fields="showDeletedFields"
       @open-file="openFile"
+      @delete="
+        (row) => {
+          deletingSubmission = row;
+          isDeleteSubmissionOpen = true;
+        }
+      "
     />
 
     <FormSources
@@ -570,6 +596,26 @@ function lastResponseText(source: FormSource) {
     >. They stay in Responses under this name. Anyone who scans a printed copy
     of this code will see that the form is closed, so take it down from
     the&nbsp;booth.
+  </UiConfirmDeleteModal>
+
+  <UiConfirmDeleteModal
+    v-model:open="isDeleteSubmissionOpen"
+    title="Delete response?"
+    :pending="isDeletingSubmission"
+    @confirm="onDeleteSubmission"
+  >
+    The response from
+    <span class="font-medium text-ink"
+      >"{{ deletingSubmission?.sourceName }}"</span
+    >
+    on
+    {{
+      deletingSubmission
+        ? format(new Date(deletingSubmission.submittedAt), 'd MMM yyyy, h:mm a')
+        : ''
+    }}
+    is deleted for good, along with any files the visitor uploaded. This can't
+    be&nbsp;undone.
   </UiConfirmDeleteModal>
 
   <UiConfirmDeleteModal

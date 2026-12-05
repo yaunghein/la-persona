@@ -219,18 +219,19 @@ const selectUi = {
       >
         By holder
       </h2>
-      <div class="overflow-x-auto">
+      <div>
         <UTable
           :data="members"
           :columns="columns"
           :ui="{
+            base: 'w-full min-w-225',
             th: 'px-6 py-5 border-b border-raised text-xs font-semibold tracking-wide uppercase text-ink',
             tbody: '[&>tr:last-child>td]:border-b-0 [&>tr:last-child>td]:pb-0',
             td: 'px-6 py-5 border-b border-raised text-sm',
             tr: 'bg-transparent',
             empty: 'py-12 text-center text-sm text-muted',
           }"
-          class="w-full min-w-225"
+          class="w-full"
         >
           <template #name-cell="{ row }">
             <span class="font-medium text-ink">{{ row.original.name }}</span>

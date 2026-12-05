@@ -353,8 +353,8 @@ const columns: TableColumn<CardRequestRow>[] = [
           :loading="pending"
           :pagination-options="paginationOptions"
           :get-row-id="(row) => row.id"
-          :ui="ADMIN_TABLE_UI"
-          class="w-full min-w-4xl"
+          :ui="{ ...ADMIN_TABLE_UI, base: 'w-full min-w-4xl' }"
+          class="w-full"
           @select="
             (_event, row) => {
               selectedRequest = row.original;

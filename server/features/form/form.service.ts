@@ -8,6 +8,7 @@ import {
   countFormSubmissions,
   deleteForm,
   deleteFormSourceWithSubmissions,
+  deleteFormSubmission,
   findFormSourceContext,
   findFormSubmission,
   insertFormSource,
@@ -336,18 +337,31 @@ export async function updateSource(
   return toFormSource(row!);
 }
 
-/** Deletes the QR with every response and open recorded through it. */
-export async function deleteSourceForever(source: FormSourceRecord) {
-  const submissions = await deleteFormSourceWithSubmissions(source.id);
-  const fileKeys = submissions.flatMap((submission) =>
+function fileKeysOf(submissions: { answers: FormAnswers }[]) {
+  return submissions.flatMap((submission) =>
     Object.values(submission.answers).flatMap((answer) =>
       answer && typeof answer === 'object' && 'key' in answer
         ? [answer.key]
         : []
     )
   );
-  await deleteObjects(fileKeys);
+}
+
+/** Deletes the QR with every response and open recorded through it. */
+export async function deleteSourceForever(source: FormSourceRecord) {
+  const submissions = await deleteFormSourceWithSubmissions(source.id);
+  await deleteObjects(fileKeysOf(submissions));
   return { deletedResponses: submissions.length };
+}
+
+/** One visitor's response and their files, e.g. when they ask to be removed. */
+export async function deleteSubmissionForever(
+  record: FormRecord,
+  submissionId: string
+) {
+  const submission = await deleteFormSubmission(record.id, submissionId);
+  if (!submission) throw notFound('Response');
+  await deleteObjects(fileKeysOf([submission]));
 }
 
 export async function listSubmissions(

@@ -191,7 +191,17 @@ const columns: TableColumn<AttendeeRow>[] = [
   { id: 'email', header: 'EMAIL', meta: hiddenOnGroupRow },
   { id: 'status', header: 'STATUS', meta: hiddenOnGroupRow },
   { id: 'labels', header: 'LABELS', meta: hiddenOnGroupRow },
-  { id: 'actions', header: '', meta: hiddenOnGroupRow },
+  {
+    id: 'actions',
+    header: '',
+    meta: {
+      class: {
+        th: STICKY_ACTIONS_CELL,
+        td: (cell: Cell<AttendeeRow, unknown>) =>
+          cell.row.original.group ? 'hidden' : STICKY_ACTIONS_CELL,
+      },
+    },
+  },
 ];
 
 function toggleLabel(
@@ -334,9 +344,7 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
       </div>
     </div>
 
-    <div
-      class="hide-scrollbar shrink-0 overflow-x-auto overflow-y-hidden pt-2 pb-6"
-    >
+    <div class="shrink-0 pt-2 pb-6">
       <UTable
         :data="rows"
         :columns="columns"
@@ -346,12 +354,13 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
           },
         }"
         :ui="{
+          base: 'w-full min-w-200',
           th: 'px-4 py-4 border-b border-raised text-xs font-medium tracking-wide uppercase text-ink',
           td: 'px-4 py-4 border-b border-raised text-sm',
           tr: 'bg-transparent',
           empty: 'py-16 text-center text-sm text-muted',
         }"
-        class="w-full min-w-200"
+        class="hide-scrollbar w-full"
       >
         <template #name-cell="{ row }">
           <UiLabelGroupHeader
