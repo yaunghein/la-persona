@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   countAnsweredFields,
   countActiveFormSources,
+  countSubmissionsWithFileKeys,
   countChoiceAnswers,
   countFormSubmissions,
   deleteForm,
@@ -33,9 +34,11 @@ import { sanitizeRichText } from '~~/server/lib/html-sanitizer';
 import {
   createDownloadUrl,
   createUploadTicket,
+  deleteObject,
   deleteObjects,
   findObjectMetadata,
   listObjectsUnder,
+  readObjectRange,
 } from '~~/server/lib/object-storage';
 import type { Page } from '~~/shared/contracts/collection';
 import {
@@ -49,6 +52,7 @@ import {
   visibleFieldOptions,
   visibleFormFields,
   type CreateFormUploadRequest,
+  type FormAnswerSummary,
   type FormAnswers,
   type FormDetail,
   type FormField,
@@ -76,6 +80,9 @@ const FILE_EXTENSIONS: Record<FormFileContentType, string> = {
   'application/pdf': 'pdf',
 };
 const TREND_MAX_DAYS = 90;
+const PNG_SIGNATURE = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
 
 /** Every visitor file for a form lives under this prefix. */
 function formFilePrefix(form: Pick<FormRecord, 'id' | 'organizationId'>) {
@@ -214,7 +221,10 @@ export async function updateForm(
 
   const updated = await updateFormIfUnchanged(
     record.id,
-    new Date(request.expectedUpdatedAt),
+    {
+      updatedAt: new Date(request.expectedUpdatedAt),
+      hasSubmissions: submissionCount > 0,
+    },
     {
       title: request.title,
       description:
@@ -348,6 +358,16 @@ export async function listSubmissions(
     items: items.map((item) => ({
       ...item,
       submittedAt: item.submittedAt.toISOString(),
+      answers: Object.fromEntries(
+        Object.entries(item.answers).map(
+          ([fieldId, answer]): [string, FormAnswerSummary] => {
+            if (!answer || typeof answer !== 'object' || Array.isArray(answer))
+              return [fieldId, answer];
+            const { key: _key, ...file } = answer;
+            return [fieldId, file];
+          }
+        )
+      ),
     })),
     total,
     limit: query.limit,
@@ -612,11 +632,46 @@ function submissionSchema(fields: FormField[], prefix: string) {
     .strict();
 }
 
-/** Each file must exist under the form's prefix with an allowed type and size. */
+/**
+ * Whether a file's first bytes match its declared type. The type is only what
+ * the visitor's browser claimed, and organizers open these files.
+ */
+function matchesFileSignature(head: Buffer, contentType: FormFileContentType) {
+  switch (contentType) {
+    case 'application/pdf':
+      return head.toString('ascii', 0, 5) === '%PDF-';
+    case 'image/jpeg':
+      return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    case 'image/png':
+      return head.subarray(0, 8).equals(PNG_SIGNATURE);
+    case 'image/webp':
+      return (
+        head.toString('ascii', 0, 4) === 'RIFF' &&
+        head.toString('ascii', 8, 12) === 'WEBP'
+      );
+  }
+}
+
+/**
+ * Each file must exist under the form's prefix with an allowed type, size and
+ * matching content, and belong to no other response.
+ */
 async function resolveFileAnswers(
+  formId: string,
   fields: FormField[],
   answers: Record<string, unknown>
 ) {
+  // A key in two answers would let one response's delete remove the other's file.
+  const keys = fields
+    .filter((field) => field.type === 'file' && answers[field.id])
+    .map((field) => (answers[field.id] as { key: string }).key);
+  if (
+    new Set(keys).size !== keys.length ||
+    (keys.length && (await countSubmissionsWithFileKeys(formId, keys)) > 0)
+  ) {
+    throw badRequest('Upload the file again.', 'invalid_file');
+  }
+
   const resolved: FormAnswers = {};
   for (const field of fields) {
     const answer = answers[field.id];
@@ -632,6 +687,13 @@ async function resolveFileAnswers(
     );
     if (!metadata || !contentType || metadata.size > FORM_FILE_MAX_BYTES) {
       throw badRequest('Upload the file again.', 'invalid_file');
+    }
+    if (!matchesFileSignature(await readObjectRange(key, 0, 11), contentType)) {
+      await deleteObject(key);
+      throw badRequest(
+        "This file isn't a real JPG, PNG, WebP or PDF.",
+        'invalid_file'
+      );
     }
     resolved[field.id] = {
       key,
@@ -663,7 +725,7 @@ export async function submitForm(sourceId: string, request: SubmitFormRequest) {
     }
     throw validationFailed(parsed.error);
   }
-  const answers = await resolveFileAnswers(fields, parsed.data);
+  const answers = await resolveFileAnswers(form.id, fields, parsed.data);
 
   const confirmationField = fields.find(
     (field) => field.sendsConfirmation && typeof answers[field.id] === 'string'
@@ -672,7 +734,7 @@ export async function submitForm(sourceId: string, request: SubmitFormRequest) {
     ? String(answers[confirmationField.id])
     : null;
 
-  const { submission, isFirstConfirmationToday } = await insertFormSubmission({
+  const { submission, confirmationSkipped } = await insertFormSubmission({
     formId: form.id,
     sourceId: source.id,
     answers,
@@ -683,9 +745,7 @@ export async function submitForm(sourceId: string, request: SubmitFormRequest) {
         : undefined,
   });
 
-  // At most one copy per address per form per day, so the form can't be
-  // used to send our email to a stranger over and over.
-  const recipient = isFirstConfirmationToday ? confirmationEmail : null;
+  const recipient = confirmationSkipped ? null : confirmationEmail;
   const emails = recipient
     ? sendFormSubmissionReceipt({
         to: recipient,
@@ -701,7 +761,7 @@ export async function submitForm(sourceId: string, request: SubmitFormRequest) {
     form,
     source,
     organization,
-    email: { recipient, skipped: !!confirmationEmail && !recipient },
+    email: { recipient, skipped: confirmationSkipped },
     emails,
   };
 }

@@ -13,10 +13,17 @@ export default defineEventHandler(async (event) => {
   const { formId } = await parseRouteParams(event, FormRouteParams);
   const { record } = await authorizeFormAccess(event, formId, 'form:read');
   const query = await parseRequestQuery(event, FormSubmissionsQuery);
-  if (!prefersCsv(event)) return listSubmissions(record, query);
+  if (!prefersCsv(event)) {
+    enrichLog(event, {
+      audit: 'form_submissions_read',
+      form_submissions: { source_id: query.sourceId, offset: query.offset },
+    });
+    return listSubmissions(record, query);
+  }
 
   const { csv, rows } = await exportSubmissionsCsv(record, query.sourceId);
   enrichLog(event, {
+    audit: 'form_submissions_export',
     export: { kind: 'form_submissions', rows, source_id: query.sourceId },
   });
   return respondCsv(event, `form-${formId}.csv`, csv);

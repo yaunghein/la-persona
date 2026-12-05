@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import {
   formatFormAnswer,
   type FormField,
-  type FormFileAnswer,
+  type FormFileAnswerSummary,
   type FormSubmissionRow,
 } from '~~/shared/contracts/form';
 
@@ -48,7 +48,7 @@ const columns = computed<TableColumn<FormSubmissionRow>[]>(() => [
 function fileAnswer(row: FormSubmissionRow, field: FormField) {
   const answer = row.answers[field.id];
   return answer && typeof answer === 'object' && !Array.isArray(answer)
-    ? (answer as FormFileAnswer)
+    ? (answer as FormFileAnswerSummary)
     : null;
 }
 </script>

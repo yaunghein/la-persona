@@ -9,6 +9,10 @@ export default defineEventHandler(async (event) => {
     FormFileRouteParams
   );
   const { record } = await authorizeFormAccess(event, formId, 'form:read');
+  enrichLog(event, {
+    audit: 'form_file_read',
+    form_submission: { id: submissionId, field_id: fieldId },
+  });
   setResponseHeader(event, 'cache-control', 'no-store');
   return createFileLink(record, submissionId, fieldId);
 });

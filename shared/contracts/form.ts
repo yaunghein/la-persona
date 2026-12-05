@@ -64,6 +64,12 @@ export type FormFileAnswer = {
 export type FormAnswer = string | number | string[] | FormFileAnswer;
 export type FormAnswers = Record<string, FormAnswer>;
 
+/** A file answer as the API shows it: no storage key, so files open only through the short-lived file link. */
+export type FormFileAnswerSummary = Omit<FormFileAnswer, 'key'>;
+export type FormAnswerSummary =
+  | Exclude<FormAnswer, FormFileAnswer>
+  | FormFileAnswerSummary;
+
 /** Why a form refuses submissions; `null` means it is accepting. */
 export type FormClosedReason = 'archived' | 'closed' | 'expired' | 'full';
 
@@ -283,7 +289,7 @@ export type FormSubmissionRow = {
   sourceId: string;
   sourceName: string;
   submittedAt: string;
-  answers: FormAnswers;
+  answers: Record<string, FormAnswerSummary>;
 };
 
 export type FormStats = {
@@ -377,7 +383,7 @@ export function formClosedReason(
 /** Answer as plain text, for the table, CSV and email. */
 export function formatFormAnswer(
   field: FormField,
-  answer: FormAnswer | undefined
+  answer: FormAnswerSummary | undefined
 ): string {
   if (answer === undefined || answer === null || answer === '') return '';
   if (typeof answer === 'object' && !Array.isArray(answer)) return answer.name;

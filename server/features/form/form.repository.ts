@@ -27,6 +27,12 @@ export type FormSourceRecord = typeof formSource.$inferSelect;
 
 export const DEFAULT_SOURCE_NAME = 'Default';
 
+/**
+ * Confirmation copies one form may send per hour. Well above a busy booth, but
+ * it stops a script from using the form to email strangers at scale.
+ */
+const FORM_CONFIRMATIONS_PER_HOUR = 200;
+
 export async function findFormById(formId: string) {
   const rows = await db.select().from(form).where(eq(form.id, formId));
   return rows[0] ?? null;
@@ -103,12 +109,14 @@ export async function insertFormWithDefaultSource(values: {
 }
 
 /**
- * Saves only if nobody else saved since `expectedUpdatedAt`; returns `null`
- * otherwise. Compared at millisecond precision, which is all JS dates carry.
+ * Saves only if nobody else saved since `expectedUpdatedAt`, and new fields
+ * were merged knowing whether the form has responses (the first one may land
+ * mid-save); returns `null` otherwise. Compared at millisecond precision,
+ * which is all JS dates carry.
  */
 export async function updateFormIfUnchanged(
   formId: string,
-  expectedUpdatedAt: Date,
+  expected: { updatedAt: Date; hasSubmissions: boolean },
   values: Partial<
     Pick<
       FormRecord,
@@ -123,17 +131,33 @@ export async function updateFormIfUnchanged(
     >
   >
 ) {
-  const rows = await db
-    .update(form)
-    .set(values)
-    .where(
-      and(
-        eq(form.id, formId),
-        sql`date_trunc('milliseconds', ${form.updatedAt}) = ${expectedUpdatedAt.toISOString()}::timestamp`
+  return db.transaction(async (tx) => {
+    // Same lock as `insertFormSubmission`, so no response lands in between.
+    await tx
+      .select({ id: form.id })
+      .from(form)
+      .where(eq(form.id, formId))
+      .for('update');
+    if (values.fields) {
+      const [submissions] = await tx
+        .select({ value: count() })
+        .from(formSubmission)
+        .where(eq(formSubmission.formId, formId));
+      if ((submissions?.value ?? 0) > 0 !== expected.hasSubmissions)
+        return null;
+    }
+    const rows = await tx
+      .update(form)
+      .set(values)
+      .where(
+        and(
+          eq(form.id, formId),
+          sql`date_trunc('milliseconds', ${form.updatedAt}) = ${expected.updatedAt.toISOString()}::timestamp`
+        )
       )
-    )
-    .returning();
-  return rows[0] ?? null;
+      .returning();
+    return rows[0] ?? null;
+  });
 }
 
 export async function countFormSubmissions(formId: string) {
@@ -278,10 +302,28 @@ export async function findFormSubmission(formId: string, submissionId: string) {
   return rows[0] ?? null;
 }
 
+/** Responses of a form that already point to one of these files. */
+export async function countSubmissionsWithFileKeys(
+  formId: string,
+  keys: string[]
+) {
+  const result = await db.execute<{ value: number }>(sql`
+    select count(*)::int as value
+    from ${formSubmission}, jsonb_each(${formSubmission.answers}) as answer
+    where ${formSubmission.formId} = ${formId}
+      and jsonb_typeof(answer.value) = 'object'
+      and answer.value ->> 'key' in ${keys}
+  `);
+  return result.rows[0]?.value ?? 0;
+}
+
 /**
  * Locks the form row so concurrent submissions see each other's count, then
  * re-checks the form with `assertAccepting` before inserting. That keeps
  * `maxSubmissions` exact when the last spots are taken at the same moment.
+ *
+ * `confirmationSkipped` says why no copy should go out: the address already
+ * got one from this form today, or the form hit its hourly cap.
  */
 export async function insertFormSubmission(params: {
   formId: string;
@@ -303,19 +345,26 @@ export async function insertFormSubmission(params: {
       .where(eq(formSubmission.formId, params.formId));
     params.assertAccepting(locked!, submissions?.value ?? 0);
 
-    let isFirstConfirmationToday = false;
+    let confirmationSkipped: 'daily_limit' | 'hourly_limit' | null = null;
     if (params.confirmation) {
+      const { fieldId, email } = params.confirmation;
       const [recent] = await tx
-        .select({ value: count() })
+        .select({
+          toAddressToday: sql<number>`count(*) filter (where lower(${formSubmission.answers} ->> ${fieldId}) = ${email.toLowerCase()})::int`,
+          lastHour: sql<number>`count(*) filter (where ${formSubmission.submittedAt} >= now() - interval '1 hour' and jsonb_exists(${formSubmission.answers}, ${fieldId}))::int`,
+        })
         .from(formSubmission)
         .where(
           and(
             eq(formSubmission.formId, params.formId),
-            gte(formSubmission.submittedAt, sql`now() - interval '24 hours'`),
-            sql`lower(${formSubmission.answers} ->> ${params.confirmation.fieldId}) = ${params.confirmation.email.toLowerCase()}`
+            gte(formSubmission.submittedAt, sql`now() - interval '24 hours'`)
           )
         );
-      isFirstConfirmationToday = (recent?.value ?? 0) === 0;
+      confirmationSkipped = recent?.toAddressToday
+        ? 'daily_limit'
+        : (recent?.lastHour ?? 0) >= FORM_CONFIRMATIONS_PER_HOUR
+          ? 'hourly_limit'
+          : null;
     }
 
     const [created] = await tx
@@ -326,7 +375,7 @@ export async function insertFormSubmission(params: {
         answers: params.answers,
       })
       .returning();
-    return { submission: created!, isFirstConfirmationToday };
+    return { submission: created!, confirmationSkipped };
   });
 }
 
@@ -444,8 +493,7 @@ export async function listFormFileKeys(formId: string) {
   return result.rows.map((row) => row.key);
 }
 
-export async function listFormIdsWithOrganization() {
-  return db
-    .select({ id: form.id, organizationId: form.organizationId })
-    .from(form);
+export async function listFormIds() {
+  const rows = await db.select({ id: form.id }).from(form);
+  return rows.map((row) => row.id);
 }

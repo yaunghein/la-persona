@@ -17,7 +17,9 @@ export default defineEventHandler(async (event) => {
     form_source: { name: result.source.name },
     form_submission: {
       id: result.submission.id,
-      confirmation: result.email.skipped ? 'skipped_daily_limit' : undefined,
+      confirmation: result.email.skipped
+        ? `skipped_${result.email.skipped}`
+        : undefined,
     },
     email: {
       attempted: !!result.email.recipient,

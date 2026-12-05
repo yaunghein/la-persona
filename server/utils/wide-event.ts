@@ -40,6 +40,8 @@ export type WideEvent = {
     attempted?: boolean;
     error?: string;
   };
+  /** Names a read of personal data; forces the line out even for a fast GET. */
+  audit?: string;
   [key: string]: unknown;
 };
 
@@ -235,8 +237,9 @@ export function emitWideEvent(event: H3Event) {
   const method = wide.method.toUpperCase();
   const isRead = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
   const photoMissing = !!wide.vcf_photo && typeof wide.vcf_photo === 'object';
-  // Logged: failures, slow calls, and writes outside the noisy routes.
-  if (!failed && !slow && !photoMissing && (isRead || isNoisy)) return;
+  // Logged: failures, slow calls, audited reads, and writes outside the noisy routes.
+  if (!failed && !slow && !photoMissing && !wide.audit && (isRead || isNoisy))
+    return;
 
   const level =
     status >= 500 || emailFailed ? 'error' : failed || slow ? 'warn' : 'info';
