@@ -50,6 +50,8 @@ const uploadingFieldIds = ref<string[]>([]);
 const isSubmitting = ref(false);
 const isSubmitted = ref(false);
 const isStale = ref(false);
+const turnstileToken = ref<string | null>(null);
+const turnstileWidget = ref<{ reset: () => void }>();
 
 const fields = computed(() => form.value?.fields ?? []);
 const isCommunity = computed(
@@ -209,6 +211,14 @@ async function submit() {
     scrollToFirstError();
     return;
   }
+  // The check sits below the last question; it may be waiting for a tap.
+  if (!turnstileToken.value) {
+    document.getElementById('bot-check')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+    return;
+  }
 
   isSubmitting.value = true;
   try {
@@ -219,7 +229,11 @@ async function submit() {
       `/api/public/form-sources/${sourceId.value}/submissions` as string,
       {
         method: 'POST',
-        body: { answers: payload, formVersion: form.value.version },
+        body: {
+          answers: payload,
+          formVersion: form.value.version,
+          turnstileToken: turnstileToken.value,
+        },
       }
     );
     try {
@@ -252,6 +266,7 @@ async function submit() {
     }
   } finally {
     isSubmitting.value = false;
+    turnstileWidget.value?.reset();
   }
 }
 
@@ -521,6 +536,12 @@ function reloadPage() {
                 </div>
               </UFormField>
             </div>
+
+            <FormTurnstileWidget
+              id="bot-check"
+              ref="turnstileWidget"
+              v-model="turnstileToken"
+            />
           </form>
         </div>
 

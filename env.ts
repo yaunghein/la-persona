@@ -6,6 +6,7 @@ const PublicEnv = z.object({
   AWS_BUCKET_NAME: z.string(),
   GTAG_ID: z.string().default(''),
   GOOGLE_CALENDAR_ENABLED: z.stringbool().default(false),
+  TURNSTILE_SITE_KEY: z.string().min(1),
 });
 
 const ServerEnv = PublicEnv.extend({
@@ -24,6 +25,7 @@ const ServerEnv = PublicEnv.extend({
   AWS_SECRET_ACCESS_KEY: z.string(),
   EMAIL_FROM: z.string(),
   EMAIL_REPLY_TO: z.email(),
+  TURNSTILE_SECRET_KEY: z.string().min(1),
   SMTP_URL: z.string().optional(),
   DISABLE_RATE_LIMITS: z.stringbool().default(false),
   ADMIN_EMAILS: z

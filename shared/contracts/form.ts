@@ -239,6 +239,8 @@ export const SubmitFormRequest = z.object({
   answers: z.record(z.string().max(32), z.unknown()),
   /** The form version the visitor loaded; a newer one means "please refresh". */
   formVersion: z.iso.datetime(),
+  /** One-time Cloudflare Turnstile token from the bot check. */
+  turnstileToken: z.string().min(1).max(2048),
 });
 export type SubmitFormRequest = z.infer<typeof SubmitFormRequest>;
 

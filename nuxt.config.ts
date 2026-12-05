@@ -92,6 +92,7 @@ export default defineNuxtConfig({
           'https://prod.spline.design',
           'https://www.googletagmanager.com',
           'https://www.google-analytics.com/',
+          'https://challenges.cloudflare.com', // Turnstile bot check on public forms
         ],
         'connect-src': [
           "'self'",
@@ -132,6 +133,7 @@ export default defineNuxtConfig({
       AWS_BUCKET_NAME: process.env.AWS_BUCKET_NAME,
       GTAG_ID: process.env.GTAG_ID,
       GOOGLE_CALENDAR_ENABLED: process.env.GOOGLE_CALENDAR_ENABLED,
+      TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
     },
   },
   colorMode: {
@@ -205,6 +207,13 @@ export default defineNuxtConfig({
     // Rendered on the server so shared join links get the community preview.
     '/invite/community/join/**': { ssr: true },
     '/thakhin/**': { ssr: false },
+    // Turnstile's challenge runs in a Cloudflare iframe, which the site-wide
+    // `credentialless` embedder policy can block.
+    '/f/**': {
+      security: {
+        headers: { crossOriginEmbedderPolicy: 'unsafe-none' },
+      },
+    },
     // Anonymous writes that send email or store data: tight per-IP budgets.
     '/api/public/cards/*/contact-exchanges': {
       security: { rateLimiter: rateLimit(10) },
