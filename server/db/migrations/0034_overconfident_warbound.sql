@@ -1,0 +1,1 @@
+CREATE INDEX "card_organization_idx" ON "card" USING btree ("organization_id");

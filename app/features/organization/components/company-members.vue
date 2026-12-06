@@ -37,10 +37,11 @@ type Holder = {
 
 type MemberTab = 'all' | CompanyCard['state'];
 
-const { data, refresh } = await useFetch<{ items: CompanyCard[] }>(
+// Not awaited: both requests run in parallel and the page renders right away.
+const { data, refresh } = useFetch<{ items: CompanyCard[] }>(
   () => `/api/organizations/${props.organizationSlug}/company-cards` as string
 );
-const { data: departments, refresh: refreshDepartments } = await useFetch<{
+const { data: departments } = useFetch<{
   items: { id: string; name: string }[];
 }>(() => `/api/organizations/${props.organizationSlug}/departments` as string);
 const cards = computed(() => data.value?.items ?? []);
@@ -375,9 +376,6 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
   return [items];
 }
 
-onMounted(() => {
-  refreshDepartments();
-});
 </script>
 
 <template>
@@ -432,7 +430,10 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="shrink-0 pt-2 pb-6">
+    <div v-if="!data" class="flex flex-col gap-2 pt-2 pb-6">
+      <USkeleton v-for="i in 6" :key="i" class="h-16 w-full rounded-md" />
+    </div>
+    <div v-else class="shrink-0 pt-2 pb-6">
       <UTable
         :data="pagedCards"
         :columns="columns"

@@ -1025,29 +1025,31 @@ export async function listCompanyCards(organizationId: string) {
 
   const cardIds = rows.map((row) => row.card.id);
   // Only the current holder's contacts: a new holder starts from zero.
-  const counts = cardIds.length
-    ? await db
-        .select({
-          cardId: contactExchange.cardId,
-          value: sql<number>`count(*)::int`,
-        })
-        .from(contactExchange)
-        .innerJoin(
-          cardAssignment,
-          and(
-            eq(cardAssignment.id, contactExchange.cardAssignmentId),
-            isNull(cardAssignment.endedAt)
+  const [counts, adminCount] = await Promise.all([
+    cardIds.length
+      ? db
+          .select({
+            cardId: contactExchange.cardId,
+            value: sql<number>`count(*)::int`,
+          })
+          .from(contactExchange)
+          .innerJoin(
+            cardAssignment,
+            and(
+              eq(cardAssignment.id, contactExchange.cardAssignmentId),
+              isNull(cardAssignment.endedAt)
+            )
           )
-        )
-        .where(inArray(contactExchange.cardId, cardIds))
-        .groupBy(contactExchange.cardId)
-    : [];
+          .where(inArray(contactExchange.cardId, cardIds))
+          .groupBy(contactExchange.cardId)
+      : [],
+    countOwners(organizationId),
+  ]);
   const countByCard = new Map(
     counts.flatMap((row) =>
       row.cardId ? [[row.cardId, row.value] as const] : []
     )
   );
-  const adminCount = await countOwners(organizationId);
 
   return {
     items: rows.map((row) => ({

@@ -50,6 +50,8 @@ export const card = pgTable(
   },
   (table) => [
     index('card_user_idx').on(table.userId),
+    // Every workspace list (company members, community cards, insights) filters by organization.
+    index('card_organization_idx').on(table.organizationId),
     index('card_department_idx').on(table.departmentId),
   ]
 );

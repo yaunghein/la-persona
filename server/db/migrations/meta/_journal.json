@@ -239,6 +239,13 @@
       "when": 1796349193678,
       "tag": "0033_form_submit_label",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796557095129,
+      "tag": "0034_overconfident_warbound",
+      "breakpoints": true
     }
   ]
 }
