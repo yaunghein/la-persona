@@ -173,8 +173,6 @@ export default defineNuxtConfig({
     scheduledTasks: {
       // Keep stored subscription statuses in sync with trial/term end dates.
       '*/10 * * * *': ['subscriptions:expire'],
-      // Files visitors uploaded but never submitted.
-      '30 3 * * *': ['forms:delete-orphan-files'],
     },
     prerender: {
       // Prerendering IPX images silently aborts the build; serve them at runtime.

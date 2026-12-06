@@ -498,19 +498,3 @@ export async function countAnsweredFields(
   `);
   return result.rows;
 }
-
-/** Object keys of the files a form's submissions point to. */
-export async function listFormFileKeys(formId: string) {
-  const result = await db.execute<{ key: string }>(sql`
-    select distinct answer.value ->> 'key' as key
-    from ${formSubmission}, jsonb_each(${formSubmission.answers}) as answer
-    where ${formSubmission.formId} = ${formId}
-      and jsonb_typeof(answer.value) = 'object'
-  `);
-  return result.rows.map((row) => row.key);
-}
-
-export async function listFormIds() {
-  const rows = await db.select({ id: form.id }).from(form);
-  return rows.map((row) => row.id);
-}
