@@ -137,7 +137,10 @@ function actionItems(source: FormSource): DropdownMenuItem[][] {
       </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+    <!-- As many columns as fit cards of 27rem, so the buttons beside the QR never overflow. -->
+    <div
+      class="grid grid-cols-1 gap-6 sm:grid-cols-[repeat(auto-fill,minmax(27rem,1fr))]"
+    >
       <article
         v-for="source in shownSources"
         :key="source.id"
@@ -160,9 +163,15 @@ function actionItems(source: FormSource): DropdownMenuItem[][] {
           </span>
         </div>
 
-        <div class="flex gap-5">
+        <!--
+          Sized by the card, not the screen. Wide cards: stats and buttons sit
+          beside the QR. Narrow cards: stats span the top, buttons stack beside it.
+        -->
+        <div
+          class="@container grid grid-cols-[8rem_minmax(0,1fr)] gap-x-5 gap-y-5"
+        >
           <div
-            class="size-32 shrink-0 rounded-xl bg-raised p-2"
+            class="row-start-2 size-32 shrink-0 rounded-xl bg-raised p-2 @min-[25rem]:row-span-2 @min-[25rem]:row-start-1"
             :class="source.archivedAt && 'opacity-50'"
           >
             <div
@@ -182,62 +191,64 @@ function actionItems(source: FormSource): DropdownMenuItem[][] {
             </div>
           </div>
 
-          <div class="flex min-w-0 flex-1 flex-col justify-between gap-4">
-            <dl class="flex">
-              <div
-                v-for="stat in sourceStats(source)"
-                :key="stat.label"
-                class="relative flex min-w-0 flex-1 flex-col-reverse gap-2 px-3 first:pl-0 last:pr-0 not-first:before:absolute not-first:before:top-1/2 not-first:before:left-0 not-first:before:h-6 not-first:before:w-px not-first:before:-translate-y-1/2 not-first:before:bg-raised"
+          <dl
+            class="col-span-2 flex min-w-0 self-start @min-[25rem]:col-span-1 @min-[25rem]:col-start-2 @min-[25rem]:row-start-1"
+          >
+            <div
+              v-for="stat in sourceStats(source)"
+              :key="stat.label"
+              class="relative flex min-w-0 flex-1 flex-col-reverse gap-2 px-3 first:pl-0 last:pr-0 not-first:before:absolute not-first:before:top-1/2 not-first:before:left-0 not-first:before:h-6 not-first:before:w-px not-first:before:-translate-y-1/2 not-first:before:bg-raised"
+            >
+              <dt class="truncate text-sm leading-none text-muted">
+                {{ stat.label }}
+              </dt>
+              <dd
+                class="flex h-6 items-end leading-none tabular-nums text-ink"
+                :class="
+                  stat.value === 'N/A' ? 'text-xl tracking-tight' : 'text-2xl'
+                "
               >
-                <dt class="truncate text-sm leading-none text-muted">
-                  {{ stat.label }}
-                </dt>
-                <dd
-                  class="flex h-6 items-end leading-none tabular-nums text-ink"
-                  :class="
-                    stat.value === 'N/A' ? 'text-xl tracking-tight' : 'text-2xl'
-                  "
-                >
-                  {{ stat.value }}
-                </dd>
-              </div>
-            </dl>
-
-            <div class="flex items-center gap-2">
-              <template v-if="!source.archivedAt">
-                <UButton
-                  label="Download"
-                  icon="i-lucide-download"
-                  color="neutral"
-                  :ui="{ leadingIcon: 'size-4' }"
-                  class="h-10 flex-1 cursor-pointer justify-center gap-2 rounded-full bg-ink/5 px-4 text-sm font-medium text-ink hover:bg-ink/15"
-                  @click="emit('download', source)"
-                />
-                <UTooltip text="Copy link">
-                  <UButton
-                    icon="i-lucide-link"
-                    color="neutral"
-                    :aria-label="`Copy link for ${source.name}`"
-                    :ui="{ leadingIcon: 'size-4' }"
-                    class="flex h-10 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
-                    @click="emit('copy', source)"
-                  />
-                </UTooltip>
-              </template>
-              <UDropdownMenu
-                :items="actionItems(source)"
-                :content="{ align: 'end' }"
-              >
-                <UButton
-                  icon="i-mdi-dots-vertical"
-                  color="neutral"
-                  :aria-label="`Actions for ${source.name}`"
-                  :ui="{ leadingIcon: 'size-5' }"
-                  class="flex h-10 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
-                  :class="source.archivedAt && 'ml-auto'"
-                />
-              </UDropdownMenu>
+                {{ stat.value }}
+              </dd>
             </div>
+          </dl>
+
+          <div
+            class="col-start-2 row-start-2 flex flex-wrap items-center gap-2 self-end @min-[25rem]:flex-nowrap"
+          >
+            <template v-if="!source.archivedAt">
+              <UButton
+                label="Download"
+                icon="i-lucide-download"
+                color="neutral"
+                :ui="{ leadingIcon: 'size-4' }"
+                class="h-10 flex-1 basis-full cursor-pointer justify-center gap-2 rounded-full bg-ink/5 px-4 text-sm font-medium text-ink hover:bg-ink/15 @min-[25rem]:basis-0"
+                @click="emit('download', source)"
+              />
+              <UTooltip text="Copy link">
+                <UButton
+                  icon="i-lucide-link"
+                  color="neutral"
+                  :aria-label="`Copy link for ${source.name}`"
+                  :ui="{ leadingIcon: 'size-4' }"
+                  class="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15 @min-[25rem]:w-12 @min-[25rem]:flex-none"
+                  @click="emit('copy', source)"
+                />
+              </UTooltip>
+            </template>
+            <UDropdownMenu
+              :items="actionItems(source)"
+              :content="{ align: 'end' }"
+            >
+              <UButton
+                icon="i-mdi-dots-vertical"
+                color="neutral"
+                :aria-label="`Actions for ${source.name}`"
+                :ui="{ leadingIcon: 'size-5' }"
+                class="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15 @min-[25rem]:w-12 @min-[25rem]:flex-none"
+                :class="source.archivedAt && '@min-[25rem]:ml-auto'"
+              />
+            </UDropdownMenu>
           </div>
         </div>
       </article>

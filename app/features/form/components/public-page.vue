@@ -6,19 +6,8 @@ import {
   type FormUploadTicket,
   type PublicForm,
 } from '~~/shared/contracts/form';
-import { DEFAULT_PHONE_COUNTRY_CODE } from '~~/shared/utils/phone';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
-
-type FileAnswer = { key: string; name: string };
-type PhoneAnswer = { number: string; countryCode: string };
-// UInput with type="number" stores a number, not a string.
-type AnswerValue =
-  | string
-  | number
-  | string[]
-  | PhoneAnswer
-  | FileAnswer
-  | undefined;
+import type { FormAnswerValue } from '~/features/form/utils/form-answers';
 
 const route = useRoute();
 const sourceId = computed(() => String(route.params.sourceId || ''));
@@ -44,7 +33,7 @@ usePageSeo({
 });
 
 const storageKey = computed(() => `lp-form-answers:${sourceId.value}`);
-const answers = ref<Record<string, AnswerValue>>({});
+const answers = ref<Record<string, FormAnswerValue>>({});
 const fieldErrors = ref<Record<string, string>>({});
 const uploadingFieldIds = ref<string[]>([]);
 const isSubmitting = ref(false);
@@ -58,16 +47,7 @@ const isCommunity = computed(
   () => form.value?.organization.type === ORGANIZATION_TYPES.COMMUNITY
 );
 
-function emptyAnswer(field: FormField): AnswerValue {
-  if (field.type === 'checkboxes') return [];
-  if (field.type === 'input' && field.inputType === 'phone') {
-    return { number: '', countryCode: DEFAULT_PHONE_COUNTRY_CODE };
-  }
-  if (field.type === 'file') return undefined;
-  return '';
-}
-
-function readSaved(): Record<string, AnswerValue> {
+function readSaved(): Record<string, FormAnswerValue> {
   try {
     return JSON.parse(sessionStorage.getItem(storageKey.value) || '{}');
   } catch {
@@ -76,7 +56,7 @@ function readSaved(): Record<string, AnswerValue> {
 }
 
 answers.value = Object.fromEntries(
-  fields.value.map((field) => [field.id, emptyAnswer(field)])
+  fields.value.map((field) => [field.id, emptyFormAnswer(field)])
 );
 
 // Answers survive a refresh (e.g. after "this form was updated"), never a submit.
@@ -104,33 +84,7 @@ watch(
   { deep: true }
 );
 
-const phoneAnswer = (field: FormField) =>
-  answers.value[field.id] as PhoneAnswer;
-const fileAnswer = (field: FormField) =>
-  answers.value[field.id] as FileAnswer | undefined;
-
-const inputUi = {
-  base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
-};
-const formFieldUi = {
-  label: 'text-sm font-medium text-ink',
-  description: 'text-sm text-subtle',
-  container: 'mt-1.5',
-  error: 'mt-2 text-sm',
-};
-
-function inputType(field: FormField) {
-  if (field.inputType === 'email') return 'email';
-  if (field.inputType === 'number') return 'number';
-  return 'text';
-}
-
-async function uploadFile(field: FormField, event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-
+async function uploadFile(field: FormField, file: File) {
   const contentType = FORM_FILE_CONTENT_TYPES.find(
     (type) => type === file.type
   );
@@ -175,25 +129,6 @@ function removeFile(field: FormField) {
   answers.value[field.id] = undefined;
 }
 
-function isBlank(value: AnswerValue) {
-  if (value === undefined) return true;
-  if (typeof value === 'number') return Number.isNaN(value);
-  if (typeof value === 'string') return !value.trim();
-  if (Array.isArray(value)) return !value.length;
-  if ('number' in value) return !value.number.trim();
-  return false;
-}
-
-function missingRequired() {
-  const errors: Record<string, string> = {};
-  for (const field of fields.value) {
-    if (field.required && isBlank(answers.value[field.id])) {
-      errors[field.id] = 'This question is required.';
-    }
-  }
-  return errors;
-}
-
 function scrollToFirstError() {
   const firstId = fields.value.find((field) => fieldErrors.value[field.id])?.id;
   if (!firstId) return;
@@ -206,7 +141,7 @@ function scrollToFirstError() {
 async function submit() {
   if (!form.value || isSubmitting.value || uploadingFieldIds.value.length)
     return;
-  fieldErrors.value = missingRequired();
+  fieldErrors.value = missingRequiredAnswers(fields.value, answers.value);
   if (Object.keys(fieldErrors.value).length) {
     scrollToFirstError();
     return;
@@ -223,7 +158,9 @@ async function submit() {
   isSubmitting.value = true;
   try {
     const payload = Object.fromEntries(
-      Object.entries(answers.value).filter(([, value]) => !isBlank(value))
+      Object.entries(answers.value).filter(
+        ([, value]) => !isBlankFormAnswer(value)
+      )
     );
     await $fetch(
       `/api/public/form-sources/${sourceId.value}/submissions` as string,
@@ -398,144 +335,14 @@ function reloadPage() {
               />
             </div>
 
-            <div class="flex flex-col gap-8">
-              <UFormField
-                v-for="field in fields"
-                :id="`field-${field.id}`"
-                :key="field.id"
-                :label="field.label"
-                :description="field.helpText || undefined"
-                :required="field.required"
-                :error="fieldErrors[field.id]"
-                :ui="formFieldUi"
-              >
-                <UiPhoneField
-                  v-if="field.type === 'input' && field.inputType === 'phone'"
-                  v-model="phoneAnswer(field).number"
-                  v-model:country-code="phoneAnswer(field).countryCode"
-                  :placeholder="field.placeholder || undefined"
-                  variant="subtle"
-                  size="xl"
-                />
-                <UInput
-                  v-else-if="field.type === 'input'"
-                  v-model="answers[field.id] as string"
-                  :type="inputType(field)"
-                  :inputmode="
-                    field.inputType === 'number' ? 'decimal' : undefined
-                  "
-                  :min="field.inputType === 'number' ? 0 : undefined"
-                  :autocomplete="
-                    field.inputType === 'email' ? 'email' : undefined
-                  "
-                  :placeholder="field.placeholder || undefined"
-                  :maxlength="500"
-                  class="w-full"
-                  :ui="inputUi"
-                />
-                <UTextarea
-                  v-else-if="field.type === 'textarea'"
-                  v-model="answers[field.id] as string"
-                  :placeholder="field.placeholder || undefined"
-                  :maxlength="5000"
-                  :rows="4"
-                  autoresize
-                  class="w-full"
-                  :ui="{
-                    base: 'rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
-                  }"
-                />
-                <URadioGroup
-                  v-else-if="field.type === 'radio'"
-                  v-model="answers[field.id] as string"
-                  :items="field.options ?? []"
-                  value-key="id"
-                  label-key="label"
-                  color="neutral"
-                  variant="card"
-                  :ui="{
-                    fieldset: 'gap-2',
-                    item: 'rounded-[4px] border-line bg-raised has-data-[state=checked]:border-ink',
-                    label: 'text-sm text-ink',
-                    base: 'ring-ink/40',
-                  }"
-                />
-                <UCheckboxGroup
-                  v-else-if="field.type === 'checkboxes'"
-                  v-model="answers[field.id] as string[]"
-                  :items="field.options ?? []"
-                  value-key="id"
-                  label-key="label"
-                  color="neutral"
-                  variant="card"
-                  :ui="{
-                    fieldset: 'gap-2',
-                    item: 'rounded-[4px] border-line bg-raised has-data-[state=checked]:border-ink',
-                    label: 'text-sm text-ink',
-                    base: 'ring-ink/40',
-                  }"
-                />
-                <div v-else-if="field.type === 'file'">
-                  <div
-                    v-if="fileAnswer(field)"
-                    class="flex items-center justify-between gap-3 rounded-[4px] border border-line bg-raised px-4 py-3"
-                  >
-                    <span
-                      class="flex min-w-0 items-center gap-2 text-sm text-ink"
-                    >
-                      <UIcon
-                        name="i-lucide-paperclip"
-                        class="size-4 shrink-0"
-                      />
-                      <span class="truncate">{{
-                        fileAnswer(field)!.name
-                      }}</span>
-                    </span>
-                    <UButton
-                      icon="i-lucide-x"
-                      color="neutral"
-                      variant="ghost"
-                      class="size-8 shrink-0 cursor-pointer justify-center rounded-full text-ink hover:bg-ink/10"
-                      aria-label="Remove file"
-                      @click="removeFile(field)"
-                    />
-                  </div>
-                  <label
-                    v-else
-                    class="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[4px] border border-dashed border-line bg-raised/50 px-4 py-6 text-center hover:bg-raised"
-                  >
-                    <UIcon
-                      :name="
-                        uploadingFieldIds.includes(field.id)
-                          ? 'i-lucide-loader-circle'
-                          : 'i-lucide-upload'
-                      "
-                      class="size-5 text-ink"
-                      :class="
-                        uploadingFieldIds.includes(field.id) && 'animate-spin'
-                      "
-                    />
-                    <span class="text-sm font-medium text-ink">
-                      {{
-                        uploadingFieldIds.includes(field.id)
-                          ? 'Uploading…'
-                          : 'Choose a file'
-                      }}
-                    </span>
-                    <span class="text-xs text-subtle">
-                      JPG, PNG, WebP or PDF, up to 10&nbsp;MB
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp,application/pdf"
-                      class="sr-only"
-                      :disabled="uploadingFieldIds.includes(field.id)"
-                      @change="uploadFile(field, $event)"
-                    />
-                  </label>
-                </div>
-              </UFormField>
-            </div>
+            <FormAnswerFields
+              v-model="answers"
+              :fields="fields"
+              :errors="fieldErrors"
+              :uploading-field-ids="uploadingFieldIds"
+              @upload="uploadFile"
+              @remove-file="removeFile"
+            />
 
             <FormTurnstileWidget
               id="bot-check"

@@ -22,5 +22,6 @@ export * from './contact-label';
 export * from './attendee-label';
 export * from './faq';
 export * from './form';
+export * from './opportunity';
 
 import './relations';

@@ -43,33 +43,6 @@ const activeTab = computed<FormDetailTab>({
   },
 });
 
-const fieldKinds = [
-  {
-    value: 'input:text' as const,
-    label: 'Short answer',
-    icon: 'i-lucide-type',
-  },
-  { value: 'input:email' as const, label: 'Email', icon: 'i-lucide-mail' },
-  { value: 'input:phone' as const, label: 'Phone', icon: 'i-lucide-phone' },
-  { value: 'input:number' as const, label: 'Number', icon: 'i-lucide-hash' },
-  {
-    value: 'textarea' as const,
-    label: 'Paragraph',
-    icon: 'i-lucide-align-left',
-  },
-  {
-    value: 'radio' as const,
-    label: 'Single choice',
-    icon: 'i-lucide-circle-dot',
-  },
-  {
-    value: 'checkboxes' as const,
-    label: 'Multiple choice',
-    icon: 'i-lucide-square-check',
-  },
-  { value: 'file' as const, label: 'File upload', icon: 'i-lucide-paperclip' },
-];
-
 const qrLayouts: {
   value: QrArtworkLayout;
   label: string;
@@ -99,6 +72,7 @@ watch(sourceFilter, () => {
 });
 
 const { data: form, isLoading, refetch: refetchForm } = useFormQuery(formId);
+const { data: templates } = useFormTemplatesQuery(organizationSlug);
 const { data: sources } = useFormSourcesQuery(formId);
 const { data: stats } = useFormStatsQuery(formId, sourceFilter);
 const { data: submissions, isFetching: isFetchingSubmissions } =
@@ -241,6 +215,19 @@ const tabActions = computed<DropdownMenuItem[]>(() => {
       },
     ];
   }
+  if (activeTab.value === 'questions') {
+    return visibleFormFields(form.value?.fields ?? []).length
+      ? [
+          {
+            label: 'Save Questions as Template',
+            icon: 'i-lucide-layout-template',
+            onSelect: () => {
+              isSaveTemplateOpen.value = true;
+            },
+          },
+        ]
+      : [];
+  }
   if (activeTab.value !== 'responses') return [];
   const hasDeletedFields = form.value?.fields.some((field) => field.hiddenAt);
   return [
@@ -298,6 +285,35 @@ async function openFile(submissionId: string, fieldId: string) {
   } catch (error) {
     showError('Could not open file', error);
   }
+}
+
+// ── Templates ───────────────────────────────────────────────────────────────
+
+const isSaveTemplateOpen = ref(false);
+const { mutate: createTemplate, isPending: isCreatingTemplate } =
+  useCreateFormTemplateMutation(organizationSlug);
+
+function onSaveTemplate(name: string) {
+  if (!form.value) return;
+  createTemplate(
+    {
+      name,
+      fields: toFieldInputs(
+        toQuestionDrafts(form.value.fields, { asCopy: true })
+      ),
+    },
+    {
+      onSuccess: () => {
+        isSaveTemplateOpen.value = false;
+        toast.add({
+          title: 'Template saved',
+          description: 'Find it under Templates on the Forms page.',
+          color: 'success',
+        });
+      },
+      onError: (error) => showError('Could not save template', error),
+    }
+  );
 }
 
 // ── QR codes ────────────────────────────────────────────────────────────────
@@ -526,7 +542,7 @@ function lastResponseText(source: FormSource) {
     <FormBuilder
       v-show="activeTab === 'questions'"
       :form="form"
-      :kinds="fieldKinds"
+      :templates="templates ?? []"
       :saving="isSaving"
       @save="saveQuestions"
     />
@@ -568,6 +584,17 @@ function lastResponseText(source: FormSource) {
     :source="downloadingSource"
     :form-title="form?.title ?? ''"
     :layouts="qrLayouts"
+  />
+
+  <FormNameModal
+    v-model:open="isSaveTemplateOpen"
+    title="Save as template"
+    label="Template name"
+    :initial-value="form?.title"
+    confirm-label="Save Template"
+    :max-length="80"
+    :pending="isCreatingTemplate"
+    @confirm="onSaveTemplate"
   />
 
   <UiConfirmDeleteModal

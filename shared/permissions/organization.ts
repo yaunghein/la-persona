@@ -17,6 +17,9 @@ export const organizationPermissionStatements = {
   attendeeLabel: ['read', 'create', 'update', 'delete'],
   // Lead capture forms; organizers and company admins only.
   form: ['create', 'read', 'update', 'delete'],
+  opportunity: ['create', 'read', 'update', 'delete'],
+  // `create` is applying; `read`/`update` are reviewing everyone's applications.
+  opportunityApplication: ['create', 'read', 'update'],
 } as const;
 
 export const organizationAccessControl = createAccessControl(
@@ -28,6 +31,8 @@ export const organizationMemberRole = organizationAccessControl.newRole({
   event: ['read'],
   card: ['read', 'update'],
   media: ['upload'],
+  opportunity: ['read'],
+  opportunityApplication: ['create'],
 });
 
 export const organizationVolunteerRole = organizationAccessControl.newRole({
@@ -37,6 +42,8 @@ export const organizationVolunteerRole = organizationAccessControl.newRole({
   media: ['upload'],
   checkIn: ['read', 'create'],
   attendeeLabel: ['read'],
+  opportunity: ['read'],
+  opportunityApplication: ['create'],
 });
 
 export const organizationAdminRole = organizationAccessControl.newRole({
@@ -55,6 +62,8 @@ export const organizationAdminRole = organizationAccessControl.newRole({
   checkIn: ['read', 'create'],
   attendeeLabel: ['read', 'create', 'update', 'delete'],
   form: ['create', 'read', 'update', 'delete'],
+  opportunity: ['create', 'read', 'update', 'delete'],
+  opportunityApplication: ['create', 'read', 'update'],
 });
 
 export const organizationRoles = {

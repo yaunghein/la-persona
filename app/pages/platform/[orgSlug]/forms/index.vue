@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormSummary } from '~~/shared/contracts/form';
+import type { FormSummary, FormTemplate } from '~~/shared/contracts/form';
 import { FORM_TITLE_MAX } from '~~/shared/contracts/form';
 import { ROUTES } from '~~/shared/utils/routes';
 
@@ -16,7 +16,8 @@ const currentOrg = computed(() =>
 );
 const canManage = computed(() => canManageForms(currentOrg.value));
 
-const archived = ref(false);
+const tab = ref<'active' | 'archived' | 'templates'>('active');
+const archived = computed(() => tab.value === 'archived');
 const isCreateOpen = ref(false);
 
 const infoItems = [
@@ -41,7 +42,7 @@ const infoItems = [
 ];
 
 const { data: forms, isLoading } = useOrganizationFormsQuery(orgSlug, archived);
-// Hide the toolbar only when there are no forms at all, so archived forms stay reachable.
+// No forms at all, archived included: the list shows its empty state.
 const { data: archivedForms } = useOrganizationFormsQuery(orgSlug, true);
 const hasNoForms = computed(
   () =>
@@ -60,7 +61,7 @@ function openForm(form: { id: string }, tab?: string) {
   });
 }
 
-function onCreate(title: string) {
+function onCreateForm(title: string) {
   createForm(title, {
     onSuccess: (form) => {
       isCreateOpen.value = false;
@@ -73,6 +74,73 @@ function onCreate(title: string) {
         color: 'error',
       }),
   });
+}
+
+// ── Templates ───────────────────────────────────────────────────────────────
+
+const { data: templates, isLoading: isLoadingTemplates } =
+  useFormTemplatesQuery(orgSlug);
+const editingTemplate = ref<FormTemplate | null>(null);
+const isTemplateOpen = ref(false);
+const deletingTemplate = ref<FormTemplate | null>(null);
+const isDeleteTemplateOpen = ref(false);
+const { mutate: createTemplate, isPending: isCreatingTemplate } =
+  useCreateFormTemplateMutation(orgSlug);
+const { mutate: updateTemplate, isPending: isUpdatingTemplate } =
+  useUpdateFormTemplateMutation(orgSlug);
+const { mutate: deleteTemplate, isPending: isDeletingTemplate } =
+  useDeleteFormTemplateMutation(orgSlug);
+
+function openTemplate(template: FormTemplate | null) {
+  editingTemplate.value = template;
+  isTemplateOpen.value = true;
+}
+
+function showTemplateError(title: string, error: unknown) {
+  toast.add({ title, description: apiErrorMessage(error), color: 'error' });
+}
+
+function onSaveTemplate(changes: {
+  templateId: string | null;
+  name: string;
+  fields: ReturnType<typeof toFieldInputs>;
+}) {
+  const done = {
+    onSuccess: () => {
+      isTemplateOpen.value = false;
+      toast.add({ title: 'Template saved', color: 'success' });
+    },
+    onError: (error: unknown) =>
+      showTemplateError('Could not save template', error),
+  };
+  if (changes.templateId) {
+    updateTemplate(
+      {
+        templateId: changes.templateId,
+        name: changes.name,
+        fields: changes.fields,
+      },
+      done
+    );
+  } else {
+    createTemplate({ name: changes.name, fields: changes.fields }, done);
+  }
+}
+
+function onDeleteTemplate() {
+  if (!deletingTemplate.value) return;
+  deleteTemplate(deletingTemplate.value.id, {
+    onSuccess: () => {
+      isDeleteTemplateOpen.value = false;
+      toast.add({ title: 'Template deleted', color: 'success' });
+    },
+    onError: (error) => showTemplateError('Could not delete template', error),
+  });
+}
+
+function onCreate() {
+  if (tab.value === 'templates') return openTemplate(null);
+  isCreateOpen.value = true;
 }
 
 function onDuplicate(form: FormSummary) {
@@ -101,15 +169,48 @@ function onDuplicate(form: FormSummary) {
 
   <template v-else>
     <FormList
-      v-model:archived="archived"
+      v-model:tab="tab"
       :forms="forms ?? []"
       :info-items="infoItems"
       :loading="isLoading"
       :has-no-forms="hasNoForms"
-      @create="isCreateOpen = true"
+      @create="onCreate"
       @open="openForm"
       @duplicate="onDuplicate"
+    >
+      <template #templates="{ search }">
+        <FormTemplateList
+          :templates="templates ?? []"
+          :search="search"
+          :loading="isLoadingTemplates"
+          @open="openTemplate"
+          @delete="
+            (template) => {
+              deletingTemplate = template;
+              isDeleteTemplateOpen = true;
+            }
+          "
+        />
+      </template>
+    </FormList>
+
+    <FormTemplateSlideover
+      v-model:open="isTemplateOpen"
+      :template="editingTemplate"
+      :saving="isCreatingTemplate || isUpdatingTemplate"
+      @save="onSaveTemplate"
     />
+
+    <UiConfirmDeleteModal
+      v-model:open="isDeleteTemplateOpen"
+      title="Delete Template?"
+      :pending="isDeletingTemplate"
+      @confirm="onDeleteTemplate"
+    >
+      <span class="font-medium text-ink">"{{ deletingTemplate?.name }}"</span>
+      is deleted. Forms and opportunities that started from it keep their
+      own&nbsp;questions.
+    </UiConfirmDeleteModal>
 
     <FormNameModal
       v-model:open="isCreateOpen"
@@ -119,7 +220,7 @@ function onDuplicate(form: FormSummary) {
       confirm-label="Create Form"
       :max-length="FORM_TITLE_MAX"
       :pending="isCreating"
-      @confirm="onCreate"
+      @confirm="onCreateForm"
     />
   </template>
 </template>

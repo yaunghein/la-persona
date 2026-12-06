@@ -73,7 +73,7 @@ The simplest code that works wins. No layers, helpers, config, or abstractions t
 
 ## Layout
 
-Domains share names on both sides: `admin`, `analytics`, `auth`, `billing`, `card`, `contact`, `event`, `feedback`, `marketing`, `media`, `onboarding`, `organization`.
+Domains share names on both sides: `admin`, `analytics`, `auth`, `billing`, `card`, `contact`, `event`, `feedback`, `marketing`, `media`, `onboarding`, `opportunity`, `organization`.
 
 ```
 env.ts                         # zod schema: the only place env vars are declared

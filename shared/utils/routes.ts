@@ -30,6 +30,12 @@ export const ROUTES = {
     PLATFORM: (orgSlug: string, formId: string) =>
       `${PLATFORM_ROOT}/${orgSlug}/forms/${formId}`,
   },
+  OPPORTUNITIES: {
+    PLATFORM_LIST: (orgSlug: string) =>
+      `${PLATFORM_ROOT}/${orgSlug}/opportunities`,
+    PLATFORM: (orgSlug: string, opportunityId: string) =>
+      `${PLATFORM_ROOT}/${orgSlug}/opportunities/${opportunityId}`,
+  },
   COMMUNITY_SETUP: {
     BOOTSTRAP: (orgSlug: string, eventId: string) =>
       `${PLATFORM_ROOT}/${orgSlug}/community-setup/${eventId}`,
@@ -68,6 +74,7 @@ export const ROUTES = {
     ACTIVITY: `${THAKHIN_ROOT}/activity`,
     CARDS: `${THAKHIN_ROOT}/cards`,
     INVITATIONS: `${THAKHIN_ROOT}/invitations`,
+    OPPORTUNITIES: `${THAKHIN_ROOT}/opportunities`,
     INBOX: `${THAKHIN_ROOT}/inbox`,
     FAQS: `${THAKHIN_ROOT}/faqs`,
   },
@@ -124,6 +131,10 @@ export function publicWalkInAbsoluteUrl(eventId: string) {
 
 export function publicFormAbsoluteUrl(sourceId: string) {
   return `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.FORMS.PUBLIC(sourceId)}`;
+}
+
+export function opportunityAbsoluteUrl(orgSlug: string, opportunityId: string) {
+  return `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.OPPORTUNITIES.PLATFORM(orgSlug, opportunityId)}`;
 }
 
 export function communityCardPath(cardSlug: string) {

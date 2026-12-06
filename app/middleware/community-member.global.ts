@@ -21,6 +21,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
     to.path === base ||
     to.path === `${base}/events` ||
     to.path === `${base}/about` ||
+    to.path === `${base}/opportunities` ||
+    to.path.startsWith(`${base}/opportunities/`) ||
     to.path === `${base}/cards` ||
     to.path.startsWith(`${base}/community-setup`) ||
     to.path.startsWith(`${base}/cards/`) ||

@@ -60,7 +60,7 @@ export type GoogleCalendarEventContext = {
   qrTicketUrl: string | null;
 };
 
-function toGoogleEventBody(
+export function toGoogleEventBody(
   row: SelectEvent,
   context: GoogleCalendarEventContext
 ) {
@@ -134,17 +134,19 @@ function apiError(response: { status: number; _data?: GoogleApiErrorBody }) {
   );
 }
 
-export async function upsertGoogleCalendarEvent(
+/**
+ * Adds or updates one calendar entry. `entryKey` names it, so a second add
+ * (after a reschedule, say) updates the same entry instead of duplicating it.
+ */
+export async function upsertGoogleCalendarEntry(
   accessToken: string,
-  userId: string,
-  row: SelectEvent,
-  context: GoogleCalendarEventContext
+  entryKey: string,
+  body: Record<string, unknown>
 ) {
-  // Google event ids must be base32hex (0-9, a-v); sha256 hex fits and keeps one entry per registration.
+  // Google event ids must be base32hex (0-9, a-v); sha256 hex fits.
   const id = createHash('sha256')
-    .update(`la-persona:${userId}:${row.id}`)
+    .update(`la-persona:${entryKey}`)
     .digest('hex');
-  const body = toGoogleEventBody(row, context);
 
   const inserted = await calendarRequest(
     accessToken,

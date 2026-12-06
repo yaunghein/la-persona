@@ -57,6 +57,7 @@ function communityLinksFor(org: (typeof communityOrgs.value)[number]) {
   if (hasLimitedCommunityAccess(org)) {
     return [
       { label: 'Events', to: `${base}/events` },
+      { label: 'Opportunities', to: `${base}/opportunities` },
       { label: 'About', to: `${base}/about` },
     ];
   }
@@ -65,6 +66,7 @@ function communityLinksFor(org: (typeof communityOrgs.value)[number]) {
     { label: 'Insights', to: base },
     { label: 'Members', to: `${base}/members` },
     { label: 'Events', to: `${base}/events` },
+    { label: 'Opportunities', to: `${base}/opportunities` },
     { label: 'Forms', to: `${base}/forms` },
     { label: 'Settings', to: `${base}/settings` },
   ];

@@ -3,6 +3,7 @@ import {
   findFormById,
   findFormSourceContext,
 } from '~~/server/features/form/form.repository';
+import { findFormTemplateById } from '~~/server/features/form/form-template.repository';
 import type { OrganizationMembership } from '~~/server/features/organization/membership.repository';
 import type { OrganizationPermissionKey } from '~~/shared/permissions/organization';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
@@ -67,4 +68,22 @@ export async function authorizeFormSourceAccess(
     form_source: { id: context.source.id, name: context.source.name },
   });
   return { source: context.source, record: context.form, ...access };
+}
+
+export async function authorizeFormTemplateAccess(
+  event: H3Event,
+  templateId: string,
+  permission: OrganizationPermissionKey
+) {
+  const template = await findFormTemplateById(templateId);
+  if (!template) throw notFound('Template');
+
+  const access = await authorizeOrganizationAccessById(
+    event,
+    template.organizationId,
+    permission
+  );
+  assertFormsOrganization(access.organization);
+  enrichLog(event, { form_template: { id: template.id, name: template.name } });
+  return { template, ...access };
 }

@@ -119,3 +119,28 @@ export const formView = pgTable(
     index('form_view_source_idx').on(table.sourceId),
   ]
 );
+
+/** Reusable questions; forms and opportunities copy them, nothing links back. */
+export const formTemplate = pgTable(
+  'form_template',
+  {
+    id: text()
+      .primaryKey()
+      .notNull()
+      .$defaultFn(() => nanoid()),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    fields: jsonb().$type<FormField[]>().default([]).notNull(),
+    createdByUserId: text().references(() => user.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp().defaultNow().notNull(),
+    updatedAt: timestamp()
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index('form_template_organization_idx').on(table.organizationId)]
+);

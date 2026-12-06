@@ -7,7 +7,10 @@ import type {
   FormStats,
   FormSubmissionRow,
   FormSummary,
+  FormTemplate,
+  CreateFormTemplateRequest,
   UpdateFormRequest,
+  UpdateFormTemplateRequest,
 } from '~~/shared/contracts/form';
 import { timezoneOffsetQuery } from '~~/shared/utils/datetime';
 
@@ -22,6 +25,8 @@ export const formQueryKeys = {
     [...formQueryKeys.all, 'stats', formId, sourceId] as const,
   submissions: (formId: string, sourceId: string, page: number) =>
     [...formQueryKeys.all, 'submissions', formId, sourceId, page] as const,
+  templates: (organizationSlug: string) =>
+    [...formQueryKeys.all, 'templates', organizationSlug] as const,
 };
 
 const formUrl = (formId: string, path = ''): string =>
@@ -243,5 +248,73 @@ export function useUpdateFormSourceMutation() {
         body: changes,
       }),
     onSuccess: invalidateForms,
+  });
+}
+
+export function useFormTemplatesQuery(
+  organizationSlug: MaybeRefOrGetter<string>
+) {
+  return useQuery({
+    queryKey: computed(() =>
+      formQueryKeys.templates(toValue(organizationSlug))
+    ),
+    queryFn: () =>
+      $fetch<Collection<FormTemplate>>(
+        `/api/organizations/${toValue(organizationSlug)}/form-templates` as string
+      ),
+    select: (collection) => collection.items,
+    enabled: () => !!toValue(organizationSlug),
+  });
+}
+
+function useInvalidateTemplates(organizationSlug: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({
+      queryKey: formQueryKeys.templates(toValue(organizationSlug)),
+    });
+}
+
+export function useCreateFormTemplateMutation(
+  organizationSlug: MaybeRefOrGetter<string>
+) {
+  const invalidateTemplates = useInvalidateTemplates(organizationSlug);
+  return useMutation({
+    mutationFn: (request: CreateFormTemplateRequest) =>
+      $fetch<FormTemplate>(
+        `/api/organizations/${toValue(organizationSlug)}/form-templates` as string,
+        { method: 'POST', body: request }
+      ),
+    onSuccess: invalidateTemplates,
+  });
+}
+
+export function useUpdateFormTemplateMutation(
+  organizationSlug: MaybeRefOrGetter<string>
+) {
+  const invalidateTemplates = useInvalidateTemplates(organizationSlug);
+  return useMutation({
+    mutationFn: ({
+      templateId,
+      ...changes
+    }: UpdateFormTemplateRequest & { templateId: string }) =>
+      $fetch<FormTemplate>(`/api/form-templates/${templateId}` as string, {
+        method: 'PATCH',
+        body: changes,
+      }),
+    onSuccess: invalidateTemplates,
+  });
+}
+
+export function useDeleteFormTemplateMutation(
+  organizationSlug: MaybeRefOrGetter<string>
+) {
+  const invalidateTemplates = useInvalidateTemplates(organizationSlug);
+  return useMutation({
+    mutationFn: (templateId: string) =>
+      $fetch<null>(`/api/form-templates/${templateId}` as string, {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidateTemplates,
   });
 }

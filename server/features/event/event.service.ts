@@ -24,7 +24,8 @@ import {
   GoogleCalendarApiError,
   GoogleCalendarConsentRequiredError,
   getGoogleCalendarAccessToken,
-  upsertGoogleCalendarEvent,
+  toGoogleEventBody,
+  upsertGoogleCalendarEntry,
 } from '~~/server/features/event/google-calendar.service';
 import {
   buildEventOverview,
@@ -571,16 +572,16 @@ export async function addEventToGoogleCalendar(
   ]);
 
   try {
-    const { result, htmlLink } = await upsertGoogleCalendarEvent(
+    // One entry per registration, keyed by attendee and event.
+    const { result, htmlLink } = await upsertGoogleCalendarEntry(
       accessToken,
-      userId,
-      record,
-      {
+      `${userId}:${record.id}`,
+      toGoogleEventBody(record, {
         organizationName: organization.name,
         qrTicketUrl: card
           ? qrTicketImageUrl(card.slug, setting?.updatedAt.getTime() ?? 0)
           : null,
-      }
+      })
     );
     enrichLog(h3Event, { google_calendar: { ...logContext, result } });
     return { status: result, htmlLink: htmlLink ?? null };

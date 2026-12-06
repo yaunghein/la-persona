@@ -10,7 +10,9 @@ const props = defineProps<{
   hasNoForms?: boolean;
 }>();
 
-const archived = defineModel<boolean>('archived', { default: false });
+type FormListTab = 'active' | 'archived' | 'templates';
+const tab = defineModel<FormListTab>('tab', { default: 'active' });
+const archived = computed(() => tab.value === 'archived');
 
 const emit = defineEmits<{
   create: [];
@@ -27,14 +29,16 @@ const isInfoOpen = ref(false);
 const tabItems: TabsItem[] = [
   { label: 'Active', value: 'active' },
   { label: 'Archived', value: 'archived' },
+  { label: 'Templates', value: 'templates' },
 ];
 
 const selectedTab = computed({
-  get: () => (archived.value ? 'archived' : 'active'),
+  get: () => tab.value,
   set: (value: string | number) => {
-    archived.value = value === 'archived';
+    tab.value = value as FormListTab;
   },
 });
+const isTemplates = computed(() => tab.value === 'templates');
 
 const filteredForms = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
@@ -65,7 +69,7 @@ const emptyState = computed(() => {
   };
 });
 
-watch([searchQuery, archived], () => {
+watch([searchQuery, tab], () => {
   page.value = 1;
 });
 
@@ -139,8 +143,8 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
         </div>
 
         <UButton
-          v-if="loading || pagedForms.length"
-          label="Create Form"
+          v-if="isTemplates || loading || pagedForms.length"
+          :label="isTemplates ? 'New Template' : 'Create Form'"
           leading-icon="i-lucide-plus"
           color="neutral"
           class="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 w-fit cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
@@ -148,10 +152,12 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
         />
       </div>
 
-      <div v-if="!hasNoForms" class="flex flex-col gap-4 sm:gap-6">
+      <!-- Tabs stay without forms, so Templates is always reachable. -->
+      <div class="flex flex-col gap-4 sm:gap-6">
         <UInput
+          v-if="!hasNoForms || isTemplates"
           v-model="searchQuery"
-          placeholder="Search Forms"
+          :placeholder="isTemplates ? 'Search Templates' : 'Search Forms'"
           trailing-icon="i-lucide-search"
           color="neutral"
           variant="soft"
@@ -180,8 +186,10 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
       </div>
     </div>
 
+    <slot v-if="isTemplates" name="templates" :search="searchQuery" />
+
     <div
-      v-if="loading"
+      v-else-if="loading"
       class="grid grid-cols-1 gap-6 pt-5 pb-10 sm:grid-cols-2 sm:pt-8 xl:grid-cols-3"
     >
       <USkeleton
@@ -299,7 +307,7 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
     </div>
 
     <div
-      v-if="pagedForms.length"
+      v-if="!isTemplates && pagedForms.length"
       class="mt-auto flex w-full min-w-0 items-center justify-center pt-0 pb-10 sm:justify-end"
     >
       <UPagination

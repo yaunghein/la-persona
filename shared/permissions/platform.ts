@@ -20,6 +20,7 @@ export const platformPermissionStatements = {
   insight: ['read'],
   media: ['upload', 'delete'],
   faq: ['read', 'create', 'update', 'delete'],
+  opportunity: ['read'],
 } as const;
 
 export const platformAccessControl = createAccessControl(
@@ -37,6 +38,7 @@ export const platformAdminRole = platformAccessControl.newRole({
   insight: ['read'],
   media: ['upload', 'delete'],
   faq: ['read', 'create', 'update', 'delete'],
+  opportunity: ['read'],
 });
 
 export const platformUserRole = platformAccessControl.newRole({

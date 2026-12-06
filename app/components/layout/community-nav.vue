@@ -41,6 +41,7 @@ function linksFor(org: UserOrganization): CommunityLink[] {
   if (hasLimitedCommunityAccess(org)) {
     return [
       { label: 'Events', to: `${base}/events` },
+      { label: 'Opportunities', to: `${base}/opportunities` },
       { label: 'About', to: `${base}/about` },
     ];
   }
@@ -49,6 +50,7 @@ function linksFor(org: UserOrganization): CommunityLink[] {
     { label: 'Insights', to: base, exact: true },
     { label: 'Members', to: `${base}/members` },
     { label: 'Events', to: `${base}/events` },
+    { label: 'Opportunities', to: `${base}/opportunities` },
     { label: 'Forms', to: `${base}/forms` },
     { label: 'Settings', to: `${base}/settings` },
   ];

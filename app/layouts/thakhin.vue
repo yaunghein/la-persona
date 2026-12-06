@@ -72,6 +72,12 @@ const links = computed(() => {
       onSelect: close,
     },
     {
+      label: 'Opportunities',
+      icon: 'i-material-symbols:work-outline',
+      to: ROUTES.THAKHIN.OPPORTUNITIES,
+      onSelect: close,
+    },
+    {
       label: 'Invitations',
       icon: 'i-material-symbols:forward-to-inbox-outline-sharp',
       to: ROUTES.THAKHIN.INVITATIONS,
@@ -101,6 +107,7 @@ const pageLabel: Record<string, string> = {
   [ROUTES.THAKHIN.USERS]: 'People',
   [ROUTES.THAKHIN.ACTIVITY]: 'Activity',
   [ROUTES.THAKHIN.CARDS]: 'Cards',
+  [ROUTES.THAKHIN.OPPORTUNITIES]: 'Opportunities',
   [ROUTES.THAKHIN.INVITATIONS]: 'Invitations',
   [ROUTES.THAKHIN.INBOX]: 'Inbox',
   [ROUTES.THAKHIN.FAQS]: 'FAQs',

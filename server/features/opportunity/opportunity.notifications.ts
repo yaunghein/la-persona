@@ -1,0 +1,252 @@
+import { format, parseISO } from 'date-fns';
+import {
+  firstName,
+  formatEventDateTime,
+} from '~~/server/features/event/event-email-content';
+import { sendBatchEmails, sendEmail } from '~~/server/lib/mailer';
+import {
+  emailErrorLabel,
+  type EmailSendResult,
+} from '~~/server/utils/wide-event';
+import {
+  INTERVIEW_FORMAT_LABELS,
+  type ApplicationStatus,
+  type InterviewFormat,
+} from '~~/shared/contracts/opportunity';
+import { opportunityAbsoluteUrl } from '~~/shared/utils/routes';
+
+type EmailContent = {
+  subject: string;
+  heading: string;
+  bodyText: string;
+  details?: { label: string; value: string }[];
+  note?: string | null;
+  buttonLabel: string;
+};
+
+type OpportunityContext = {
+  id: string;
+  title: string;
+  companyName: string | null;
+  organization: { name: string; slug: string };
+};
+
+const at = (context: OpportunityContext) =>
+  context.companyName
+    ? `${context.title} at ${context.companyName}`
+    : context.title;
+
+async function sendOne(
+  template: string,
+  recipient: { email: string; name: string | null },
+  context: OpportunityContext,
+  content: EmailContent
+): Promise<EmailSendResult> {
+  const to = [recipient.email];
+  try {
+    const html = await renderEmailComponent('OpportunityUpdate', {
+      preview: content.subject,
+      heading: content.heading,
+      recipientName: firstName(null, recipient.name),
+      bodyText: content.bodyText,
+      details: content.details ?? [],
+      note: content.note ?? null,
+      buttonLabel: content.buttonLabel,
+      buttonUrl: opportunityAbsoluteUrl(context.organization.slug, context.id),
+    });
+    await sendEmail({ to, subject: content.subject, html });
+    return { ok: true, template, to };
+  } catch (error) {
+    return { ok: false, template, to, error: emailErrorLabel(error) };
+  }
+}
+
+export function sendApplicationReceived(
+  applicant: { email: string; name: string | null },
+  context: OpportunityContext
+) {
+  return sendOne('opportunity_application_received', applicant, context, {
+    subject: `Application received: ${context.title}`,
+    heading: 'Application received',
+    bodyText: `Thank you for applying for ${at(context)}! ${context.organization.name} has your application. You can follow every step in My Applications, and we'll email you as things move.`,
+    buttonLabel: 'VIEW YOUR APPLICATION',
+  });
+}
+
+export function sendNewApplicationToOrganizer(
+  organizer: { email: string; name: string | null },
+  applicantName: string,
+  context: OpportunityContext
+) {
+  return sendOne('opportunity_application_new', organizer, context, {
+    subject: `New application: ${context.title}`,
+    heading: 'New application',
+    bodyText: `${applicantName} just applied for ${at(context)}. Their community card and answers are waiting for you in Applications.`,
+    buttonLabel: 'REVIEW APPLICATION',
+  });
+}
+
+type InterviewEmailDetails = {
+  format: InterviewFormat;
+  at: Date | null;
+  meetingUrl: string | null;
+  address: string | null;
+  mapUrl: string | null;
+  contact: { name: string; email: string; phone: string | null } | null;
+};
+
+function interviewRows(interview: InterviewEmailDetails) {
+  const rows = [
+    { label: 'Format', value: INTERVIEW_FORMAT_LABELS[interview.format] },
+    {
+      label: 'When',
+      value: interview.at
+        ? formatEventDateTime(interview.at, 'Asia/Yangon')
+        : 'To be arranged. The organizer will contact you.',
+    },
+  ];
+  if (interview.meetingUrl) {
+    rows.push({ label: 'Meeting link', value: interview.meetingUrl });
+  }
+  if (interview.address)
+    rows.push({ label: 'Address', value: interview.address });
+  if (interview.mapUrl) rows.push({ label: 'Map', value: interview.mapUrl });
+  if (interview.contact) {
+    rows.push({
+      label: 'Point of contact',
+      value: [
+        interview.contact.name,
+        interview.contact.phone,
+        interview.contact.email,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    });
+  }
+  return rows;
+}
+
+const STATUS_EMAILS: Record<
+  Exclude<ApplicationStatus, 'applied' | 'interview'>,
+  (context: OpportunityContext) => Omit<EmailContent, 'note'>
+> = {
+  in_review: (context) => ({
+    subject: `Application in review: ${context.title}`,
+    heading: 'Application in review',
+    bodyText: `Good news: ${context.organization.name} has started reviewing your application for ${at(context)}. Fingers crossed!`,
+    buttonLabel: 'VIEW YOUR APPLICATION',
+  }),
+  shortlisted: (context) => ({
+    subject: `Application shortlisted: ${context.title}`,
+    heading: 'Application shortlisted',
+    bodyText: `Great news! ${context.organization.name} shortlisted you for ${at(context)}. The organizer may reach out about an interview soon.`,
+    buttonLabel: 'VIEW YOUR APPLICATION',
+  }),
+  selected: (context) => ({
+    subject: `You have been selected: ${context.title}`,
+    heading: 'You have been selected',
+    bodyText: `You did it! ${context.organization.name} selected you for ${at(context)}. The organizer will be in touch about next steps. We're so happy for you.`,
+    buttonLabel: 'VIEW YOUR APPLICATION',
+  }),
+  not_selected: (context) => ({
+    subject: `Application outcome: ${context.title}`,
+    heading: 'Application update',
+    bodyText: `Thank you for applying for ${at(context)}. ${context.organization.name} decided to move forward with other applicants this time. Please don't be discouraged: new opportunities are shared often, and your next one could be just around the corner.`,
+    buttonLabel: 'EXPLORE OPPORTUNITIES',
+  }),
+};
+
+export function sendApplicationStatusUpdate(
+  applicant: { email: string; name: string | null },
+  context: OpportunityContext,
+  update: {
+    status: Exclude<ApplicationStatus, 'applied'>;
+    note: string | null;
+    interview: InterviewEmailDetails | null;
+    isInterviewUpdate: boolean;
+  }
+) {
+  if (update.status === 'interview' && update.interview) {
+    return sendOne('opportunity_interview', applicant, context, {
+      subject: update.isInterviewUpdate
+        ? `Interview details updated: ${context.title}`
+        : `Interview invitation: ${context.title}`,
+      heading: update.isInterviewUpdate
+        ? 'Interview details updated'
+        : 'Interview invitation',
+      bodyText: update.isInterviewUpdate
+        ? `${context.organization.name} updated your interview for ${at(context)}. Here are the latest details.`
+        : `Exciting news! ${context.organization.name} invited you to interview for ${at(context)}. Here's everything you need. We're rooting for you.`,
+      details: interviewRows(update.interview),
+      note: update.note,
+      buttonLabel: 'VIEW YOUR APPLICATION',
+    });
+  }
+  if (update.status === 'interview') return null;
+  return sendOne(`opportunity_status_${update.status}`, applicant, context, {
+    ...STATUS_EMAILS[update.status](context),
+    note: update.note,
+  });
+}
+
+/** One email per member; a reminder goes only to members who haven't applied. */
+export async function sendOpportunityAnnouncement(
+  recipients: { email: string; name: string | null }[],
+  context: OpportunityContext,
+  options: { isReminder: boolean; deadline: string | null }
+): Promise<EmailSendResult[]> {
+  const template = options.isReminder
+    ? 'opportunity_reminder'
+    : 'opportunity_announcement';
+  const subject = options.isReminder
+    ? `Reminder: ${at(context)} is still open`
+    : `New opportunity: ${at(context)}`;
+  const deadline = options.deadline
+    ? format(parseISO(options.deadline), 'd MMMM yyyy')
+    : null;
+  try {
+    const emails = await Promise.all(
+      recipients.map(async (recipient) => ({
+        to: recipient.email,
+        subject,
+        html: await renderEmailComponent('OpportunityUpdate', {
+          preview: subject,
+          heading: options.isReminder
+            ? 'Opportunity still open'
+            : 'New opportunity',
+          recipientName: firstName(null, recipient.name),
+          bodyText: options.isReminder
+            ? `Just a friendly reminder: ${at(context)} from ${context.organization.name} is still open, and there's still time to apply.`
+            : `${context.organization.name} just shared an opportunity you might love: ${at(context)}. Take a look and grab it before it closes.`,
+          details: deadline ? [{ label: 'Apply by', value: deadline }] : [],
+          note: null,
+          buttonLabel: 'SEE THE OPPORTUNITY',
+          buttonUrl: opportunityAbsoluteUrl(
+            context.organization.slug,
+            context.id
+          ),
+        }),
+      }))
+    );
+    const chunks = await sendBatchEmails(emails);
+    return chunks.map((chunk) =>
+      chunk.error
+        ? {
+            ok: false,
+            template,
+            to: chunk.to,
+            error: emailErrorLabel(chunk.error),
+          }
+        : { ok: true, template, to: chunk.to }
+    );
+  } catch (error) {
+    return [
+      {
+        ok: false,
+        template,
+        to: recipients.map((recipient) => recipient.email),
+        error: emailErrorLabel(error),
+      },
+    ];
+  }
+}

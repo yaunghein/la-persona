@@ -194,6 +194,39 @@ export const UpdateFormRequest = z
   .refine((request) => Object.keys(request).length > 1, 'Nothing to update.');
 export type UpdateFormRequest = z.infer<typeof UpdateFormRequest>;
 
+export const FormTemplateRouteParams = z.object({
+  templateId: z.string().trim().min(1),
+});
+export type FormTemplateRouteParams = z.infer<typeof FormTemplateRouteParams>;
+
+const TemplateName = z
+  .string()
+  .trim()
+  .min(1, 'Enter a name.')
+  .max(80, 'Keep the name under 80 characters.');
+
+const TemplateFields = z
+  .array(FormFieldInput)
+  .max(
+    FORM_FIELDS_MAX,
+    `A template can have up to ${FORM_FIELDS_MAX} questions.`
+  );
+
+export const CreateFormTemplateRequest = z.object({
+  name: TemplateName,
+  fields: TemplateFields,
+});
+export type CreateFormTemplateRequest = z.infer<
+  typeof CreateFormTemplateRequest
+>;
+
+export const UpdateFormTemplateRequest = z
+  .object({ name: TemplateName.optional(), fields: TemplateFields.optional() })
+  .refine((request) => Object.keys(request).length > 0, 'Nothing to update.');
+export type UpdateFormTemplateRequest = z.infer<
+  typeof UpdateFormTemplateRequest
+>;
+
 export const ListFormsQuery = z.object({
   archived: z
     .enum(['true', 'false'])
@@ -339,6 +372,15 @@ export type PublicForm = {
     slug: string;
     logoUrl: string | null;
   };
+};
+
+export type FormTemplate = {
+  id: string;
+  name: string;
+  fields: FormField[];
+  /** Shipped with the app; can be used but not edited or deleted. */
+  isBuiltIn: boolean;
+  updatedAt: string | null;
 };
 
 export type FormFileLink = { url: string };

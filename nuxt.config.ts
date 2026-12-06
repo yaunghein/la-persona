@@ -22,6 +22,7 @@ const FEATURE_DOMAINS = [
   'marketing',
   'media',
   'onboarding',
+  'opportunity',
   'organization',
 ] as const;
 

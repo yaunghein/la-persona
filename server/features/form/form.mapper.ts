@@ -1,3 +1,4 @@
+import type { FormTemplateRecord } from '~~/server/features/form/form-template.repository';
 import type {
   FormRecord,
   FormSourceRecord,
@@ -10,6 +11,7 @@ import {
   type FormField,
   type FormSource,
   type FormSummary,
+  type FormTemplate,
   type PublicForm,
 } from '~~/shared/contracts/form';
 import type { OrganizationType } from '~~/shared/utils/constants';
@@ -117,5 +119,15 @@ export function toPublicForm(context: {
       slug: organization.slug,
       logoUrl: resolveObjectStorageUrl(organization.logo) || null,
     },
+  };
+}
+
+export function toFormTemplate(row: FormTemplateRecord): FormTemplate {
+  return {
+    id: row.id,
+    name: row.name,
+    fields: row.fields,
+    isBuiltIn: false,
+    updatedAt: row.updatedAt.toISOString(),
   };
 }

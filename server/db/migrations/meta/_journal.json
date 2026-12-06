@@ -246,6 +246,13 @@
       "when": 1796557095129,
       "tag": "0034_overconfident_warbound",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796562496387,
+      "tag": "0035_opportunities",
+      "breakpoints": true
     }
   ]
 }
