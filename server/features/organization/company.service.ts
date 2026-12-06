@@ -32,6 +32,7 @@ import {
   user,
 } from '~~/server/db/schema';
 import type { Transaction } from '~~/server/features/billing/billing.repository';
+import { countOwners } from '~~/server/features/organization/community.repository';
 import { isUniqueViolation } from '~~/server/lib/db-errors';
 import { sendEmail } from '~~/server/lib/mailer';
 import type { EmailSendResult } from '~~/server/utils/wide-event';
@@ -999,6 +1000,7 @@ export async function listCompanyCards(organizationId: string) {
       periodEnd: cardSubscription.currentPeriodEndAt,
       holderName: user.name,
       memberId: member.id,
+      memberRole: member.role,
       inviteId: invitation.id,
       inviteStatus: invitation.status,
       inviteEmail: invitation.email,
@@ -1045,6 +1047,7 @@ export async function listCompanyCards(organizationId: string) {
       row.cardId ? [[row.cardId, row.value] as const] : []
     )
   );
+  const adminCount = await countOwners(organizationId);
 
   return {
     items: rows.map((row) => ({
@@ -1071,6 +1074,8 @@ export async function listCompanyCards(organizationId: string) {
       inviteStatus: row.card.userId ? null : row.inviteStatus,
       inviteEmail: row.card.userId ? null : row.inviteEmail,
       contactCount: countByCard.get(row.card.id) ?? 0,
+      // The server refuses to offboard them too; this only hides the action.
+      isLastAdmin: row.memberRole === 'admin' && adminCount <= 1,
       state: row.card.userId
         ? 'active'
         : row.inviteStatus === 'pending'

@@ -19,6 +19,7 @@ type CompanyCard = {
   subscriptionStatus: string | null;
   periodEnd: string | null;
   contactCount: number;
+  isLastAdmin: boolean;
   userId: string | null;
   memberId: string | null;
   inviteId: string | null;
@@ -346,7 +347,7 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
       onSelect: () => openCard(card),
     },
   ];
-  if (card.state === 'active') {
+  if (card.state === 'active' && !card.isLastAdmin) {
     items.push({
       label: 'Offboard',
       icon: 'i-lucide-user-minus',
@@ -568,7 +569,7 @@ onMounted(() => {
         </UFormField>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <UButton
-            v-if="selected.state === 'active'"
+            v-if="selected.state === 'active' && !selected.isLastAdmin"
             type="button"
             color="neutral"
             variant="ghost"
