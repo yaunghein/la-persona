@@ -82,7 +82,8 @@ export const INTERVIEW_FORMAT_LABELS: Record<InterviewFormat, string> = {
   phone: 'Phone',
 };
 
-export type OpportunityClosedReason = 'closed' | 'expired' | 'full';
+/** Closed by an organizer, or full. The deadline is only shown, never enforced. */
+export type OpportunityClosedReason = 'closed' | 'full';
 
 export const OPPORTUNITY_TITLE_MAX = 120;
 export const OPPORTUNITY_NOTE_MAX = 1000;
@@ -139,7 +140,9 @@ const OpportunityDetailsInput = z.object({
     .max(
       OPPORTUNITY_TITLE_MAX,
       `Keep the title under ${OPPORTUNITY_TITLE_MAX} characters.`
-    ),
+    )
+    // It becomes part of email subjects.
+    .regex(/^[^\r\n]+$/, 'Keep the title on one line.'),
   description: z.string().max(20000),
   /** An organizer of this community; checked on the server. */
   postedByUserId: z.string().trim().min(1).max(64),
@@ -207,6 +210,17 @@ export const InterviewDetailsInput = z
     contactUserId: z.string().trim().min(1).max(64),
   })
   .superRefine((interview, context) => {
+    // An hour of slack, so a time entered as the interview starts still saves.
+    if (
+      interview.at &&
+      new Date(interview.at).getTime() < Date.now() - 3_600_000
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['at'],
+        message: 'Pick a time that hasn’t passed.',
+      });
+    }
     if (interview.format === 'online' && !interview.meetingUrl) {
       context.addIssue({
         code: 'custom',
@@ -237,6 +251,11 @@ export const UpdateApplicationStatusRequest = z
 export type UpdateApplicationStatusRequest = z.infer<
   typeof UpdateApplicationStatusRequest
 >;
+
+export const DeclineRemainingRequest = z.object({
+  note: optionalText(OPPORTUNITY_NOTE_MAX).optional(),
+});
+export type DeclineRemainingRequest = z.infer<typeof DeclineRemainingRequest>;
 
 export const ListApplicationsQuery = z.object({
   status: z.enum(APPLICATION_STATUSES).optional(),
@@ -382,18 +401,10 @@ export type OpportunityDetailTab = (typeof OPPORTUNITY_DETAIL_TABS)[number];
 // ── Shared rules ────────────────────────────────────────────────────────────
 
 export function opportunityClosedReason(
-  opportunity: {
-    isOpen: boolean;
-    closesAt: Date | string | null;
-    maxApplications: number | null;
-  },
-  applicationCount: number,
-  now = new Date()
+  opportunity: { isOpen: boolean; maxApplications: number | null },
+  applicationCount: number
 ): OpportunityClosedReason | null {
   if (!opportunity.isOpen) return 'closed';
-  if (opportunity.closesAt && new Date(opportunity.closesAt) <= now) {
-    return 'expired';
-  }
   if (
     opportunity.maxApplications !== null &&
     applicationCount >= opportunity.maxApplications
@@ -401,6 +412,21 @@ export function opportunityClosedReason(
     return 'full';
   }
   return null;
+}
+
+/** Today in Yangon as YYYY-MM-DD, the calendar deadlines are written in. */
+export function yangonToday(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Yangon',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+/** True once the whole deadline day (Yangon) is over. */
+export function deadlinePassed(deadline: string | null, now = new Date()) {
+  return !!deadline && deadline < yangonToday(now);
 }
 
 /** When members can next be emailed about this opportunity; null means now. */

@@ -10,6 +10,7 @@ import {
   type InterviewDetailsInput,
   type InterviewFormat,
   type OpportunityOrganizer,
+  yangonToday,
 } from '~~/shared/contracts/opportunity';
 
 // Interview details asked before an application moves to Interview, or to reschedule.
@@ -73,6 +74,8 @@ const contactItems = computed(() =>
 );
 const timeOptions = computed(() => eventTimeOptions([state.time]));
 
+// Past days can't be picked; the server rejects them too.
+const minDate = parseDate(yangonToday());
 const selectedDate = computed<DateValue | null>({
   get: () => (state.date ? parseDate(state.date) : null),
   set(value) {
@@ -201,6 +204,7 @@ function close() {
               <template #content="{ close: closePicker }">
                 <UCalendar
                   v-model="selectedDate"
+                  :min-value="minDate"
                   class="p-2"
                   @update:model-value="() => closePicker()"
                 />

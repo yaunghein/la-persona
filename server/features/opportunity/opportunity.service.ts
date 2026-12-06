@@ -23,6 +23,7 @@ import {
 import {
   sendApplicationReceived,
   sendApplicationStatusUpdate,
+  sendBulkDecline,
   sendNewApplicationToOrganizer,
   sendOpportunityAnnouncement,
 } from '~~/server/features/opportunity/opportunity.notifications';
@@ -32,6 +33,7 @@ import {
   countApplications,
   countApplicationsWithFileKeys,
   countChoiceAnswers,
+  declineRemainingApplications,
   deleteOpportunityWithoutApplications,
   findApplicationWithApplicant,
   findCommunityCard,
@@ -71,6 +73,7 @@ import {
 import {
   ANNOUNCEMENT_COOLDOWN_DAYS,
   APPLICATION_STATUS_LABELS,
+  deadlinePassed,
   nextAnnouncementAt,
   opportunityClosedReason,
   type ApplyToOpportunityRequest,
@@ -107,6 +110,16 @@ function emailContext(record: OpportunityRecord, organization: Organization) {
     companyName: record.companyName,
     organization,
   };
+}
+
+/** A new or changed deadline can't be a day that's already over. */
+function assertDeadlineAhead(
+  deadline: string | null | undefined,
+  current: string | null = null
+) {
+  if (deadline && deadline !== current && deadlinePassed(deadline)) {
+    throw badRequest('Pick today or a later date.', 'deadline_passed');
+  }
 }
 
 async function assertOrganizer(userId: string, organizationId: string) {
@@ -177,7 +190,14 @@ export async function getOpportunityDetail(
     companyAbout: record.companyAbout,
     openings: record.openings,
     maxApplications: record.maxApplications,
-    fields: record.fields,
+    // Members only see live questions; deleted ones stay for the builder and CSV.
+    fields: viewer.canManage
+      ? record.fields
+      : visibleFormFields(record.fields).map((field) =>
+          field.options
+            ? { ...field, options: visibleFieldOptions(field) }
+            : field
+        ),
     isOpen: record.isOpen,
     postedBy:
       postedByIsOrganizer && record.postedByUserId
@@ -187,7 +207,7 @@ export async function getOpportunityDetail(
     announcedAt: record.announcedAt?.toISOString() ?? null,
     updatedAt: record.updatedAt.toISOString(),
     myApplication: myApplication
-      ? toMyApplication(myApplication, people)
+      ? toMyApplication(myApplication, people, !summary.closedReason)
       : null,
     applyBlockedReason:
       viewer.canManage || myApplication
@@ -230,6 +250,7 @@ export async function createOpportunity(
   request: CreateOpportunityRequest
 ) {
   await assertOrganizer(request.postedByUserId, organizationId);
+  assertDeadlineAhead(request.deadline);
   const created = await insertOpportunity({
     ...detailsValues(request),
     title: request.title,
@@ -251,6 +272,7 @@ export async function updateOpportunity(
   if (request.postedByUserId) {
     await assertOrganizer(request.postedByUserId, record.organizationId);
   }
+  assertDeadlineAhead(request.deadline, deadlineOf(record.closesAt));
   const applicationCount = await countApplications(record.id);
   const updated = await updateOpportunityIfUnchanged(
     record.id,
@@ -328,6 +350,25 @@ export async function announceOpportunity(
   };
 }
 
+/** Declines everyone still undecided with one note; each gets the usual email. */
+export async function declineRemaining(
+  record: OpportunityRecord,
+  organization: Organization,
+  reviewerId: string,
+  note: string | null
+) {
+  const recipients = await declineRemainingApplications(record.id, {
+    note,
+    reviewerId,
+  });
+  return {
+    declined: recipients.length,
+    emails: recipients.length
+      ? sendBulkDecline(recipients, emailContext(record, organization), note)
+      : Promise.resolve([]),
+  };
+}
+
 function assertAccepting(record: OpportunityRecord, applicationCount: number) {
   if (opportunityClosedReason(record, applicationCount)) {
     throw conflict(
@@ -344,15 +385,18 @@ export async function issueApplicationUploadTicket(
   request: CreateFormUploadRequest
 ): Promise<FormUploadTicket> {
   const existing = await findUserApplication(record.id, userId);
-  if (existing) {
-    if (existing.status !== 'applied') {
-      throw conflict(
-        'The organizer is already reviewing your application.',
-        'application_locked'
-      );
-    }
-  } else {
-    assertAccepting(record, await countApplications(record.id));
+  if (existing && existing.status !== 'applied') {
+    throw conflict(
+      'The organizer is already reviewing your application.',
+      'application_locked'
+    );
+  }
+  // Closed or full: no new applications, and no more changes to sent ones.
+  if (opportunityClosedReason(record, await countApplications(record.id))) {
+    throw conflict(
+      'This opportunity is no longer taking applications.',
+      'opportunity_closed'
+    );
   }
   const field = visibleFormFields(record.fields).find(
     (item) => item.id === request.fieldId
@@ -428,9 +472,12 @@ export async function applyToOpportunity(
   ]);
   const applicantName =
     toPerson(people.get(applicant.id))?.name ?? applicant.name;
-  const organizer = record.postedByUserId
-    ? people.get(record.postedByUserId)
-    : undefined;
+  // Someone who stopped organizing doesn't get applicants' names.
+  const organizer =
+    record.postedByUserId &&
+    (await isOrganizer(record.postedByUserId, record.organizationId))
+      ? people.get(record.postedByUserId)
+      : undefined;
   const emails = Promise.all([
     sendApplicationReceived(applicant, context),
     ...(organizer
@@ -455,6 +502,12 @@ export async function updateMyAnswers(
       'application_locked'
     );
   }
+  if (opportunityClosedReason(record, await countApplications(record.id))) {
+    throw conflict(
+      'Applications are closed, so answers can no longer change.',
+      'opportunity_closed'
+    );
+  }
   const answers = await parseAnswers(record, request, application.id);
   const updated = await updateApplicationAnswersWhileApplied(
     application.id,
@@ -471,7 +524,7 @@ export async function updateMyAnswers(
   await deleteObjects(
     fileKeysOf([application]).filter((key) => !kept.has(key))
   );
-  return toMyApplication(updated, new Map());
+  return toMyApplication(updated, new Map(), true);
 }
 
 function sameInterview(
@@ -715,7 +768,8 @@ export async function listMyApplications(
     items: rows.map((row) => ({
       ...toMyApplication(
         row.application,
-        peopleByOrganization.get(row.opportunity.organizationId)!
+        peopleByOrganization.get(row.opportunity.organizationId)!,
+        !opportunityClosedReason(row.opportunity, row.applicationCount)
       ),
       organizationSlug: row.organizationSlug,
       opportunity: toOpportunitySummary(row.opportunity, {

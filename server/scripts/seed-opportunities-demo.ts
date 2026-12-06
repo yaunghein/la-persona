@@ -87,6 +87,10 @@ const closesAfter = (daysFromToday: number) =>
   yangonDayStart(addYangonDays(yangonDay(), daysFromToday + 1));
 
 async function main() {
+  // It deletes and rebuilds a community by slug; never against a real database.
+  if (env.NODE_ENV === 'production' || env.RAILWAY_ENVIRONMENT_NAME) {
+    throw new Error('This demo seed only runs against a local database.');
+  }
   const organizerEmail = argument('organizer');
   const memberEmail = argument('member');
   if (!organizerEmail || !memberEmail) {
@@ -872,6 +876,7 @@ async function main() {
         location: 'Yangon, Sanchaung',
         compensation: 'Negotiable',
         openings: 1,
+        // Past deadline but still open: shows organizers the "close it" warning.
         closesAt: closesAfter(-3),
         postedByUserId: kyaw.user.id,
         createdByUserId: kyaw.user.id,

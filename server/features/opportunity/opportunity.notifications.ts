@@ -250,3 +250,54 @@ export async function sendOpportunityAnnouncement(
     ];
   }
 }
+
+/** The usual "Application update" email to each applicant declined in bulk. */
+export async function sendBulkDecline(
+  recipients: { email: string; name: string | null }[],
+  context: OpportunityContext,
+  note: string | null
+): Promise<EmailSendResult[]> {
+  const template = 'opportunity_status_not_selected';
+  const content = STATUS_EMAILS.not_selected(context);
+  try {
+    const emails = await Promise.all(
+      recipients.map(async (recipient) => ({
+        to: recipient.email,
+        subject: content.subject,
+        html: await renderEmailComponent('OpportunityUpdate', {
+          preview: content.subject,
+          heading: content.heading,
+          recipientName: firstName(null, recipient.name),
+          bodyText: content.bodyText,
+          details: [],
+          note,
+          buttonLabel: content.buttonLabel,
+          buttonUrl: opportunityAbsoluteUrl(
+            context.organization.slug,
+            context.id
+          ),
+        }),
+      }))
+    );
+    const chunks = await sendBatchEmails(emails);
+    return chunks.map((chunk) =>
+      chunk.error
+        ? {
+            ok: false,
+            template,
+            to: chunk.to,
+            error: emailErrorLabel(chunk.error),
+          }
+        : { ok: true, template, to: chunk.to }
+    );
+  } catch (error) {
+    return [
+      {
+        ok: false,
+        template,
+        to: recipients.map((recipient) => recipient.email),
+        error: emailErrorLabel(error),
+      },
+    ];
+  }
+}

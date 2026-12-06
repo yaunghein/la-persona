@@ -8,6 +8,7 @@ import {
   inArray,
   isNull,
   lte,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm';
@@ -346,6 +347,42 @@ export async function findUserApplication(
     )
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * Moves every undecided application (not Selected, not already Not selected)
+ * to Not selected with the same note, in one statement, so someone selected
+ * at the same moment is never caught. Returns the applicants it moved.
+ */
+export async function declineRemainingApplications(
+  opportunityId: string,
+  values: { note: string | null; reviewerId: string }
+) {
+  const moved = await db
+    .update(opportunityApplication)
+    .set({
+      status: 'not_selected',
+      statusNote: values.note,
+      statusChangedAt: new Date(),
+      statusChangedByUserId: values.reviewerId,
+    })
+    .where(
+      and(
+        eq(opportunityApplication.opportunityId, opportunityId),
+        notInArray(opportunityApplication.status, ['selected', 'not_selected'])
+      )
+    )
+    .returning({ userId: opportunityApplication.userId });
+  if (!moved.length) return [];
+  return db
+    .select({ email: user.email, name: user.name })
+    .from(user)
+    .where(
+      inArray(
+        user.id,
+        moved.map((row) => row.userId)
+      )
+    );
 }
 
 /** Saves new answers only while the application is still `applied`. */

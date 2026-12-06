@@ -293,6 +293,20 @@ export function useAnnounceOpportunityMutation(
   });
 }
 
+export function useDeclineRemainingMutation(
+  opportunityId: MaybeRefOrGetter<string>
+) {
+  const invalidate = useInvalidateOpportunities();
+  return useMutation({
+    mutationFn: (note: string | null) =>
+      $fetch<{ declined: number }>(
+        opportunityUrl(toValue(opportunityId), 'declines'),
+        { method: 'POST', body: { note } }
+      ),
+    onSuccess: invalidate,
+  });
+}
+
 export function useApplyMutation(opportunityId: MaybeRefOrGetter<string>) {
   const invalidate = useInvalidateOpportunities();
   return useMutation({

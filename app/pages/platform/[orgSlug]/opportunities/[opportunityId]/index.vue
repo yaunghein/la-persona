@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { slugify } from '~~/shared/utils/slugify';
 import { ROUTES } from '~~/shared/utils/routes';
 import {
   ANNOUNCEMENT_COOLDOWN_DAYS,
   APPLICATION_STATUS_LABELS,
+  deadlinePassed,
   nextAnnouncementAt,
   OPPORTUNITY_DETAIL_TABS,
   type ApplicationStatus,
@@ -80,15 +81,18 @@ const { data: organizers } = useOrganizersQuery(organizationSlug, {
 const { data: templates } = useFormTemplatesQuery(() =>
   canManage.value ? organizationSlug.value : ''
 );
-const { data: applications, isFetching: isFetchingApplications } =
-  useOpportunityApplicationsQuery(
-    opportunityId,
-    statusFilter,
-    applicationsPage,
-    {
-      enabled: canManage,
-    }
-  );
+const {
+  data: applications,
+  isFetching: isFetchingApplications,
+  refetch: refetchApplications,
+} = useOpportunityApplicationsQuery(
+  opportunityId,
+  statusFilter,
+  applicationsPage,
+  {
+    enabled: canManage,
+  }
+);
 const { data: stats } = useOpportunityStatsQuery(opportunityId, {
   enabled: () => canManage.value && activeTab.value === 'insights',
 });
@@ -132,6 +136,10 @@ function saveQuestions(fields: FormFieldInputs) {
 }
 
 const isCloseOpen = ref(false);
+
+function openClose() {
+  isCloseOpen.value = true;
+}
 
 function onClose(reason: string) {
   saveOpportunity(
@@ -241,6 +249,17 @@ const tabActions = computed<DropdownMenuItem[]>(() =>
           icon: 'i-lucide-download',
           onSelect: exportApplications,
         },
+        {
+          label: 'Decline Remaining Applicants',
+          icon: 'i-lucide-circle-x',
+          description: undecidedTotal.value
+            ? undefined
+            : 'Nobody left to decline',
+          disabled: !undecidedTotal.value,
+          onSelect: () => {
+            isDeclineOpen.value = true;
+          },
+        },
       ]
     : []
 );
@@ -299,11 +318,29 @@ async function openApplication(row: OpportunityApplicationRow) {
   }
 }
 
-const decision = ref<'shortlisted' | 'selected' | 'not_selected' | null>(null);
+type Decision = 'in_review' | 'shortlisted' | 'selected' | 'not_selected';
+const decision = ref<Decision | null>(null);
 const isDecisionOpen = ref(false);
+const isNoteOnly = ref(false);
 
 function askDecision(status: 'shortlisted' | 'selected' | 'not_selected') {
   decision.value = status;
+  isNoteOnly.value = false;
+  isDecisionOpen.value = true;
+}
+
+/** Rewrites the note on the current status; the applicant isn't emailed again. */
+function editNote() {
+  const application = selectedApplication.value;
+  if (!application) return;
+  // Interview notes live with the interview details.
+  if (application.status === 'interview') {
+    isInterviewOpen.value = true;
+    return;
+  }
+  if (application.status === 'applied') return;
+  decision.value = application.status;
+  isNoteOnly.value = true;
   isDecisionOpen.value = true;
 }
 
@@ -317,14 +354,79 @@ async function decide(note: string | null) {
       note,
     });
     isDecisionOpen.value = false;
+    if (isNoteOnly.value) {
+      toast.add({ title: 'Note updated', color: 'success' });
+      return;
+    }
     toast.add({
       title: `Moved to ${APPLICATION_STATUS_LABELS[status]}`,
       description: 'We let the applicant know by email.',
       color: 'success',
     });
+    if (status === 'selected') void suggestClosingIfFilled();
   } catch (error) {
     showError('Could not update the application', error);
   }
+}
+
+/** Openings are a hint, not a limit: once they're all filled, offer to close. */
+async function suggestClosingIfFilled() {
+  const openings = opportunity.value?.openings;
+  if (!openings || opportunity.value?.closedReason) return;
+  const fresh = await refetchApplications();
+  const selected = fresh.data?.statusCounts.selected ?? 0;
+  if (selected < openings) return;
+  toast.add({
+    title:
+      openings === 1
+        ? 'The opening is filled'
+        : `All ${openings} openings are filled`,
+    description: 'Close applications when you’re ready.',
+    color: 'neutral',
+    actions: [
+      {
+        label: 'Close Applications',
+        color: 'neutral',
+        variant: 'outline',
+        onClick: openClose,
+      },
+    ],
+  });
+}
+
+// ── Decline everyone still undecided ────────────────────────────────────────
+
+const UNDECIDED_STATUSES = [
+  'applied',
+  'in_review',
+  'shortlisted',
+  'interview',
+] as const;
+const undecidedCounts = computed(() =>
+  UNDECIDED_STATUSES.map((status) => ({
+    status,
+    count: applications.value?.statusCounts[status] ?? 0,
+  }))
+);
+const undecidedTotal = computed(() =>
+  undecidedCounts.value.reduce((sum, item) => sum + item.count, 0)
+);
+const isDeclineOpen = ref(false);
+const { mutate: declineRemaining, isPending: isDeclining } =
+  useDeclineRemainingMutation(opportunityId);
+
+function onDeclineRemaining(note: string | null) {
+  declineRemaining(note, {
+    onSuccess: ({ declined }) => {
+      isDeclineOpen.value = false;
+      toast.add({
+        title: `${declined} ${declined === 1 ? 'applicant' : 'applicants'} declined`,
+        description: 'Each of them gets an email with your note.',
+        color: 'success',
+      });
+    },
+    onError: (error) => showError('Could not decline applicants', error),
+  });
 }
 
 async function scheduleInterview(details: {
@@ -431,6 +533,23 @@ const statusLabel = computed(() =>
       @reopen="onReopen"
       @delete="isDeleteOpen = true"
     >
+      <UAlert
+        v-if="!opportunity.closedReason && deadlinePassed(opportunity.deadline)"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-calendar-x"
+        :title="`The deadline passed on ${format(parseISO(opportunity.deadline!), 'd MMM yyyy')}`"
+        description="Members can still apply. Close applications when you’re&nbsp;ready."
+        :actions="[
+          {
+            label: 'Close Applications',
+            color: 'neutral',
+            variant: 'outline',
+            onClick: openClose,
+          },
+        ]"
+        class="mb-4"
+      />
       <div
         v-if="activeTab === 'details'"
         class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]"
@@ -516,12 +635,15 @@ const statusLabel = computed(() =>
       :pending="isUpdatingStatus"
       @decide="askDecision"
       @interview="isInterviewOpen = true"
+      @edit-note="editNote"
       @open-file="openFile"
     >
       <OpportunityStatusModal
         v-model:open="isDecisionOpen"
         :applicant-name="selectedApplication?.applicant.name ?? ''"
         :status="decision"
+        :note-only="isNoteOnly"
+        :initial-note="selectedApplication?.statusNote ?? null"
         :pending="isUpdatingStatus"
         @confirm="decide"
       />
@@ -537,6 +659,14 @@ const statusLabel = computed(() =>
         @confirm="scheduleInterview"
       />
     </OpportunityApplicationSlideover>
+
+    <OpportunityDeclineModal
+      v-model:open="isDeclineOpen"
+      :counts="undecidedCounts"
+      :initial-note="opportunity.isOpen ? null : opportunity.closeNote"
+      :pending="isDeclining"
+      @confirm="onDeclineRemaining"
+    />
 
     <FormNameModal
       v-model:open="isCloseOpen"

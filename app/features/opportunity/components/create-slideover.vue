@@ -17,6 +17,7 @@ import {
   type OpportunityOrganizer,
   type OpportunityType,
   type WorkMode,
+  yangonToday,
 } from '~~/shared/contracts/opportunity';
 import {
   EVENT_IMAGE_MAX_BYTES,
@@ -170,6 +171,8 @@ const templateItems = computed(() => [
   })),
 ]);
 
+// Past days can't be picked; the server rejects them too.
+const minDate = parseDate(yangonToday());
 const selectedDate = computed<DateValue | null>({
   get: () => (state.deadline ? parseDate(state.deadline) : null),
   set(value) {
@@ -518,6 +521,7 @@ defineExpose({ clearDraft });
                 <div class="flex flex-col gap-2 p-2">
                   <UCalendar
                     v-model="selectedDate"
+                    :min-value="minDate"
                     @update:model-value="() => close()"
                   />
                   <UButton

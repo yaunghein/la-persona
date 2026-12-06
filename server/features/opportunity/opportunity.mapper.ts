@@ -87,9 +87,11 @@ function toInterview(
   };
 }
 
+/** `isOpen`: answers can change only while the opportunity still takes applications. */
 export function toMyApplication(
   application: ApplicationRecord,
-  people: Map<string, PersonRow>
+  people: Map<string, PersonRow>,
+  isOpen: boolean
 ): MyApplication {
   return {
     id: application.id,
@@ -99,7 +101,7 @@ export function toMyApplication(
     submittedAt: application.submittedAt.toISOString(),
     answers: application.answers,
     interview: toInterview(application, people),
-    canEdit: application.status === 'applied',
+    canEdit: application.status === 'applied' && isOpen,
   };
 }
 

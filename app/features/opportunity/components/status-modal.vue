@@ -5,10 +5,14 @@ import {
   type ApplicationStatus,
 } from '~~/shared/contracts/opportunity';
 
-// Confirms a status change, with an optional note that goes out with it.
+// Confirms a status change with an optional note, or (`noteOnly`) just
+// rewrites the note on the current status without emailing.
 const props = defineProps<{
   applicantName: string;
   status: ApplicationStatus | null;
+  noteOnly?: boolean;
+  /** The note to start from when editing it. */
+  initialNote?: string | null;
   pending?: boolean;
 }>();
 
@@ -17,8 +21,12 @@ const emit = defineEmits<{ confirm: [note: string | null] }>();
 
 const note = ref('');
 watch(open, (isOpen) => {
-  if (isOpen) note.value = '';
+  if (isOpen) note.value = props.noteOnly ? (props.initialNote ?? '') : '';
 });
+
+const actionLabel = computed(() =>
+  props.noteOnly ? 'Update Note' : `Move to ${label.value}`
+);
 
 const label = computed(() =>
   props.status ? APPLICATION_STATUS_LABELS[props.status] : ''
@@ -38,7 +46,7 @@ function confirm() {
   <UModal
     v-model:open="open"
     :dismissible="!pending"
-    :title="`Move to ${label}`"
+    :title="noteOnly ? 'Edit note' : `Move to ${label}`"
     :ui="{
       content: 'bg-surface max-w-md',
       title: 'text-sm font-medium uppercase tracking-widest text-ink',
@@ -48,7 +56,11 @@ function confirm() {
   >
     <template #body>
       <div class="flex flex-col gap-3">
-        <p class="text-sm text-subtle">
+        <p v-if="noteOnly" class="text-sm text-subtle">
+          {{ applicantName }} sees the new note on their application. They
+          aren't emailed&nbsp;again.
+        </p>
+        <p v-else class="text-sm text-subtle">
           {{ applicantName }} sees this change on their application and by
           email, with your note if you add&nbsp;one.
         </p>
@@ -80,7 +92,7 @@ function confirm() {
         @click="close"
       />
       <UButton
-        :label="`Move to ${label}`"
+        :label="actionLabel"
         color="neutral"
         class="h-10 cursor-pointer rounded-full bg-ink px-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
         :loading="pending"

@@ -31,6 +31,7 @@ const open = defineModel<boolean>('open', { default: false });
 const emit = defineEmits<{
   decide: [status: Decision];
   interview: [];
+  'edit-note': [];
   'open-file': [applicationId: string, fieldId: string];
 }>();
 
@@ -132,12 +133,26 @@ function fileAnswer(field: FormField) {
             }}</span>
           </div>
           <div
-            v-if="application.statusNote"
+            v-if="application.status !== 'applied'"
             class="flex flex-col gap-1 px-4 py-3"
           >
-            <span class="text-sm text-subtle">Your last note</span>
-            <p class="text-sm whitespace-pre-line text-ink">
-              {{ application.statusNote }}
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-sm text-subtle">Note to applicant</span>
+              <UButton
+                :label="application.statusNote ? 'Edit note' : 'Add note'"
+                leading-icon="i-lucide-pencil"
+                color="neutral"
+                variant="ghost"
+                :disabled="pending"
+                class="h-8 cursor-pointer rounded-full px-3 text-sm font-medium text-subtle hover:bg-ink/5 hover:text-ink"
+                @click="emit('edit-note')"
+              />
+            </div>
+            <p
+              class="text-sm whitespace-pre-line"
+              :class="application.statusNote ? 'text-ink' : 'text-subtle'"
+            >
+              {{ application.statusNote || 'No note yet.' }}
             </p>
           </div>
         </section>

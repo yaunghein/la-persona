@@ -1,5 +1,6 @@
 import { format, formatDistanceToNowStrict, parseISO } from 'date-fns';
 import {
+  deadlinePassed,
   EXPERIENCE_LEVEL_LABELS,
   OPPORTUNITY_TYPE_LABELS,
   WORK_MODE_LABELS,
@@ -9,7 +10,6 @@ import {
 } from '~~/shared/contracts/opportunity';
 
 export function opportunityStatusLabel(reason: OpportunityClosedReason | null) {
-  if (reason === 'expired') return 'Deadline passed';
   if (reason === 'full') return 'Full';
   if (reason === 'closed') return 'Closed';
   return 'Open';
@@ -19,9 +19,6 @@ export function opportunityStatusLabel(reason: OpportunityClosedReason | null) {
 export function opportunityClosedExplanation(
   opportunity: Pick<OpportunitySummary, 'closedReason' | 'closeNote'>
 ) {
-  if (opportunity.closedReason === 'expired') {
-    return 'The application deadline has passed.';
-  }
   if (opportunity.closedReason === 'full') {
     return 'This opportunity has all the applications it needs.';
   }
@@ -49,10 +46,12 @@ export function postedAgoLabel(createdAt: string) {
   return `Posted ${formatDistanceToNowStrict(new Date(createdAt), { addSuffix: true })}`;
 }
 
+/** "Apply by 20 Dec 2026", or "Deadline passed" once that day is over (it stays open). */
 export function deadlineLabel(deadline: string | null) {
-  return deadline
-    ? `Apply by ${format(parseISO(deadline), 'd MMM yyyy')}`
-    : null;
+  if (!deadline) return null;
+  return deadlinePassed(deadline)
+    ? 'Deadline passed'
+    : `Apply by ${format(parseISO(deadline), 'd MMM yyyy')}`;
 }
 
 export function interviewTimeLabel(at: string | null) {

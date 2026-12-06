@@ -203,7 +203,8 @@ const TemplateName = z
   .string()
   .trim()
   .min(1, 'Enter a name.')
-  .max(80, 'Keep the name under 80 characters.');
+  .max(80, 'Keep the name under 80 characters.')
+  .regex(/^[^\r\n]+$/, 'Keep the name on one line.');
 
 const TemplateFields = z
   .array(FormFieldInput)
