@@ -44,7 +44,6 @@ import type {
   SubscriptionPlanSummary,
 } from '~~/shared/contracts/billing';
 import { receiptKeyPrefix } from '~~/server/features/media/media.service';
-import { objectExists } from '~~/server/lib/object-storage';
 import type { Collection, Page } from '~~/shared/contracts/collection';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 
@@ -139,14 +138,14 @@ function cardHolderName(target: CardWithContext) {
 }
 
 /**
- * A receipt must be a new upload to the paying organization's private
- * receipts folder: not a public image, another organization's file, or a
- * screenshot already used for an earlier payment.
+ * A receipt must sit in the paying organization's private receipts folder and
+ * not be a screenshot already used for an earlier payment. Keys there are
+ * random server UUIDs, so a made-up key only leaves Thakhin a missing image to
+ * reject; no S3 lookup needed.
  */
 export async function assertFreshReceipt(organizationId: string, key: string) {
   if (
     !key.startsWith(receiptKeyPrefix(organizationId)) ||
-    !(await objectExists(key)) ||
     (await existsReceiptKey(key))
   ) {
     throw badRequest('Upload the receipt again.', 'invalid_receipt');

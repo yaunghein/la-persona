@@ -29,7 +29,7 @@ async function space(person: Person) {
 }
 
 function receipt(spaceId: string) {
-  return `organizations/${spaceId}/receipt-${crypto.randomUUID().slice(0, 8)}.png`;
+  return `organizations/${spaceId}/receipts/${crypto.randomUUID()}.png`;
 }
 
 /** A personal card with an active period on `planCode` ending in `days`. */
@@ -377,6 +377,26 @@ test.describe('Part 3.2: Requesting a card', () => {
       });
       expect(response.status(), String(receiptUrl)).toBe(400);
     }
+
+    // A public image key, or a receipt in someone else's private folder.
+    const B = await world.person('bob');
+    const theirs = await space(B);
+    for (const receiptUrl of [
+      `organizations/${own.id}/${crypto.randomUUID()}.png`,
+      receipt(theirs.id),
+    ]) {
+      const response = await requestCard(A, own.slug, {
+        type: 'new_design',
+        card: { name: 'Alice' },
+        receiptUrl,
+      });
+      await expectError(response, 400, 'Upload the receipt again.');
+    }
+    const [{ count }] = await sql(
+      `select count(*)::int as count from card_request where user_id = $1`,
+      [A.userId]
+    );
+    expect(count).toBe(0);
   });
 
   test('3.2.6 Thakhin approves', async ({ world }) => {
