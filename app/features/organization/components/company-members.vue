@@ -386,7 +386,7 @@ onMounted(() => {
         <h1
           class="text-xl font-normal leading-tight tracking-widest uppercase text-ink sm:text-2xl"
         >
-          Company cards
+          Members
         </h1>
         <UTooltip text="What are company cards?">
           <UButton
