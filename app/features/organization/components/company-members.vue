@@ -652,7 +652,7 @@ onMounted(() => {
             <div class="flex flex-col items-center">
               <span
                 class="mt-1.5 size-2 shrink-0 rounded-full"
-                :class="holder.endedAt ? 'bg-line' : 'bg-ink'"
+                :class="holder.endedAt ? 'bg-line' : 'bg-green'"
               />
               <span
                 v-if="index < holders.length - 1"
