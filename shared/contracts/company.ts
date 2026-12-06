@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { StoredImageReference, WebsiteUrl } from '~~/shared/contracts/card';
+import {
+  CardSocialLink,
+  StoredImageReference,
+  WebsiteUrl,
+} from '~~/shared/contracts/card';
 import { OrganizationRouteParams } from '~~/shared/contracts/organization';
 
 const personName = z.string().trim().min(1).max(80);
@@ -65,6 +69,10 @@ export const AssignCompanyCardRequest = z.object({
   email,
   position: z.string().trim().min(1).max(120),
   departmentId: z.string().trim().min(1).nullable().optional(),
+  phone: z.string().trim().max(40).optional(),
+  phoneCountryCode: z.string().trim().max(4).optional(),
+  website: WebsiteUrl.nullish(),
+  socials: z.array(CardSocialLink).max(30).optional(),
 });
 
 export type AssignCompanyCardRequest = z.infer<typeof AssignCompanyCardRequest>;

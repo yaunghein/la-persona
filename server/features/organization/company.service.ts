@@ -50,6 +50,7 @@ import {
   analyticsPeriodStart,
 } from '~~/shared/utils/analytics-period';
 import type { TimezoneOffset } from '~~/shared/utils/datetime';
+import { resolvedPhoneFields } from '~~/shared/utils/phone';
 import { slugify } from '~~/shared/utils/slugify';
 import { viewerDaySql } from '~~/server/utils/request-timezone';
 import { effectiveSubscriptionStatus } from '~~/shared/utils/subscription';
@@ -920,6 +921,14 @@ export async function assignVacantCompanyCard(params: {
           email: params.request.email,
           position: params.request.position,
           departmentId,
+          ...resolvedPhoneFields(
+            params.request.phone,
+            params.request.phoneCountryCode
+          ),
+          ...(params.request.website !== undefined
+            ? { website: params.request.website }
+            : {}),
+          socials: params.request.socials ?? [],
           updatedAt: now,
         })
         .where(eq(card.id, target.id));
