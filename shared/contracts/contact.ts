@@ -175,6 +175,8 @@ export type ContactSummary = {
     organizationName: string;
     organizationType: OrganizationType;
     holderName: string | null;
+    /** The holder was offboarded; the card now belongs to someone else. */
+    isFormerHolder: boolean;
     departmentName: string | null;
   } | null;
   /** Set when the contact is another La Persona member (seamless exchange). */

@@ -133,6 +133,7 @@ function selectContactRows() {
         organizationName: organization.name,
         organizationType: organization.type,
         holderName: cardAssignment.holderName,
+        holdingEndedAt: cardAssignment.endedAt,
         departmentName: department.name,
         event: { id: event.id, title: event.title, startsAt: event.startsAt },
         personaCard: {

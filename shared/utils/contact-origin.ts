@@ -32,8 +32,12 @@ export function contactOriginLabel(
     : 'From Card Exchange';
 }
 
-/** Platform link to the card a form exchange came from. Manual and seamless stay plain text. */
+/**
+ * Platform link to the card a form exchange came from. Manual and seamless stay
+ * plain text, and so do contacts from an offboarded holder.
+ */
 export function contactOriginPath(contact: ContactSummary): string | undefined {
   if (contact.source !== 'public_form' || !contact.card) return undefined;
+  if (contact.card.isFormerHolder) return undefined;
   return `/platform/${contact.card.organizationSlug}/cards/${contact.card.slug}`;
 }

@@ -65,6 +65,7 @@ export function toContactSummary(
           organizationName: row.organizationName,
           organizationType: row.organizationType,
           holderName: row.holderName,
+          isFormerHolder: row.holdingEndedAt !== null,
           departmentName: row.departmentName,
         }
       : null,
