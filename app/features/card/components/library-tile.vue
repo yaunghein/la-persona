@@ -8,7 +8,7 @@ import {
   cardEditorPath,
   cardHolderName,
   isCardPendingApproval,
-  isCommunityCard,
+  isOrganizationCard,
 } from '~/features/card/utils/card-badge';
 
 const props = defineProps<{ card: CardDetail }>();
@@ -18,13 +18,13 @@ const emit = defineEmits<{
   showQr: [card: CardDetail];
 }>();
 
-const isCommunity = computed(() => isCommunityCard(props.card));
+const isOrganization = computed(() => isOrganizationCard(props.card));
 // Community and company cards belong to the organization; only Thakhin or an admin removes them.
 const isPersonal = computed(
   () => props.card.organization.type === ORGANIZATION_TYPES.PERSONAL
 );
 const isPending = computed(
-  () => !isCommunity.value && isCardPendingApproval(props.card)
+  () => !isOrganization.value && isCardPendingApproval(props.card)
 );
 const hasSplinePreview = computed(() => !!props.card.splineUrl?.trim());
 
@@ -95,7 +95,7 @@ function onBadgeClick() {
       <UBadge
         class="absolute -right-6.5 -top-6.5 max-w-[70%] font-semibold xs:-right-9.5 xs:-top-9.5 sm:-right-7.5 sm:-top-7.5"
         :class="[
-          isCommunity ? 'normal-case' : 'uppercase',
+          isOrganization ? 'normal-case' : 'uppercase',
           isPending
             ? 'cursor-pointer bg-amber-500/20 text-amber-700 dark:text-amber-300'
             : 'bg-surface text-ink',
@@ -104,7 +104,7 @@ function onBadgeClick() {
         size="sm"
         @click.stop="onBadgeClick"
       >
-        <UiOverflowMarquee v-if="isCommunity" :text="cardBadgeLabel(card)" />
+        <UiOverflowMarquee v-if="isOrganization" :text="cardBadgeLabel(card)" />
         <template v-else>{{ cardBadgeLabel(card) }}</template>
       </UBadge>
     </div>

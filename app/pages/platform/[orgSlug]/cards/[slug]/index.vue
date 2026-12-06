@@ -7,6 +7,7 @@ import {
 import {
   cardHolderName,
   isCommunityCard,
+  isOrganizationCard,
 } from '~/features/card/utils/card-badge';
 
 definePageMeta({
@@ -29,6 +30,9 @@ const showCardUnavailable = computed(
   () => !isCardPending.value && (!!cardError.value || !card.value)
 );
 const isCommunity = computed(() => !!card.value && isCommunityCard(card.value));
+const isOrganization = computed(
+  () => !!card.value && isOrganizationCard(card.value)
+);
 
 const { data: subscription } = useCardSubscriptionQuery(slug, {
   enabled: () => !!card.value && !isCommunity.value,
@@ -46,7 +50,7 @@ const isTrial = computed(
 
 const badgeLabel = computed(() => {
   if (!card.value) return '';
-  if (isCommunity.value) return card.value.organization.name || 'Community';
+  if (isOrganization.value) return card.value.organization.name;
   if (isPendingApproval.value) return 'Pending';
   const planCode = card.value.subscription?.planCode;
   if (!planCode || isTrial.value) return 'Standard (Trial)';
@@ -57,7 +61,7 @@ const badgeLabel = computed(() => {
 
 const showUpgradeButton = computed(() => {
   const planCode = card.value?.subscription?.planCode;
-  if (isCommunity.value) return false;
+  if (isOrganization.value) return false;
   if (planCode === 'premium' || planCode === 'founder-club') return false;
   return isTrial.value || planCode === 'standard';
 });
@@ -171,7 +175,7 @@ const activeTab = computed({
                 isPendingApproval
                   ? 'cursor-pointer bg-amber-500/20 text-amber-700 dark:text-amber-300'
                   : 'bg-ink/10 text-ink',
-                isCommunity ? 'normal-case' : 'uppercase',
+                isOrganization ? 'normal-case' : 'uppercase',
               ]"
               @click="openPendingInfo"
             >

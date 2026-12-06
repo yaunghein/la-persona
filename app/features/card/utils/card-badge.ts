@@ -5,6 +5,14 @@ export function isCommunityCard(card: Pick<CardDetail, 'organization'>) {
   return card.organization.type === ORGANIZATION_TYPES.COMMUNITY;
 }
 
+/** Community and company cards wear the organization's name, not a plan. */
+export function isOrganizationCard(card: Pick<CardDetail, 'organization'>) {
+  return (
+    card.organization.type === ORGANIZATION_TYPES.COMMUNITY ||
+    card.organization.type === ORGANIZATION_TYPES.COMPANY
+  );
+}
+
 export function isCardPendingApproval(card: Pick<CardDetail, 'subscription'>) {
   return card.subscription?.status === 'pending_approval';
 }
@@ -17,12 +25,7 @@ const SPECIAL_PLAN_LABELS: Record<string, string> = {
 
 /** Community name for community cards, otherwise the plan (or approval state). */
 export function cardBadgeLabel(card: CardDetail): string {
-  if (
-    card.organization.type === ORGANIZATION_TYPES.COMMUNITY ||
-    card.organization.type === ORGANIZATION_TYPES.COMPANY
-  ) {
-    return card.organization.name || 'Company';
-  }
+  if (isOrganizationCard(card)) return card.organization.name || 'Company';
   if (isCardPendingApproval(card)) return 'Pending';
 
   const planCode = card.subscription?.planCode;
