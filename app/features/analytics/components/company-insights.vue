@@ -35,6 +35,7 @@ type MemberRow = {
   id: string;
   name: string;
   departmentName: string | null;
+  isActive: boolean;
   views: number;
   contacts: number;
 };
@@ -102,6 +103,15 @@ const chartOptions = computed(() =>
     y: wholeNumberYAxis([...viewCounts.value, ...contactCounts.value]),
     legend: true,
   })
+);
+
+const holderTab = ref<'active' | 'offboarded'>('active');
+const holderTabs = [
+  { label: 'Active', value: 'active' },
+  { label: 'Offboarded', value: 'offboarded' },
+];
+const visibleMembers = computed(() =>
+  props.members.filter((row) => row.isActive === (holderTab.value === 'active'))
 );
 
 const departmentItems = computed(() => [
@@ -219,14 +229,32 @@ const selectUi = {
     </div>
 
     <div class="rounded-lg bg-surface p-4 sm:p-6">
-      <h2
-        class="mb-6 text-xl leading-tight font-medium tracking-widest uppercase sm:text-2xl"
+      <div
+        class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
       >
-        By holder
-      </h2>
+        <h2
+          class="text-xl leading-tight font-medium tracking-widest uppercase sm:text-2xl"
+        >
+          By holder
+        </h2>
+        <UTabs
+          v-model="holderTab"
+          :items="holderTabs"
+          :content="false"
+          color="neutral"
+          variant="pill"
+          :ui="{
+            root: 'w-full sm:w-fit',
+            list: 'bg-raised w-full sm:w-fit rounded-lg p-1',
+            indicator: 'bg-surface',
+            trigger:
+              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-md px-4 py-2.5 grow sm:grow-0 whitespace-nowrap',
+          }"
+        />
+      </div>
       <div>
         <UTable
-          :data="members"
+          :data="visibleMembers"
           :columns="columns"
           :ui="{
             base: 'w-full min-w-225',

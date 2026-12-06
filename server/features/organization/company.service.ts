@@ -1287,6 +1287,7 @@ export async function companyInsights(
         id: cardAssignment.id,
         name: cardAssignment.holderName,
         departmentName: department.name,
+        endedAt: cardAssignment.endedAt,
       })
       .from(cardAssignment)
       .innerJoin(card, eq(card.id, cardAssignment.cardId))
@@ -1388,6 +1389,7 @@ export async function companyInsights(
         id: row.id,
         name: row.name,
         departmentName: row.departmentName,
+        isActive: row.endedAt === null,
         views: viewsByAssignment.get(row.id) ?? 0,
         contacts: contactsByAssignment.get(row.id) ?? 0,
       }))

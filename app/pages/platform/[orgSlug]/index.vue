@@ -83,6 +83,7 @@ const { data: companyInsights, refresh: refreshCompanyInsights } = useFetch<{
     id: string;
     name: string;
     departmentName: string | null;
+    isActive: boolean;
     views: number;
     contacts: number;
   }[];
