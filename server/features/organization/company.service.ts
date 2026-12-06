@@ -1022,6 +1022,7 @@ export async function listCompanyCards(organizationId: string) {
     .orderBy(desc(card.createdAt));
 
   const cardIds = rows.map((row) => row.card.id);
+  // Only the current holder's contacts: a new holder starts from zero.
   const counts = cardIds.length
     ? await db
         .select({
@@ -1029,6 +1030,13 @@ export async function listCompanyCards(organizationId: string) {
           value: sql<number>`count(*)::int`,
         })
         .from(contactExchange)
+        .innerJoin(
+          cardAssignment,
+          and(
+            eq(cardAssignment.id, contactExchange.cardAssignmentId),
+            isNull(cardAssignment.endedAt)
+          )
+        )
         .where(inArray(contactExchange.cardId, cardIds))
         .groupBy(contactExchange.cardId)
     : [];
