@@ -34,6 +34,7 @@ import type {
   UpdatePaymentItemRequest,
 } from '~~/shared/contracts/billing';
 import type { Collection } from '~~/shared/contracts/collection';
+import type { CompanyCard } from '~~/shared/contracts/company';
 import type {
   BrandAsset,
   BrandAssetKind,
@@ -80,6 +81,8 @@ export const adminQueryKeys = {
   feedback: (kind: FeedbackKind | 'all') =>
     [...adminQueryKeys.all, 'feedback', kind] as const,
   organizations: () => [...adminQueryKeys.all, 'organizations'] as const,
+  companyCards: (organizationId: string) =>
+    [...adminQueryKeys.all, 'company-cards', organizationId] as const,
   brandAssets: (organizationId: string) =>
     [...adminQueryKeys.all, 'brand-assets', organizationId] as const,
   cardImages: (name: string) =>
@@ -190,6 +193,26 @@ export function useAdminUploadsQuery(enabled: MaybeRefOrGetter<boolean>) {
     queryFn: () => $fetch<Collection<StoredUpload>>(url('uploads')),
     select: (collection) => collection.items,
     enabled: () => toValue(enabled),
+  });
+}
+
+export function useAdminCompanyCardsQuery(
+  organizationId: MaybeRefOrGetter<string | null>,
+  options: { enabled?: MaybeRefOrGetter<boolean> } = {}
+) {
+  return useQuery({
+    queryKey: computed(() =>
+      adminQueryKeys.companyCards(toValue(organizationId) ?? '')
+    ),
+    queryFn: () =>
+      $fetch<Collection<CompanyCard>>(
+        url(`organizations/${toValue(organizationId)}/company-cards`)
+      ),
+    select: (collection) => collection.items,
+    // Opening the slideover always refetches: payments and invites change these elsewhere.
+    staleTime: 0,
+    enabled: () =>
+      !!toValue(organizationId) && toValue(options.enabled ?? true),
   });
 }
 

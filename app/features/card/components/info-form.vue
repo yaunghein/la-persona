@@ -48,22 +48,13 @@ const companyFieldsLocked = computed(
     card.value?.organization.type === ORGANIZATION_TYPES.COMPANY &&
     !props.isCompanyManager
 );
-const { data: departments, refresh: loadDepartments } = useFetch<{
-  items: { id: string; name: string }[];
-}>(() => `/api/organizations/${String(route.params.orgSlug)}/departments`, {
-  immediate: false,
-  watch: false,
-});
-watch(
-  () => props.isCompanyManager,
-  (isManager) => {
-    if (isManager) loadDepartments();
-  },
-  { immediate: true }
+const { data: departments } = useDepartmentsQuery(
+  () => String(route.params.orgSlug),
+  { enabled: () => !!props.isCompanyManager }
 );
 const departmentItems = computed(() => [
   { label: 'No department', value: null as string | null },
-  ...(departments.value?.items ?? []).map((item) => ({
+  ...(departments.value ?? []).map((item) => ({
     label: item.name,
     value: item.id,
   })),

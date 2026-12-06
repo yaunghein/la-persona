@@ -6,6 +6,7 @@ import {
   ADMIN_SLIDEOVER_UI,
   type AdminPillTone,
 } from '~/features/admin/utils/admin-ui';
+import type { CompanyCard } from '~~/shared/contracts/company';
 
 const open = defineModel<boolean>('open', { required: true });
 const props = defineProps<{ organizationId: string | null }>();
@@ -19,19 +20,6 @@ type Draft = {
   role: 'admin' | 'member';
   freeMonth: boolean;
   paid: boolean;
-};
-
-type ListedCard = {
-  id: string;
-  firstName: string;
-  lastName: string | null;
-  position: string;
-  email: string | null;
-  holderName: string | null;
-  inviteEmail: string | null;
-  state: string;
-  subscriptionStatus: string | null;
-  periodEnd: string | null;
 };
 
 function blankDraft(): Draft {
@@ -99,21 +87,11 @@ function removeDraft(index: number) {
   drafts.value = drafts.value.filter((_, item) => item !== index);
 }
 
-const { data, refresh } = useFetch<{ items: ListedCard[] }>(
-  () =>
-    props.organizationId
-      ? (`/api/admin/organizations/${props.organizationId}/company-cards` as string)
-      : '',
-  { immediate: false, watch: false }
+const { data, refetch: refetchCards } = useAdminCompanyCardsQuery(
+  () => props.organizationId,
+  { enabled: open }
 );
-const cards = computed(() => data.value?.items ?? []);
-
-watch(
-  () => [open.value, props.organizationId] as const,
-  ([isOpen, organizationId]) => {
-    if (isOpen && organizationId) refresh();
-  }
-);
+const cards = computed(() => data.value ?? []);
 
 const paidCount = computed(() => drafts.value.filter((row) => row.paid).length);
 
@@ -167,14 +145,14 @@ function subscriptionPill(status: string | null): {
   return SUBSCRIPTION_PILLS[status] ?? { label: 'Active', tone: 'neutral' };
 }
 
-function cardTitle(card: ListedCard) {
+function cardTitle(card: CompanyCard) {
   if (card.state === 'vacant') return 'Vacant';
   if (card.holderName) return card.holderName;
   if (card.state === 'pending') return card.inviteEmail || 'Invite pending';
   return `${card.firstName} ${card.lastName ?? ''}`.trim();
 }
 
-function periodLabel(card: ListedCard) {
+function periodLabel(card: CompanyCard) {
   if (!card.periodEnd) return null;
   const date = format(new Date(card.periodEnd), 'd MMM yyyy');
   if (
@@ -226,7 +204,7 @@ async function createCards() {
     );
     drafts.value = [blankDraft()];
     isAmountEdited.value = false;
-    await refresh();
+    await refetchCards();
   } catch (error) {
     toast.add({
       title: 'Could not create cards',
@@ -262,7 +240,7 @@ async function recordPayment() {
     toast.add({ title: 'Payment recorded', color: 'success' });
     selectedIds.value = [];
     isRenewAmountEdited.value = false;
-    await refresh();
+    await refetchCards();
   } catch (error) {
     toast.add({
       title: 'Could not record payment',

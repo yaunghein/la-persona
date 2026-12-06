@@ -40,31 +40,21 @@ watch(
   { immediate: true }
 );
 const isDepartmentsOpen = ref(false);
-const { data: companySettings, refresh: refreshCompanySettings } = useFetch<{
-  name: string;
-  website: string;
-  logoUrl: string | null;
-  coverImageUrl: string | null;
-  departments: { id: string; name: string }[];
-}>(
-  () =>
-    `/api/organizations/${organizationSlug.value}/company-settings` as string,
-  { immediate: false, watch: false }
-);
+const { data: companySettings } = useCompanySettingsQuery(organizationSlug, {
+  enabled: isCompany,
+});
+// Immediate: a cached response is already here on a return visit.
 watch(
-  isCompany,
-  (value) => {
-    if (value) refreshCompanySettings();
+  companySettings,
+  (settings) => {
+    if (!settings) return;
+    companyForm.name = settings.name;
+    companyForm.website = settings.website ?? '';
+    companyForm.logoUrl = settings.logoUrl ?? '';
+    companyForm.coverImageUrl = settings.coverImageUrl ?? '';
   },
   { immediate: true }
 );
-watch(companySettings, (settings) => {
-  if (!settings) return;
-  companyForm.name = settings.name;
-  companyForm.website = settings.website ?? '';
-  companyForm.logoUrl = settings.logoUrl ?? '';
-  companyForm.coverImageUrl = settings.coverImageUrl ?? '';
-});
 
 const displayLogo = computed(
   () =>
@@ -138,7 +128,12 @@ function openDepartments() {
 }
 
 function reloadDepartments() {
-  refreshCompanySettings();
+  queryClient.invalidateQueries({
+    queryKey: organizationQueryKeys.companySettings(organizationSlug.value),
+  });
+  queryClient.invalidateQueries({
+    queryKey: organizationQueryKeys.departments(organizationSlug.value),
+  });
 }
 
 const departmentSummary = computed(() => {
@@ -192,7 +187,9 @@ async function saveCompany() {
       }
     );
     await Promise.all([
-      refreshCompanySettings(),
+      queryClient.invalidateQueries({
+        queryKey: organizationQueryKeys.companySettings(organizationSlug.value),
+      }),
       queryClient.invalidateQueries({ queryKey: organizationQueryKeys.mine() }),
     ]);
     toast.add({ title: 'Company saved', color: 'success' });

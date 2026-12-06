@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { format } from 'date-fns';
 import type { DropdownMenuItem, TableColumn, TabsItem } from '@nuxt/ui';
+import { useQueryClient } from '@tanstack/vue-query';
 import type { CardDetail } from '~~/shared/contracts/card';
+import type { CompanyCard } from '~~/shared/contracts/company';
+import { organizationQueryKeys } from '~/features/organization/composables/use-user-organizations';
 import { DEFAULT_PHONE_COUNTRY_CODE } from '~~/shared/utils/phone';
 import {
   resolveSocialLinksForSubmission,
@@ -11,37 +14,22 @@ import {
 const props = defineProps<{ organizationSlug: string }>();
 const toast = useToast();
 
-type CompanyCard = {
-  id: string;
-  slug: string;
-  firstName: string;
-  lastName: string | null;
-  position: string;
-  email: string | null;
-  departmentId: string | null;
-  departmentName: string | null;
-  holderName: string | null;
-  state: 'active' | 'pending' | 'vacant';
-  subscriptionStatus: string | null;
-  periodEnd: string | null;
-  contactCount: number;
-  isLastAdmin: boolean;
-  userId: string | null;
-  memberId: string | null;
-  inviteId: string | null;
-  inviteEmail: string | null;
-};
-
 type MemberTab = 'all' | CompanyCard['state'];
 
-// Not awaited: both requests run in parallel and the page renders right away.
-const { data, refresh } = useFetch<{ items: CompanyCard[] }>(
-  () => `/api/organizations/${props.organizationSlug}/company-cards` as string
-);
-const { data: departments } = useFetch<{
-  items: { id: string; name: string }[];
-}>(() => `/api/organizations/${props.organizationSlug}/departments` as string);
-const cards = computed(() => data.value?.items ?? []);
+const queryClient = useQueryClient();
+const {
+  data,
+  isLoading: isCardsLoading,
+  error: cardsError,
+} = useCompanyCardsQuery(() => props.organizationSlug);
+const { data: departments } = useDepartmentsQuery(() => props.organizationSlug);
+const cards = computed(() => data.value ?? []);
+
+function refreshCards() {
+  return queryClient.invalidateQueries({
+    queryKey: organizationQueryKeys.companyCards(props.organizationSlug),
+  });
+}
 
 const searchQuery = ref('');
 const activeTab = ref<MemberTab>('all');
@@ -80,13 +68,12 @@ const { normalizeUrlWithHttps, normalizeLinkValuesWithHttps } =
 
 const departmentItems = computed(() => [
   { label: 'No department', value: null as string | null },
-  ...(departments.value?.items ?? []).map((item) => ({
+  ...(departments.value ?? []).map((item) => ({
     label: item.name,
     value: item.id,
   })),
 ]);
 
-const isSmUp = useMediaQuery('(min-width: 640px)');
 const tabCounts = computed(() => ({
   all: cards.value.length,
   active: cards.value.filter((card) => card.state === 'active').length,
@@ -95,14 +82,6 @@ const tabCounts = computed(() => ({
 }));
 const tabItems = computed<TabsItem[]>(() => {
   const counts = tabCounts.value;
-  if (isSmUp.value) {
-    return [
-      { label: `All cards (${counts.all})`, value: 'all' },
-      { label: `Active (${counts.active})`, value: 'active' },
-      { label: `Pending (${counts.pending})`, value: 'pending' },
-      { label: `Vacant (${counts.vacant})`, value: 'vacant' },
-    ];
-  }
   return [
     { label: `All (${counts.all})`, value: 'all' },
     { label: `Active (${counts.active})`, value: 'active' },
@@ -286,7 +265,7 @@ async function assignCard() {
           }
     );
     open.value = false;
-    await refresh();
+    await refreshCards();
   } catch (error) {
     showError('Could not send the invite', error);
   } finally {
@@ -305,7 +284,7 @@ async function confirmOffboard() {
     toast.add({ title: 'Member offboarded', color: 'success' });
     cardToOffboard.value = null;
     open.value = false;
-    await refresh();
+    await refreshCards();
   } catch (error) {
     showError('Could not offboard', error);
   } finally {
@@ -322,7 +301,7 @@ async function cancelInvite(card: CompanyCard) {
     });
     toast.add({ title: 'Invite cancelled', color: 'success' });
     open.value = false;
-    await refresh();
+    await refreshCards();
   } catch (error) {
     showError('Could not cancel', error);
   }
@@ -441,8 +420,22 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
       </div>
     </div>
 
-    <div v-if="!data" class="flex flex-col gap-2 pt-2 pb-6">
+    <div v-if="isCardsLoading" class="flex flex-col gap-2 pt-2 pb-6">
       <USkeleton v-for="i in 6" :key="i" class="h-16 w-full rounded-md" />
+    </div>
+    <div
+      v-else-if="cardsError && !data"
+      class="flex flex-col items-start gap-4 pt-2 pb-6"
+    >
+      <p class="text-sm text-subtle">
+        {{ apiErrorMessage(cardsError, 'Could not load the cards.') }}
+      </p>
+      <UButton
+        label="Try again"
+        color="neutral"
+        class="h-10 rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+        @click="refreshCards"
+      />
     </div>
     <div v-else class="shrink-0 pt-2 pb-6">
       <UTable

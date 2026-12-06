@@ -3,6 +3,7 @@ import type {
   CardAnalyticsSummary,
   CommunityInsightsData,
 } from '~~/shared/contracts/analytics';
+import type { CompanyInsights } from '~~/shared/contracts/company';
 import type { AnalyticsPeriod } from '~~/shared/utils/analytics-period';
 import { timezoneOffsetQuery } from '~~/shared/utils/datetime';
 
@@ -18,6 +19,18 @@ export const analyticsQueryKeys = {
   ) => [...analyticsQueryKeys.all, 'cards', scope, period, cardId] as const,
   community: (organizationSlug: string, period: AnalyticsPeriod) =>
     [...analyticsQueryKeys.all, 'community', organizationSlug, period] as const,
+  company: (
+    organizationSlug: string,
+    period: AnalyticsPeriod,
+    departmentId: string | null
+  ) =>
+    [
+      ...analyticsQueryKeys.all,
+      'company',
+      organizationSlug,
+      period,
+      departmentId,
+    ] as const,
 };
 
 export function useCardAnalyticsQuery(
@@ -71,5 +84,39 @@ export function useCommunityInsightsQuery(
       ),
     enabled: () =>
       !!toValue(organizationSlug) && toValue(options.enabled ?? true),
+  });
+}
+
+export function useCompanyInsightsQuery(
+  params: MaybeRefOrGetter<{
+    organizationSlug: string;
+    period: AnalyticsPeriod;
+    departmentId: string | null;
+  }>,
+  options: { enabled?: MaybeRefOrGetter<boolean> } = {}
+) {
+  return useQuery({
+    queryKey: computed(() => {
+      const { organizationSlug, period, departmentId } = toValue(params);
+      return analyticsQueryKeys.company(organizationSlug, period, departmentId);
+    }),
+    queryFn: () => {
+      const { organizationSlug, period, departmentId } = toValue(params);
+      return $fetch<CompanyInsights>(
+        `/api/organizations/${organizationSlug}/company-insights` as string,
+        {
+          query: {
+            period,
+            ...(departmentId ? { departmentId } : {}),
+            ...timezoneOffsetQuery(),
+          },
+        }
+      );
+    },
+    // Views and contacts keep coming in, so each visit refetches behind the cached numbers.
+    staleTime: 0,
+    enabled: () =>
+      !!toValue(params).organizationSlug && toValue(options.enabled ?? true),
+    placeholderData: keepPreviousData,
   });
 }

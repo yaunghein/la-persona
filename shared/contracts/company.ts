@@ -105,3 +105,52 @@ export const UpdateCompanySettingsRequest = z.object({
 export type UpdateCompanySettingsRequest = z.infer<
   typeof UpdateCompanySettingsRequest
 >;
+
+export type Department = { id: string; name: string };
+
+export type CompanyCard = {
+  id: string;
+  slug: string;
+  firstName: string;
+  lastName: string | null;
+  position: string;
+  email: string | null;
+  departmentId: string | null;
+  departmentName: string | null;
+  userId: string | null;
+  holderName: string | null;
+  memberId: string | null;
+  inviteId: string | null;
+  subscriptionStatus: string | null;
+  periodEnd: string | null;
+  inviteStatus: string | null;
+  inviteEmail: string | null;
+  contactCount: number;
+  isLastAdmin: boolean;
+  state: 'active' | 'pending' | 'vacant';
+};
+
+export type CompanySettings = {
+  name: string;
+  website: string;
+  logoUrl: string | null;
+  coverImageUrl: string | null;
+  departments: Department[];
+};
+
+export type CompanyInsights = {
+  views: number;
+  saves: number;
+  clicks: number;
+  contacts: number;
+  dailyViews: { date: string; count: number }[];
+  dailyContacts: { date: string; count: number }[];
+  members: {
+    id: string;
+    name: string;
+    departmentName: string | null;
+    isActive: boolean;
+    views: number;
+    contacts: number;
+  }[];
+};

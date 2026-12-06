@@ -3,7 +3,6 @@ import {
   DEFAULT_ANALYTICS_PERIOD,
   type AnalyticsPeriod,
 } from '~~/shared/utils/analytics-period';
-import { timezoneOffsetQuery } from '~~/shared/utils/datetime';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 
 definePageMeta({
@@ -67,47 +66,18 @@ watch(
 const communityPeriod = ref<AnalyticsPeriod>(DEFAULT_ANALYTICS_PERIOD);
 const companyPeriod = ref<AnalyticsPeriod>(DEFAULT_ANALYTICS_PERIOD);
 const companyDepartmentId = ref('all');
-const { data: companyDepartments, refresh: refreshCompanyDepartments } =
-  useFetch<{ items: { id: string; name: string }[] }>(
-    () => `/api/organizations/${orgSlug.value}/departments` as string,
-    { immediate: false, watch: false }
-  );
-const { data: companyInsights, refresh: refreshCompanyInsights } = useFetch<{
-  views: number;
-  saves: number;
-  clicks: number;
-  contacts: number;
-  dailyViews: { date: string; count: number }[];
-  dailyContacts: { date: string; count: number }[];
-  members: {
-    id: string;
-    name: string;
-    departmentName: string | null;
-    isActive: boolean;
-    views: number;
-    contacts: number;
-  }[];
-}>(
-  () => {
-    const department =
-      companyDepartmentId.value === 'all'
-        ? ''
-        : `&departmentId=${companyDepartmentId.value}`;
-    const { tzOffset } = timezoneOffsetQuery();
-    return `/api/organizations/${orgSlug.value}/company-insights?period=${companyPeriod.value}&tzOffset=${tzOffset}${department}` as string;
-  },
-  { immediate: false, watch: false }
-);
-watch(
-  [showCompanyAnalytics, companyPeriod, companyDepartmentId],
-  ([show]) => {
-    if (show) refreshCompanyInsights();
-  },
-  { immediate: true }
-);
-watch(showCompanyAnalytics, (show) => {
-  if (show) refreshCompanyDepartments();
+const { data: companyDepartments } = useDepartmentsQuery(orgSlug, {
+  enabled: showCompanyAnalytics,
 });
+const { data: companyInsights } = useCompanyInsightsQuery(
+  () => ({
+    organizationSlug: orgSlug.value,
+    period: companyPeriod.value,
+    departmentId:
+      companyDepartmentId.value === 'all' ? null : companyDepartmentId.value,
+  }),
+  { enabled: showCompanyAnalytics }
+);
 
 watch(orgSlug, () => {
   communityPeriod.value = DEFAULT_ANALYTICS_PERIOD;
@@ -141,7 +111,7 @@ const {
     :daily-views="companyInsights?.dailyViews ?? []"
     :daily-contacts="companyInsights?.dailyContacts ?? []"
     :members="companyInsights?.members ?? []"
-    :departments="companyDepartments?.items ?? []"
+    :departments="companyDepartments ?? []"
   />
 
   <div v-else-if="showCommunityInsights">

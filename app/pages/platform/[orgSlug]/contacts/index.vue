@@ -252,31 +252,12 @@ function clearFilters() {
 const { data: workspaceCards } = useWorkspaceCardsQuery({
   enabled: () => isPersonalWorkspace.value,
 });
-const { data: companyCards, refresh: refreshCompanyCards } = useFetch<{
-  items: {
-    id: string;
-    holderName: string | null;
-    firstName: string;
-    lastName: string | null;
-  }[];
-}>(() => `/api/organizations/${orgSlug.value}/company-cards` as string, {
-  immediate: false,
-  watch: false,
+const { data: companyCards } = useCompanyCardsQuery(orgSlug, {
+  enabled: isCompanyAdmin,
 });
-const { data: companyDepartments, refresh: refreshCompanyDepartments } =
-  useFetch<{ items: { id: string; name: string }[] }>(
-    () => `/api/organizations/${orgSlug.value}/departments` as string,
-    { immediate: false, watch: false }
-  );
-watch(
-  isCompanyAdmin,
-  (isAdmin) => {
-    if (!isAdmin) return;
-    refreshCompanyCards();
-    refreshCompanyDepartments();
-  },
-  { immediate: true }
-);
+const { data: companyDepartments } = useDepartmentsQuery(orgSlug, {
+  enabled: isCompanyAdmin,
+});
 
 const personalCardFilterItems = computed(() => [
   { label: 'All cards', value: 'all' },
@@ -290,7 +271,7 @@ const personalCardFilterItems = computed(() => [
 ]);
 const companyCardFilterItems = computed(() => [
   { label: 'All members', value: 'all' },
-  ...(companyCards.value?.items ?? []).map((item) => ({
+  ...(companyCards.value ?? []).map((item) => ({
     label:
       item.holderName ||
       `${item.firstName} ${item.lastName ?? ''}`.trim() ||
@@ -300,7 +281,7 @@ const companyCardFilterItems = computed(() => [
 ]);
 const departmentFilterItems = computed(() => [
   { label: 'All departments', value: 'all' },
-  ...(companyDepartments.value?.items ?? []).map((item) => ({
+  ...(companyDepartments.value ?? []).map((item) => ({
     label: item.name,
     value: item.id,
   })),

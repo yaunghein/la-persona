@@ -17,6 +17,16 @@ export const organizationQueryKeys = {
     [...organizationQueryKeys.all, 'join-link-preview', token] as const,
   invitee: (invitePath: string) =>
     [...organizationQueryKeys.all, 'invitee', invitePath] as const,
+  companyCards: (organizationSlug: string) =>
+    [...organizationQueryKeys.all, 'company-cards', organizationSlug] as const,
+  departments: (organizationSlug: string) =>
+    [...organizationQueryKeys.all, 'departments', organizationSlug] as const,
+  companySettings: (organizationSlug: string) =>
+    [
+      ...organizationQueryKeys.all,
+      'company-settings',
+      organizationSlug,
+    ] as const,
 };
 
 export function useUserOrganizations() {
