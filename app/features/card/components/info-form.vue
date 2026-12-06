@@ -24,6 +24,11 @@ import {
   cardHolderName,
 } from '~/features/card/utils/card-badge';
 
+const props = defineProps<{
+  /** A company admin editing a member's card: company fields unlock. */
+  isCompanyManager?: boolean;
+}>();
+
 const route = useRoute();
 const slug = computed(() => String(route.params.slug || ''));
 const toast = useToast();
@@ -39,8 +44,30 @@ const localPreviewUrl = ref<string | null>(null);
 
 const { data: card, isLoading } = useCardQuery(slug);
 const companyFieldsLocked = computed(
-  () => card.value?.organization.type === ORGANIZATION_TYPES.COMPANY
+  () =>
+    card.value?.organization.type === ORGANIZATION_TYPES.COMPANY &&
+    !props.isCompanyManager
 );
+const { data: departments, refresh: loadDepartments } = useFetch<{
+  items: { id: string; name: string }[];
+}>(() => `/api/organizations/${String(route.params.orgSlug)}/departments`, {
+  immediate: false,
+  watch: false,
+});
+watch(
+  () => props.isCompanyManager,
+  (isManager) => {
+    if (isManager) loadDepartments();
+  },
+  { immediate: true }
+);
+const departmentItems = computed(() => [
+  { label: 'No department', value: null as string | null },
+  ...(departments.value?.items ?? []).map((item) => ({
+    label: item.name,
+    value: item.id,
+  })),
+]);
 
 const {
   state,
@@ -56,6 +83,7 @@ const {
   email: '',
   website: '',
   avatarUrl: '',
+  departmentId: null as string | null,
   socials: [] as SocialFormLink[],
 }));
 const socialsListEl = ref<HTMLElement | null>(null);
@@ -150,6 +178,7 @@ watch(
       email: val.email ?? '',
       website: val.website ?? '',
       avatarUrl: val.avatarUrl ?? '',
+      departmentId: val.departmentId,
       socials: normalizeSocialLinksForForm(incomingSocials),
     });
   },
@@ -235,6 +264,7 @@ async function saveCardInfo(form: CardInfoForm) {
       ...resolvedPhoneFields(form.phone, form.phoneCountryCode),
       website: normalizeUrlWithHttps(form.website),
       ...(isAvatarChanged && { avatarUrl }),
+      ...(props.isCompanyManager && { departmentId: form.departmentId }),
       socials: normalizeLinkValuesWithHttps(
         resolveSocialLinksForSubmission(form.socials)
       ),
@@ -655,6 +685,25 @@ watch(isSocialSlideoverOpen, (open) => {
           <p v-if="companyFieldsLocked" class="mt-1 text-xs text-muted">
             Set by the company.
           </p>
+        </UFormField>
+        <UFormField
+          v-if="isCompanyManager"
+          label="Department"
+          name="departmentId"
+          class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        >
+          <USelect
+            v-model="state.departmentId"
+            :items="departmentItems"
+            value-key="value"
+            class="w-full"
+            :ui="{
+              base: 'h-[47px] w-full rounded-[4px] border border-line bg-raised px-4 text-sm text-ink',
+              content: 'border border-line bg-surface',
+              item: 'text-ink data-[highlighted]:bg-raised',
+              value: 'text-ink',
+            }"
+          />
         </UFormField>
         <UFormField
           label="Phone Number"

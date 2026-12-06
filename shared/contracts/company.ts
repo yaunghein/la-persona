@@ -77,6 +77,16 @@ export const AssignCompanyCardRequest = z.object({
 
 export type AssignCompanyCardRequest = z.infer<typeof AssignCompanyCardRequest>;
 
+/** One person's time on a company card, newest first. */
+export type CardHolder = {
+  id: string;
+  holderName: string;
+  holderEmail: string;
+  startedAt: string;
+  endedAt: string | null;
+  contactCount: number;
+};
+
 export const DepartmentRouteParams = OrganizationRouteParams.extend({
   departmentId: z.string().trim().min(1),
 });

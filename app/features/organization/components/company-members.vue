@@ -4,7 +4,6 @@ import type { DropdownMenuItem, TableColumn, TabsItem } from '@nuxt/ui';
 import type { CardDetail } from '~~/shared/contracts/card';
 import { DEFAULT_PHONE_COUNTRY_CODE } from '~~/shared/utils/phone';
 import {
-  normalizeSocialLinksForForm,
   resolveSocialLinksForSubmission,
   type SocialFormLink,
 } from '~~/shared/utils/social-links';
@@ -33,15 +32,6 @@ type CompanyCard = {
   inviteEmail: string | null;
 };
 
-type Holder = {
-  id: string;
-  holderName: string;
-  holderEmail: string;
-  startedAt: string;
-  endedAt: string | null;
-  contactCount: number;
-};
-
 type MemberTab = 'all' | CompanyCard['state'];
 
 // Not awaited: both requests run in parallel and the page renders right away.
@@ -61,7 +51,6 @@ const { siblingCount, showEdges } = usePaginationWindow();
 const isInfoOpen = ref(false);
 const open = ref(false);
 const selected = ref<CompanyCard | null>(null);
-const holders = ref<Holder[]>([]);
 const cardToOffboard = ref<CompanyCard | null>(null);
 const isOffboarding = ref(false);
 const isRemoveOpen = computed({
@@ -71,8 +60,8 @@ const isRemoveOpen = computed({
   },
 });
 
-// One form for every state: it edits a held or pending card and, on a vacant
-// card, fills in the new holder's details and sends their invite.
+// A vacant card's new holder: their full card details and the invite email.
+// Held and pending cards are edited on the card page instead.
 const cardForm = reactive({
   firstName: '',
   lastName: '',
@@ -163,10 +152,6 @@ function subscriptionWhen(status: string | null, periodEnd: string | null) {
   return `Through ${date}`;
 }
 
-function contactCountLabel(count: number) {
-  return count === 1 ? '1 contact' : `${count} contacts`;
-}
-
 const filteredCards = computed(() => {
   const query = searchQuery.value.trim().toLowerCase();
   return cards.value.filter((card) => {
@@ -224,24 +209,28 @@ function openInfo() {
   isInfoOpen.value = true;
 }
 
-function askOffboard(card: CompanyCard) {
-  cardToOffboard.value = card;
-}
-
 function showError(title: string, error: unknown) {
   toast.add({ title, description: apiErrorMessage(error), color: 'error' });
 }
 
-async function openCard(card: CompanyCard) {
+function cardPath(card: CompanyCard) {
+  return `/platform/${props.organizationSlug}/cards/${card.slug}`;
+}
+
+function openRow(card: CompanyCard) {
+  if (card.state === 'vacant') openAssign(card);
+  else navigateTo(cardPath(card));
+}
+
+async function openAssign(card: CompanyCard) {
   selected.value = card;
-  // A vacant card still carries the last holder's details; the new person
-  // starts blank and keeps only the role, department and website.
-  const isVacant = card.state === 'vacant';
+  // The card still carries the last holder's details; the new person starts
+  // blank and keeps only the role, department and website.
   Object.assign(cardForm, {
-    firstName: isVacant ? '' : card.firstName,
-    lastName: isVacant ? '' : (card.lastName ?? ''),
+    firstName: '',
+    lastName: '',
     position: card.position,
-    email: isVacant ? '' : (card.email ?? ''),
+    email: '',
     phone: '',
     phoneCountryCode: DEFAULT_PHONE_COUNTRY_CODE,
     website: '',
@@ -249,78 +238,57 @@ async function openCard(card: CompanyCard) {
     socials: [],
   });
   open.value = true;
-  holders.value = [];
   isCardLoading.value = true;
-  const [detail, history] = await Promise.allSettled([
-    $fetch<CardDetail>(`/api/cards/${card.slug}` as string),
-    $fetch<{ items: Holder[] }>(`/api/cards/${card.slug}/holders` as string),
-  ]);
-  if (selected.value?.id !== card.id) return;
-  holders.value = history.status === 'fulfilled' ? history.value.items : [];
-  // Stay disabled: saving without the loaded links would erase them.
-  if (detail.status === 'rejected') {
-    showError('Could not load the card', detail.reason);
-    return;
-  }
-  isCardLoading.value = false;
-  cardForm.website = detail.value.website ?? '';
-  if (!isVacant) {
-    cardForm.phone = detail.value.phone ?? '';
-    cardForm.phoneCountryCode =
-      detail.value.phoneCountryCode || DEFAULT_PHONE_COUNTRY_CODE;
-    cardForm.socials = normalizeSocialLinksForForm(detail.value.socials);
+  try {
+    const detail = await $fetch<CardDetail>(
+      `/api/cards/${card.slug}` as string
+    );
+    if (selected.value?.id !== card.id) return;
+    cardForm.website = detail.website ?? '';
+  } catch (error) {
+    showError('Could not load the card', error);
+  } finally {
+    isCardLoading.value = false;
   }
 }
 
-async function submitCard() {
+async function assignCard() {
   const card = selected.value;
   if (!card) return;
-  const body = {
-    firstName: cardForm.firstName,
-    lastName: cardForm.lastName,
-    position: cardForm.position,
-    email: cardForm.email,
-    phone: cardForm.phone,
-    phoneCountryCode: cardForm.phoneCountryCode,
-    website: normalizeUrlWithHttps(cardForm.website),
-    departmentId: cardForm.departmentId,
-    socials: normalizeLinkValuesWithHttps(
-      resolveSocialLinksForSubmission(cardForm.socials)
-    ).filter((link) => link.label && link.value),
-  };
   isSavingCard.value = true;
   try {
-    if (card.state === 'vacant') {
-      const assigned = await $fetch<{ emailSent: boolean }>(
-        `/api/cards/${card.slug}/invitations` as string,
-        { method: 'POST', body }
-      );
-      toast.add(
-        assigned.emailSent
-          ? { title: 'Invite sent', color: 'success' }
-          : {
-              title: "Card saved, but the email didn't send",
-              description: 'Use Resend invite to try\u00a0again.',
-              color: 'warning',
-            }
-      );
-      open.value = false;
-      await refresh();
-      return;
-    }
-    await $fetch(`/api/cards/${card.slug}` as string, {
-      method: 'PATCH',
-      body,
-    });
-    toast.add({ title: 'Card saved', color: 'success' });
-    await refresh();
-    const next = cards.value.find((item) => item.id === card.id);
-    if (next) selected.value = next;
-  } catch (error) {
-    showError(
-      card.state === 'vacant' ? 'Could not send the invite' : 'Could not save',
-      error
+    const assigned = await $fetch<{ emailSent: boolean }>(
+      `/api/cards/${card.slug}/invitations` as string,
+      {
+        method: 'POST',
+        body: {
+          firstName: cardForm.firstName,
+          lastName: cardForm.lastName,
+          position: cardForm.position,
+          email: cardForm.email,
+          phone: cardForm.phone,
+          phoneCountryCode: cardForm.phoneCountryCode,
+          website: normalizeUrlWithHttps(cardForm.website),
+          departmentId: cardForm.departmentId,
+          socials: normalizeLinkValuesWithHttps(
+            resolveSocialLinksForSubmission(cardForm.socials)
+          ).filter((link) => link.label && link.value),
+        },
+      }
     );
+    toast.add(
+      assigned.emailSent
+        ? { title: 'Invite sent', color: 'success' }
+        : {
+            title: "Card saved, but the email didn't send",
+            description: 'Use Resend invite to try\u00a0again.',
+            color: 'warning',
+          }
+    );
+    open.value = false;
+    await refresh();
+  } catch (error) {
+    showError('Could not send the invite', error);
   } finally {
     isSavingCard.value = false;
   }
@@ -382,9 +350,16 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
     {
       label: 'Edit card',
       icon: 'i-lucide-pencil',
-      onSelect: () => openCard(card),
+      to: cardPath(card),
     },
   ];
+  if (card.state === 'vacant') {
+    items.push({
+      label: 'Assign to someone new',
+      icon: 'i-lucide-user-plus',
+      onSelect: () => openAssign(card),
+    });
+  }
   if (card.state === 'active' && !card.isLastAdmin) {
     items.push({
       label: 'Offboard',
@@ -481,7 +456,7 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
           empty: 'py-16 text-center text-sm text-muted',
         }"
         class="hide-scrollbar w-full"
-        @select="(_event, row) => openCard(row.original)"
+        @select="(_event, row) => openRow(row.original)"
       >
         <template #name-cell="{ row }">
           <div class="flex flex-col gap-0.5">
@@ -569,7 +544,7 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
     v-model:open="open"
     side="right"
     inset
-    title="CARD"
+    title="Assign card"
     :ui="{
       header: 'border-b-2 border-raised px-6 py-6',
       title: 'text-sm font-medium tracking-[1.4px] text-ink uppercase',
@@ -577,11 +552,8 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
     }"
   >
     <template v-if="selected" #body>
-      <form class="flex flex-col gap-4 py-2" @submit.prevent="submitCard">
-        <p
-          v-if="selected.state === 'vacant'"
-          class="text-sm leading-relaxed text-subtle"
-        >
+      <form class="flex flex-col gap-4 py-2" @submit.prevent="assignCard">
+        <p class="text-sm leading-relaxed text-subtle">
           Fill in the new holder's details. They get an invite at this email to
           claim the&nbsp;card.
         </p>
@@ -595,11 +567,7 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
           <UFormField label="Position" :class="formFieldClass" required>
             <UInput v-model="cardForm.position" class="w-full" :ui="inputUi" />
           </UFormField>
-          <UFormField
-            label="Email"
-            :class="formFieldClass"
-            :required="selected.state === 'vacant'"
-          >
+          <UFormField label="Email" :class="formFieldClass" required>
             <UInput
               v-model="cardForm.email"
               type="email"
@@ -631,38 +599,9 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
         </fieldset>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <UButton
-            v-if="selected.state === 'active' && !selected.isLastAdmin"
-            type="button"
-            color="neutral"
-            variant="ghost"
-            label="Offboard"
-            class="h-10 cursor-pointer rounded-full px-5 text-sm"
-            @click="askOffboard(selected)"
-          />
-          <UButton
-            v-if="selected.state === 'pending'"
-            type="button"
-            color="neutral"
-            variant="ghost"
-            label="Resend invite"
-            class="h-10 cursor-pointer rounded-full px-5 text-sm"
-            @click="resendInvite(selected)"
-          />
-          <UButton
-            v-if="selected.state === 'pending'"
-            type="button"
-            color="neutral"
-            variant="ghost"
-            label="Cancel invite"
-            class="h-10 cursor-pointer rounded-full px-5 text-sm"
-            @click="cancelInvite(selected)"
-          />
-          <UButton
             type="submit"
-            :label="selected.state === 'vacant' ? 'Send invite' : 'Save'"
-            :leading-icon="
-              selected.state === 'vacant' ? 'i-lucide-send' : 'i-lucide-check'
-            "
+            label="Send invite"
+            leading-icon="i-lucide-send"
             :loading="isSavingCard"
             :disabled="isCardLoading"
             color="neutral"
@@ -670,57 +609,6 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
           />
         </div>
       </form>
-
-      <div class="mt-8 border-t border-raised pt-6">
-        <p class="text-xs font-medium tracking-widest text-subtle uppercase">
-          Holders
-        </p>
-        <ol v-if="holders.length" class="mt-4">
-          <li
-            v-for="(holder, index) in holders"
-            :key="holder.id"
-            class="grid grid-cols-[1rem_minmax(0,1fr)] gap-x-3"
-          >
-            <div class="flex flex-col items-center">
-              <span
-                class="mt-1.5 size-2 shrink-0 rounded-full"
-                :class="holder.endedAt ? 'bg-line' : 'bg-green'"
-              />
-              <span
-                v-if="index < holders.length - 1"
-                class="mt-1 w-px flex-1 bg-raised"
-              />
-            </div>
-            <div class="flex items-start justify-between gap-4 pb-5">
-              <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-ink">
-                  {{ holder.holderName }}
-                </p>
-                <p class="truncate text-sm text-subtle">
-                  {{ holder.holderEmail }}
-                </p>
-              </div>
-              <div class="shrink-0 text-right">
-                <p class="text-sm text-ink">
-                  {{ format(new Date(holder.startedAt), 'd MMM yyyy') }}
-                  –
-                  {{
-                    holder.endedAt
-                      ? format(new Date(holder.endedAt), 'd MMM yyyy')
-                      : 'Now'
-                  }}
-                </p>
-                <p class="text-xs text-subtle">
-                  {{ contactCountLabel(holder.contactCount) }}
-                </p>
-              </div>
-            </div>
-          </li>
-        </ol>
-        <p v-else class="py-3 text-sm text-subtle">
-          No one has held this card yet.
-        </p>
-      </div>
     </template>
   </USlideover>
 

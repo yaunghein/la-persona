@@ -35,6 +35,7 @@ export function toCardDetail(row: CardWithContext): CardDetail {
     cardBackUrl: card.cardBackUrl,
     visibility: card.visibility,
     organizationId: card.organizationId,
+    departmentId: card.departmentId,
     userId: card.userId,
     createdAt: card.createdAt.toISOString(),
     updatedAt: card.updatedAt.toISOString(),

@@ -754,7 +754,7 @@ test.describe('Part 5.7: Reassigning a vacant card', () => {
     await page
       .getByRole('button', { name: 'Actions for Vacant', exact: true })
       .click();
-    await page.getByRole('menuitem', { name: 'Edit card' }).click();
+    await page.getByRole('menuitem', { name: 'Assign to someone new' }).click();
     const panel = page.getByRole('dialog');
     await panel.getByLabel('First name').last().fill('Nina');
     await panel.getByLabel('Email').last().fill(m2);
@@ -1774,7 +1774,7 @@ test.describe('Part 5.14: Reliability', () => {
     await page
       .getByRole('button', { name: 'Actions for Vacant', exact: true })
       .click();
-    await page.getByRole('menuitem', { name: 'Edit card' }).click();
+    await page.getByRole('menuitem', { name: 'Assign to someone new' }).click();
     const panel = page.getByRole('dialog');
     await panel.getByLabel('First name').last().fill('Ivy');
     await panel.getByLabel('Email').last().fill(M3.email);

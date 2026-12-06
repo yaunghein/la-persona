@@ -4,6 +4,8 @@ import {
   CARD_PAYMENT_KINDS,
   type CardPaymentKind,
 } from '~~/shared/contracts/billing';
+import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
+import { roleHasPermission } from '~~/shared/permissions/organization';
 import {
   cardHolderName,
   isCommunityCard,
@@ -33,6 +35,28 @@ const isCommunity = computed(() => !!card.value && isCommunityCard(card.value));
 const isOrganization = computed(
   () => !!card.value && isOrganizationCard(card.value)
 );
+const { data: userOrgs } = useUserOrganizations();
+// Company admins open members' cards from the Members page.
+const isCompanyManager = computed(() => {
+  const org = userOrgs.value?.find((item) => item.slug === orgSlug.value);
+  return (
+    org?.type === ORGANIZATION_TYPES.COMPANY &&
+    roleHasPermission(org.role, 'card:readAll')
+  );
+});
+const backPath = computed(() =>
+  isCompanyManager.value
+    ? `/platform/${orgSlug.value}/members`
+    : `/platform/${orgSlug.value}/cards`
+);
+const backLabel = computed(() =>
+  isCompanyManager.value ? 'Back to members' : 'Back to cards'
+);
+const isHoldersOpen = ref(false);
+
+function openHolders() {
+  isHoldersOpen.value = true;
+}
 
 const { data: subscription } = useCardSubscriptionQuery(slug, {
   enabled: () => !!card.value && !isCommunity.value,
@@ -137,11 +161,11 @@ const activeTab = computed({
       This card does not exist or you do not have permission to access it.
     </p>
     <UButton
-      label="Back to Cards"
+      :label="isCompanyManager ? 'Back to Members' : 'Back to Cards'"
       icon="i-lucide-arrow-left"
       color="neutral"
       class="mt-2 h-10 text-sm rounded-full bg-ink px-5 font-medium text-ink-inverse hover:bg-ink/90"
-      :to="`/platform/${orgSlug}/cards`"
+      :to="backPath"
     />
   </div>
 
@@ -154,13 +178,13 @@ const activeTab = computed({
 
     <div class="flex flex-col gap-8 pt-2 sm:pt-0">
       <div class="flex min-w-0 items-start gap-3">
-        <UTooltip text="Back to cards">
+        <UTooltip :text="backLabel">
           <UButton
             icon="i-lucide-chevron-left"
             color="primary"
             class="size-7! bg-ink/5 mt-1 mr-1 sm:mr-2 text-ink hover:bg-ink/10 flex items-center justify-center"
-            aria-label="Back to cards"
-            :to="`/platform/${orgSlug}/cards`"
+            :aria-label="backLabel"
+            :to="backPath"
           />
         </UTooltip>
         <div class="mt-1 min-w-0 max-w-3xl">
@@ -215,10 +239,22 @@ const activeTab = computed({
           class="h-11 w-fit cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="openPremiumUpgrade"
         />
+        <UButton
+          v-if="isCompanyManager"
+          label="Holders"
+          leading-icon="i-lucide-history"
+          color="neutral"
+          :ui="{ leadingIcon: 'size-4' }"
+          class="h-11 w-fit cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="openHolders"
+        />
       </div>
     </div>
 
-    <CardInfoForm v-if="activeTab === 'contact'" />
+    <CardInfoForm
+      v-if="activeTab === 'contact'"
+      :is-company-manager="isCompanyManager"
+    />
     <CardWallpaperDownload v-if="activeTab === 'wallpaper'" />
 
     <BillingCardPaymentSlideover
@@ -227,6 +263,12 @@ const activeTab = computed({
       :card-slug="card.slug"
       :organization-slug="card.organization.slug"
       :kind="paymentKind"
+    />
+
+    <OrganizationCardHoldersSlideover
+      v-if="card && isCompanyManager"
+      v-model:open="isHoldersOpen"
+      :card-slug="card.slug"
     />
 
     <CardPendingApprovalInfo

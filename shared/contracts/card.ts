@@ -134,6 +134,7 @@ export type CardDetail = {
   cardBackUrl: string | null;
   visibility: CardVisibility;
   organizationId: string;
+  departmentId: string | null;
   userId: string | null;
   createdAt: string;
   updatedAt: string;
