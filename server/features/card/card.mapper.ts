@@ -55,7 +55,10 @@ export function toCardDetail(row: CardWithContext): CardDetail {
   };
 }
 
-export function toPublicCard(row: CardWithContext): PublicCard {
+export function toPublicCard(
+  row: CardWithContext,
+  hasPaidPeriod: boolean
+): PublicCard {
   const { card, subscription } = row;
   const status = subscriptionStatusOf(row);
   return {
@@ -84,6 +87,7 @@ export function toPublicCard(row: CardWithContext): PublicCard {
             status,
           }
         : null,
+    hasPaidPeriod,
     isPaused: false,
   };
 }

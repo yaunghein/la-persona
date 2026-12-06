@@ -1,4 +1,7 @@
-import { findCardWithContextBySlug } from '~~/server/features/card/card.repository';
+import {
+  existsPaidCurrentPeriod,
+  findCardWithContextBySlug,
+} from '~~/server/features/card/card.repository';
 import { toPublicCard } from '~~/server/features/card/card.mapper';
 import { cardActivity } from '~~/server/features/card/card.service';
 import {
@@ -34,11 +37,13 @@ export default defineEventHandler(
       throw unauthorized('Sign in to view this card.');
 
     const activity = cardActivity(card);
-    if (activity === 'ok') return toPublicCard(card);
+    if (activity === 'ok')
+      return toPublicCard(card, await existsPaidCurrentPeriod(card.card.id));
 
     // A lapsed card stays visible so shared links keep working; analytics and
     // contact exchanges stay off until it is extended.
-    if (activity === 'paused') return { ...toPublicCard(card), isPaused: true };
+    if (activity === 'paused')
+      return { ...toPublicCard(card, false), isPaused: true };
 
     // A vacant card that had a holder still carries their link: they have left.
     const hasLeft = await isCurrentLinkVacated(card.card.id);

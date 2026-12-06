@@ -110,16 +110,7 @@ const seoDescription = computed(() => {
   return `Connect with ${name} on LA PERSONA.`;
 });
 
-const shouldShowPoweredByLaPersona = computed(() => {
-  const plan = card.value?.plan;
-  const planCode = plan?.code;
-  const isTrial = plan?.isTrial || plan?.status === 'trial';
-
-  const isPremiumPlan = planCode === 'premium' || planCode === 'founder-club';
-  const isPaidStandardPlan = planCode === 'standard' && !isTrial;
-
-  return !isPremiumPlan && !isPaidStandardPlan;
-});
+const shouldShowPoweredByLaPersona = computed(() => !card.value?.hasPaidPeriod);
 
 usePageSeo({
   title: seoTitle,

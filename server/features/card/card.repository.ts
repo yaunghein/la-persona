@@ -2,9 +2,11 @@ import {
   and,
   desc,
   eq,
+  gt,
   inArray,
   isNotNull,
   isNull,
+  lte,
   ne,
   or,
   type SQL,
@@ -299,4 +301,30 @@ export async function removeCard(
       .set({ removedAt: new Date() })
       .where(and(eq(card.id, cardId), isNull(card.removedAt)));
   });
+}
+
+/**
+ * Whether someone paid for the term the card is in now. Trials, free months and
+ * complimentary plans have no paid item covering today.
+ */
+export async function existsPaidCurrentPeriod(cardId: string) {
+  const now = new Date();
+  const [row] = await db
+    .select({ id: subscriptionPaymentItem.id })
+    .from(subscriptionPaymentItem)
+    .innerJoin(
+      subscriptionPayment,
+      eq(subscriptionPayment.id, subscriptionPaymentItem.paymentId)
+    )
+    .where(
+      and(
+        eq(subscriptionPaymentItem.cardId, cardId),
+        eq(subscriptionPayment.status, 'approved'),
+        gt(subscriptionPaymentItem.amountMinor, 0),
+        lte(subscriptionPaymentItem.startAt, now),
+        gt(subscriptionPaymentItem.endAt, now)
+      )
+    )
+    .limit(1);
+  return Boolean(row);
 }

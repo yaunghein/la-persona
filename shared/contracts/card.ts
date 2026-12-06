@@ -167,12 +167,17 @@ export type PublicCard = Pick<
   /** Whether the card holder has a La Persona account (enables Seamless Exchange). */
   isClaimed: boolean;
   joinedAt: string;
-  /** Plan drives branding (e.g. the "Powered by LA PERSONA" badge on free plans). */
+  /** Shown to explain a paused card ("Your trial has wrapped up"). */
   plan: {
     code: string | null;
     isTrial: boolean;
     status: SubscriptionStatus;
   } | null;
+  /**
+   * Someone paid for the current term. Every other card (trial, free month,
+   * complimentary plan, lapsed) shows "Powered by LA PERSONA".
+   */
+  hasPaidPeriod: boolean;
   /**
    * The subscription ended: the card stays visible, but analytics
    * and contact exchanges are paused until it is extended.
