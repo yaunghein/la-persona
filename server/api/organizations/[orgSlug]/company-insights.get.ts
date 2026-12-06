@@ -2,10 +2,6 @@ import { z } from 'zod';
 import { companyInsights } from '~~/server/features/organization/company.service';
 import { AnalyticsQuery } from '~~/shared/contracts/analytics';
 import { OrganizationRouteParams } from '~~/shared/contracts/organization';
-import {
-  analyticsPeriodDays,
-  analyticsPeriodStart,
-} from '~~/shared/utils/analytics-period';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 
 export default defineEventHandler(async (event) => {
@@ -26,8 +22,8 @@ export default defineEventHandler(async (event) => {
   );
   return companyInsights(
     access.organization.id,
-    analyticsPeriodStart(query.period),
+    query.period,
     query.departmentId,
-    { days: analyticsPeriodDays(query.period), timezoneOffset: query.tzOffset }
+    query.tzOffset
   );
 });

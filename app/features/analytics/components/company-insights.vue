@@ -205,8 +205,13 @@ const selectUi = {
         Views and contacts
       </h2>
       <p class="mt-1 text-sm text-subtle">
-        Daily card opens and new contacts for the past
-        {{ analyticsPeriodDays(period) }}&nbsp;days
+        <template v-if="analyticsPeriodDays(period) === null">
+          Daily card opens and new contacts since the&nbsp;start
+        </template>
+        <template v-else>
+          Daily card opens and new contacts for the past
+          {{ analyticsPeriodDays(period) }}&nbsp;days
+        </template>
       </p>
       <div class="mt-4 h-60">
         <Line :data="chartData" :options="chartOptions as any" />

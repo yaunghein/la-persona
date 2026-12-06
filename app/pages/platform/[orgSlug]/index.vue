@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import type { AnalyticsPeriod } from '~~/shared/utils/analytics-period';
+import {
+  DEFAULT_ANALYTICS_PERIOD,
+  type AnalyticsPeriod,
+} from '~~/shared/utils/analytics-period';
 import { timezoneOffsetQuery } from '~~/shared/utils/datetime';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 
@@ -61,8 +64,8 @@ watch(
   { immediate: true }
 );
 
-const communityPeriod = ref<AnalyticsPeriod>('7d');
-const companyPeriod = ref<AnalyticsPeriod>('30d');
+const communityPeriod = ref<AnalyticsPeriod>(DEFAULT_ANALYTICS_PERIOD);
+const companyPeriod = ref<AnalyticsPeriod>(DEFAULT_ANALYTICS_PERIOD);
 const companyDepartmentId = ref('all');
 const { data: companyDepartments, refresh: refreshCompanyDepartments } =
   useFetch<{ items: { id: string; name: string }[] }>(
@@ -106,7 +109,7 @@ watch(showCompanyAnalytics, (show) => {
 });
 
 watch(orgSlug, () => {
-  communityPeriod.value = '7d';
+  communityPeriod.value = DEFAULT_ANALYTICS_PERIOD;
 });
 
 const {

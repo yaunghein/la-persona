@@ -15,14 +15,11 @@ import { db } from '~~/server/db';
 import { event, eventRegistration, member } from '~~/server/db/schema';
 import {
   ANALYTICS_PERIOD_OPTIONS,
-  analyticsPeriodDays,
+  analyticsChartDays,
   analyticsPeriodStart,
   type AnalyticsPeriod,
 } from '~~/shared/utils/analytics-period';
-import {
-  viewerRecentDays,
-  type TimezoneOffset,
-} from '~~/shared/utils/datetime';
+import type { TimezoneOffset } from '~~/shared/utils/datetime';
 import type { CommunityInsightsData } from '~~/shared/contracts/analytics';
 import { viewerDaySql } from '~~/server/utils/request-timezone';
 
@@ -190,8 +187,9 @@ export async function getCommunityInsights(
     dailyJoins.map((row) => [row.date, Number(row.value ?? 0)])
   );
 
-  const memberGrowthDays = viewerRecentDays(
-    analyticsPeriodDays(period) + 1,
+  const memberGrowthDays = analyticsChartDays(
+    period,
+    dailyJoins.map((row) => row.date),
     timezoneOffset
   );
   const memberGrowth = {

@@ -43,7 +43,12 @@ import type {
 } from '~~/shared/contracts/company';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 import { ROUTES } from '~~/shared/utils/routes';
-import { viewerRecentDays } from '~~/shared/utils/datetime';
+import {
+  type AnalyticsPeriod,
+  analyticsChartDays,
+  analyticsPeriodStart,
+} from '~~/shared/utils/analytics-period';
+import type { TimezoneOffset } from '~~/shared/utils/datetime';
 import { slugify } from '~~/shared/utils/slugify';
 import { viewerDaySql } from '~~/server/utils/request-timezone';
 import { effectiveSubscriptionStatus } from '~~/shared/utils/subscription';
@@ -1197,10 +1202,11 @@ export async function updateCompanySettings(
 
 export async function companyInsights(
   organizationId: string,
-  since: Date,
+  period: AnalyticsPeriod,
   departmentId?: string,
-  range: { days: number; timezoneOffset?: number } = { days: 30 }
+  timezoneOffset?: TimezoneOffset
 ) {
+  const since = analyticsPeriodStart(period);
   const inDepartment = departmentId
     ? inArray(
         analytics.cardId,
@@ -1219,11 +1225,8 @@ export async function companyInsights(
           .where(eq(card.departmentId, departmentId))
       )
     : undefined;
-  const viewDay = viewerDaySql(analytics.createdAt, range.timezoneOffset);
-  const contactDay = viewerDaySql(
-    contactExchange.createdAt,
-    range.timezoneOffset
-  );
+  const viewDay = viewerDaySql(analytics.createdAt, timezoneOffset);
+  const contactDay = viewerDaySql(contactExchange.createdAt, timezoneOffset);
   const [
     views,
     saves,
@@ -1361,7 +1364,11 @@ export async function companyInsights(
   const contactsByAssignment = new Map(
     contactCounts.map((row) => [row.id, row.value])
   );
-  const days = viewerRecentDays(range.days + 1, range.timezoneOffset);
+  const days = analyticsChartDays(
+    period,
+    [...dailyViewRows, ...dailyContactRows].map((row) => row.date),
+    timezoneOffset
+  );
   const fillDays = (rows: { date: string; count: number }[]) => {
     const byDay = new Map(rows.map((row) => [row.date, row.count]));
     return days.map((day) => ({

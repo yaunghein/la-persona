@@ -16,7 +16,10 @@ import type {
   CommunityEventPerformance,
   CommunityInsightsData,
 } from '~~/shared/contracts/analytics';
-import type { AnalyticsPeriod } from '~~/shared/utils/analytics-period';
+import {
+  DEFAULT_ANALYTICS_PERIOD,
+  type AnalyticsPeriod,
+} from '~~/shared/utils/analytics-period';
 
 ChartJS.register(
   Title,
@@ -33,7 +36,7 @@ const props = defineProps<{
 }>();
 
 const selectedPeriod = defineModel<AnalyticsPeriod>('period', {
-  default: '7d',
+  default: DEFAULT_ANALYTICS_PERIOD,
 });
 const isInfoOpen = ref(false);
 

@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { ANALYTICS_PERIODS } from '~~/shared/utils/analytics-period';
+import {
+  ANALYTICS_PERIODS,
+  DEFAULT_ANALYTICS_PERIOD,
+} from '~~/shared/utils/analytics-period';
 import { isTimezoneOffset } from '~~/shared/utils/datetime';
 
 export const CARD_INTERACTION_TYPES = [
@@ -36,9 +39,9 @@ export type RecordCardInteractionRequest = z.infer<
   typeof RecordCardInteractionRequest
 >;
 
-/** `?period=7d|30d|90d&cardId=&tzOffset=` (tzOffset groups by the viewer's day). */
+/** `?period=all|7d|30d|90d&cardId=&tzOffset=` (tzOffset groups by the viewer's day). */
 export const AnalyticsQuery = z.object({
-  period: z.enum(ANALYTICS_PERIODS).default('7d'),
+  period: z.enum(ANALYTICS_PERIODS).default(DEFAULT_ANALYTICS_PERIOD),
   cardId: z.string().trim().min(1).optional(),
   tzOffset: z.coerce.number().refine(isTimezoneOffset).optional(),
 });

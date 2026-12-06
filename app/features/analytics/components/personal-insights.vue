@@ -18,6 +18,7 @@ import {
 } from '~~/shared/constants/card-link-options';
 import {
   ANALYTICS_PERIOD_OPTIONS,
+  DEFAULT_ANALYTICS_PERIOD,
   analyticsPeriodDays,
   type AnalyticsPeriod,
 } from '~~/shared/utils/analytics-period';
@@ -42,7 +43,7 @@ const props = defineProps<{
 }>();
 
 const selectedCardId = ref('all');
-const selectedPeriod = ref<AnalyticsPeriod>('7d');
+const selectedPeriod = ref<AnalyticsPeriod>(DEFAULT_ANALYTICS_PERIOD);
 const { data: session } = await authClient.useSession(useFetch);
 const isInfoOpen = await useFirstVisitGuide('analytics');
 
@@ -50,7 +51,7 @@ watch(
   () => props.orgSlug,
   () => {
     selectedCardId.value = 'all';
-    selectedPeriod.value = '7d';
+    selectedPeriod.value = DEFAULT_ANALYTICS_PERIOD;
   }
 );
 
@@ -395,7 +396,13 @@ function openInfo() {
         Views Over Time
       </h2>
       <p class="mt-1 text-sm text-subtle">
-        Daily card opens for the past {{ analyticsPeriodDays(selectedPeriod) }}&nbsp;days
+        <template v-if="analyticsPeriodDays(selectedPeriod) === null">
+          Daily card opens since the&nbsp;start
+        </template>
+        <template v-else>
+          Daily card opens for the past
+          {{ analyticsPeriodDays(selectedPeriod) }}&nbsp;days
+        </template>
       </p>
       <div class="mt-4 h-60">
         <Line :data="chartData" :options="chartOptions as any" />
