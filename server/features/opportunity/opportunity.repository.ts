@@ -18,6 +18,7 @@ import {
   member,
   opportunity,
   opportunityApplication,
+  opportunityEmailOptOut,
   opportunityView,
   organization,
   user,
@@ -269,19 +270,20 @@ export async function listPeople(organizationId: string, userIds: string[]) {
   return people;
 }
 
-/** Members to email about an opportunity, minus anyone who already applied. */
+/** Members to email about an opportunity, minus anyone who already applied or turned these emails off. */
 export function listMemberRecipients(
   organizationId: string,
   opportunityId: string
 ) {
   return db
-    .select({ email: user.email, name: user.name })
+    .select({ userId: user.id, email: user.email, name: user.name })
     .from(member)
     .innerJoin(user, eq(user.id, member.userId))
     .where(
       and(
         eq(member.organizationId, organizationId),
-        sql`not exists (select 1 from ${opportunityApplication} where ${opportunityApplication.opportunityId} = ${opportunityId} and ${opportunityApplication.userId} = ${member.userId})`
+        sql`not exists (select 1 from ${opportunityApplication} where ${opportunityApplication.opportunityId} = ${opportunityId} and ${opportunityApplication.userId} = ${member.userId})`,
+        sql`not exists (select 1 from ${opportunityEmailOptOut} where ${opportunityEmailOptOut.organizationId} = ${organizationId} and ${opportunityEmailOptOut.userId} = ${member.userId})`
       )
     );
 }

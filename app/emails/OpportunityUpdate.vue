@@ -2,7 +2,7 @@
 import EmailButton from './components/EmailButton.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
-import { noWidows } from './components/email-styles';
+import { noWidows, headingStyle } from './components/email-styles';
 
 // One layout for every opportunity email: announcement, application received,
 // new application and each status change. Defaults are devtools preview data.
@@ -39,15 +39,7 @@ withDefaults(
 
 <template>
   <EmailLayout :preview="preview">
-    <EHeading
-      as="h4"
-      style="
-        margin: 0;
-        font-weight: 600;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-      "
-    >
+    <EHeading as="h4" :style="headingStyle">
       {{ heading }}
     </EHeading>
     <EText style="margin: 12px 0 0">Hi&nbsp;{{ recipientName }},</EText>

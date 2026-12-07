@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LOGO_CONTENT_TYPES } from '~~/shared/contracts/media';
 import type { CommunitySettingsFormValues } from '~~/shared/contracts/organization';
 
 const props = defineProps<{
@@ -135,8 +136,24 @@ function onCoverFileChange(event: Event) {
   localCoverPreviewUrl.value = URL.createObjectURL(file);
 }
 
-function onLogoFileChange(event: Event) {
+/** Logos show in email headers, where some apps (Outlook) can't show WebP. */
+function takeLogoFile(event: Event) {
   const file = takeImageFile(event, 'Logo');
+  if (!file) return null;
+  if (!(LOGO_CONTENT_TYPES as readonly string[]).includes(file.type)) {
+    toast.add({
+      title: 'Choose a JPG or PNG',
+      description: 'Logos must be JPG or PNG.',
+      color: 'warning',
+    });
+    (event.target as HTMLInputElement).value = '';
+    return null;
+  }
+  return file;
+}
+
+function onLogoFileChange(event: Event) {
+  const file = takeLogoFile(event);
   if (!file) return;
   if (localLogoPreviewUrl.value) URL.revokeObjectURL(localLogoPreviewUrl.value);
   selectedLogoFile.value = file;
@@ -157,12 +174,14 @@ function clearFileSelection(
 
 async function uploadSettingsImage(
   file: File,
-  options: { maxSizeMB: number; maxWidthOrHeight: number }
+  options: { maxSizeMB: number; maxWidthOrHeight: number },
+  purpose: 'image' | 'logo' = 'image'
 ) {
   const fileKey = await uploadImage(
     file,
     { organizationSlug: organizationSlug.value },
-    options
+    options,
+    purpose
   );
   return fileKey;
 }
@@ -171,10 +190,11 @@ async function onUpdate() {
   isUploadingImage.value = true;
   try {
     if (selectedLogoFile.value) {
-      const logoUrl = await uploadSettingsImage(selectedLogoFile.value, {
-        maxSizeMB: 0.8,
-        maxWidthOrHeight: 1200,
-      });
+      const logoUrl = await uploadSettingsImage(
+        selectedLogoFile.value,
+        { maxSizeMB: 0.8, maxWidthOrHeight: 1200 },
+        'logo'
+      );
       if (!logoUrl) throw new Error('Upload failed');
       patch('logoUrl', logoUrl);
       clearFileSelection(
@@ -308,17 +328,20 @@ onUnmounted(() => {
               id="community-logo-input"
               type="file"
               class="hidden"
-              accept="image/*"
+              :accept="LOGO_CONTENT_TYPES.join(',')"
               @change="onLogoFileChange"
             />
-            <UButton
-              label="Upload Photo"
-              leading-icon="i-lucide-upload"
-              color="neutral"
-              size="sm"
-              class="h-8 cursor-pointer rounded-full bg-raised pr-4 pl-3 text-xs font-medium text-ink hover:bg-line"
-              @click="triggerFilePicker('community-logo-input')"
-            />
+            <div class="flex flex-col items-start gap-1.5">
+              <UButton
+                label="Upload Photo"
+                leading-icon="i-lucide-upload"
+                color="neutral"
+                size="sm"
+                class="h-8 cursor-pointer rounded-full bg-raised pr-4 pl-3 text-xs font-medium text-ink hover:bg-line"
+                @click="triggerFilePicker('community-logo-input')"
+              />
+              <p class="text-xs text-subtle">JPG or PNG, up to 5&nbsp;MB</p>
+            </div>
           </div>
         </div>
 
@@ -328,6 +351,18 @@ onUnmounted(() => {
             class="w-full"
             :ui="inputUi"
             @update:model-value="patch('name', String($event))"
+          />
+        </UFormField>
+
+        <UFormField
+          label="Brand Color"
+          :description="'Colors the buttons in emails your community\u00A0sends.'"
+          :class="formFieldClass"
+          :ui="{ description: 'mb-2 max-w-lg text-sm text-subtle' }"
+        >
+          <UiBrandColorField
+            :model-value="form.brandColor"
+            @update:model-value="patch('brandColor', $event)"
           />
         </UFormField>
 

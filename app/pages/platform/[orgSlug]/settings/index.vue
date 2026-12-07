@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query';
+import { LOGO_CONTENT_TYPES } from '~~/shared/contracts/media';
 import { UpdateCommunitySettingsRequest } from '~~/shared/contracts/organization';
 import type { CommunitySettingsFormValues } from '~~/shared/contracts/organization';
 import { organizationQueryKeys } from '~/features/organization/composables/use-user-organizations';
@@ -23,6 +24,7 @@ const companyForm = reactive({
   website: '',
   logoUrl: '',
   coverImageUrl: '',
+  brandColor: '',
 });
 const isSavingCompany = ref(false);
 const selectedLogoFile = ref<File | null>(null);
@@ -52,6 +54,7 @@ watch(
     companyForm.website = settings.website ?? '';
     companyForm.logoUrl = settings.logoUrl ?? '';
     companyForm.coverImageUrl = settings.coverImageUrl ?? '';
+    companyForm.brandColor = settings.brandColor ?? '';
   },
   { immediate: true }
 );
@@ -97,8 +100,24 @@ function onCoverFileChange(event: Event) {
   localCoverPreviewUrl.value = URL.createObjectURL(file);
 }
 
-function onLogoFileChange(event: Event) {
+/** Logos show in email headers, where some apps (Outlook) can't show WebP. */
+function takeLogoFile(event: Event) {
   const file = takeImageFile(event, 'Logo');
+  if (!file) return null;
+  if (!(LOGO_CONTENT_TYPES as readonly string[]).includes(file.type)) {
+    toast.add({
+      title: 'Choose a JPG or PNG',
+      description: 'Logos must be JPG or PNG.',
+      color: 'warning',
+    });
+    (event.target as HTMLInputElement).value = '';
+    return null;
+  }
+  return file;
+}
+
+function onLogoFileChange(event: Event) {
+  const file = takeLogoFile(event);
   if (!file) return;
   if (localLogoPreviewUrl.value) URL.revokeObjectURL(localLogoPreviewUrl.value);
   selectedLogoFile.value = file;
@@ -150,7 +169,8 @@ async function saveCompany() {
       companyForm.logoUrl = await uploadImage(
         selectedLogoFile.value,
         { organizationSlug: organizationSlug.value },
-        { maxSizeMB: 0.8, maxWidthOrHeight: 1200 }
+        { maxSizeMB: 0.8, maxWidthOrHeight: 1200 },
+        'logo'
       );
       clearFileSelection(
         localLogoPreviewUrl,
@@ -183,6 +203,9 @@ async function saveCompany() {
           ...(companyForm.coverImageUrl !== (loaded?.coverImageUrl ?? '') && {
             coverImageUrl: companyForm.coverImageUrl,
           }),
+          ...(companyForm.brandColor !== (loaded?.brandColor ?? '') && {
+            brandColor: companyForm.brandColor || null,
+          }),
         },
       }
     );
@@ -211,6 +234,7 @@ const emptyForm = (): CommunitySettingsFormValues => ({
   whyJoin: '',
   coverImageUrl: '',
   logoUrl: '',
+  brandColor: '',
   splineUrl: '',
   wallpaperUrl: '',
   cardBackUrl: '',
@@ -281,6 +305,9 @@ function saveSettings(values: CommunitySettingsFormValues) {
       ...(values.logoUrl !== loaded?.logoUrl && { logoUrl: values.logoUrl }),
       ...(values.coverImageUrl !== loaded?.coverImageUrl && {
         coverImageUrl: values.coverImageUrl,
+      }),
+      ...(values.brandColor !== loaded?.brandColor && {
+        brandColor: values.brandColor || null,
       }),
     }),
     {
@@ -400,18 +427,21 @@ function retry() {
             id="company-logo-input"
             type="file"
             class="hidden"
-            accept="image/*"
+            :accept="LOGO_CONTENT_TYPES.join(',')"
             @change="onLogoFileChange"
           />
-          <UButton
-            type="button"
-            label="Upload Photo"
-            leading-icon="i-lucide-upload"
-            color="neutral"
-            size="sm"
-            class="h-8 cursor-pointer rounded-full bg-raised pr-4 pl-3 text-xs font-medium text-ink hover:bg-line"
-            @click="triggerFilePicker('company-logo-input')"
-          />
+          <div class="flex flex-col items-start gap-1.5">
+            <UButton
+              type="button"
+              label="Upload Photo"
+              leading-icon="i-lucide-upload"
+              color="neutral"
+              size="sm"
+              class="h-8 cursor-pointer rounded-full bg-raised pr-4 pl-3 text-xs font-medium text-ink hover:bg-line"
+              @click="triggerFilePicker('company-logo-input')"
+            />
+            <p class="text-xs text-subtle">JPG or PNG, up to 5&nbsp;MB</p>
+          </div>
         </div>
       </div>
 
@@ -443,6 +473,15 @@ function retry() {
           />
         </UFormField>
       </div>
+
+      <UFormField
+        label="Brand Color"
+        description="Colors the buttons in emails your company&nbsp;sends."
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        :ui="{ description: 'mb-2 max-w-lg text-sm text-subtle' }"
+      >
+        <UiBrandColorField v-model="companyForm.brandColor" />
+      </UFormField>
 
       <div
         class="flex items-center justify-between gap-4 border-t border-raised pt-6"

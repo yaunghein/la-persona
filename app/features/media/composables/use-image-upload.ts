@@ -1,5 +1,8 @@
 import imageCompression from 'browser-image-compression';
-import type { UploadTicket } from '~~/shared/contracts/media';
+import type {
+  CreateOrganizationUploadRequest,
+  UploadTicket,
+} from '~~/shared/contracts/media';
 
 export type ImageUploadTarget =
   | { organizationSlug: string }
@@ -19,8 +22,8 @@ export async function uploadImage(
   file: File,
   target: ImageUploadTarget,
   compression: ImageCompressionOptions,
-  /** `receipt` stores the file privately (payment screenshots). */
-  purpose: 'image' | 'receipt' = 'image'
+  /** `receipt` stores the file privately (payment screenshots); `logo` allows JPG or PNG only. */
+  purpose: CreateOrganizationUploadRequest['purpose'] = 'image'
 ): Promise<string> {
   const compressed = await imageCompression(file, compression);
   const request = {

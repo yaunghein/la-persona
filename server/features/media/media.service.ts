@@ -1,5 +1,6 @@
 import { createUploadTicket } from '~~/server/lib/object-storage';
 import type {
+  CreateOrganizationUploadRequest,
   CreateUploadRequest,
   UploadContentType,
 } from '~~/shared/contracts/media';
@@ -22,7 +23,7 @@ export function receiptKeyPrefix(organizationId: string) {
 export function issueOrganizationUploadTicket(
   organizationId: string,
   request: CreateUploadRequest,
-  purpose: 'image' | 'receipt' = 'image'
+  purpose: CreateOrganizationUploadRequest['purpose'] = 'image'
 ) {
   const folder =
     purpose === 'receipt'

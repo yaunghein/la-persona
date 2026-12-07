@@ -1,15 +1,27 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, inject } from 'vue';
+import { BUTTON_COLOR_KEY, DEFAULT_BUTTON_COLOR } from './email-styles';
 
 const props = withDefaults(
   defineProps<{ href: string; inline?: boolean; light?: boolean }>(),
   { inline: false, light: false }
 );
 
+const fill = inject(BUTTON_COLOR_KEY, DEFAULT_BUTTON_COLOR);
+
+/** Dark text on light brand colors (YIQ brightness), white otherwise. */
+function readableTextColor(hex: string) {
+  const value = parseInt(hex.slice(1), 16);
+  const r = (value >> 16) & 255;
+  const g = (value >> 8) & 255;
+  const b = value & 255;
+  return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#121212' : '#ffffff';
+}
+
 const colors = computed(() =>
   props.light
     ? 'background: #ffffff; color: #121212'
-    : 'background: #121212; color: #ffffff'
+    : `background: ${fill}; color: ${readableTextColor(fill)}`
 );
 </script>
 
@@ -27,7 +39,7 @@ const colors = computed(() =>
     v-else
     :href="href"
     target="_blank"
-    :style="`display: block; margin: 32px auto; ${colors}; padding: 14px 24px; border-radius: 999px; text-align: center; font-size: 14px; text-decoration: none`"
+    :style="`display: block; margin: 24px 0; ${colors}; padding: 16px 24px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; text-decoration: none`"
   >
     <slot />
   </EButton>

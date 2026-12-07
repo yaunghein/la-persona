@@ -1,34 +1,48 @@
 <script setup lang="ts">
 defineProps<{
-  rows: { label: string; value: string }[];
+  /** `href` makes the value a link styled as plain text (mailto:, tel:). */
+  rows: { label: string; value: string; href?: string }[];
 }>();
 </script>
 
 <template>
-  <EContainer style="margin: 24px 0">
-    <template v-for="row in rows" :key="row.label">
-      <EText
+  <table
+    role="presentation"
+    cellpadding="0"
+    cellspacing="0"
+    style="margin: 24px 0; border-collapse: collapse"
+  >
+    <tr v-for="row in rows" :key="row.label">
+      <td
         style="
-          margin: 0;
-          font-size: 11px;
-          color: #888888;
-          text-transform: uppercase;
-          letter-spacing: 1px;
+          padding: 5px 20px 5px 0;
+          font-size: 14px;
+          line-height: 1.5;
+          font-weight: 700;
+          white-space: nowrap;
+          vertical-align: top;
         "
       >
-        {{ row.label }}
-      </EText>
-      <EText
+        {{ row.label }}:
+      </td>
+      <td
         style="
-          margin: 4px 0 20px;
-          font-weight: 600;
-          font-size: 15px;
+          padding: 5px 0;
+          font-size: 14px;
+          line-height: 1.5;
+          vertical-align: top;
           white-space: pre-wrap;
           word-break: break-word;
         "
       >
-        {{ row.value || 'N/A' }}
-      </EText>
-    </template>
-  </EContainer>
+        <a
+          v-if="row.href && row.value"
+          :href="row.href"
+          style="color: #121212; text-decoration: none"
+          >{{ row.value }}</a
+        >
+        <template v-else>{{ row.value || 'N/A' }}</template>
+      </td>
+    </tr>
+  </table>
 </template>

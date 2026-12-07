@@ -12,6 +12,7 @@ import {
   subscriptionPaymentItem,
   session,
 } from '~~/server/db/schema';
+import { PLATFORM_SENDER } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
 import { env } from '~~/env';
 import { cardNeedsSetup } from '~~/shared/utils/card-setup';
@@ -191,9 +192,13 @@ export async function sendOnboardingInvitationEmail(params: {
 }) {
   await sendEmail({
     to: [params.email],
-    subject: 'Your LA PERSONA card is ready',
+    fromName: PLATFORM_SENDER,
+    subject: 'Your digital card is ready',
     html: await renderEmailComponent('OnboardingInvitation', {
       inviteUrl: buildOnboardingInvitationLink(params.invitationId),
+      recipient: { email: params.email },
+      reason:
+        'You received this because LA PERSONA made a digital card for this email.',
     }),
   });
 }

@@ -130,7 +130,13 @@ export async function createOrganization(
 
 /** Organizers are stored as `admin` and only Thakhin invites them. */
 async function sendOrganizerInvitation(
-  organization: { id: string; name: string },
+  organization: {
+    id: string;
+    name: string;
+    type: OrganizationType;
+    logo: string | null;
+    brandColor: string | null;
+  },
   email: string,
   inviterId: string
 ) {
@@ -145,7 +151,7 @@ async function sendOrganizerInvitation(
   });
   const emails = sendOrganizerInvitationEmail({
     to: invitation.email,
-    organizationName: organization.name,
+    organization,
     invitationId: invitation.id,
   });
   return { invitation, emails };
@@ -224,12 +230,14 @@ export async function describeOrganization(
           ...setting,
           name: organization.name,
           logo: organization.logo,
+          brandColor: organization.brandColor,
         })
       : null,
     company: isCompany
       ? {
           website: companySetting?.website ?? '',
           logoUrl: organization.logo ?? '',
+          brandColor: organization.brandColor ?? '',
           coverImageUrl: companySetting?.coverUrl ?? '',
           splineUrl: companySetting?.splineUrl ?? '',
           backgroundTheme: companySetting?.backgroundTheme ?? 'dark',
@@ -291,6 +299,10 @@ export async function updateOrganization(
     slug: changes.slug,
     ...(writesCommunity && changes.logoUrl !== undefined
       ? { logo: changes.logoUrl }
+      : {}),
+    ...(existing.type !== ORGANIZATION_TYPES.PERSONAL &&
+    changes.brandColor !== undefined
+      ? { brandColor: changes.brandColor }
       : {}),
   });
   if (!updated) throw notFound('Organization');

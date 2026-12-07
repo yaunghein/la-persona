@@ -94,7 +94,13 @@ import {
   type TimezoneOffset,
 } from '~~/shared/utils/datetime';
 
-type Organization = { id: string; name: string; slug: string };
+type Organization = {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  brandColor: string | null;
+};
 
 const TREND_MAX_DAYS = 90;
 

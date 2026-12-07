@@ -6,6 +6,7 @@ import {
   boolean,
   index,
   uniqueIndex,
+  varchar,
 } from 'drizzle-orm/pg-core';
 
 export const user = pgTable('user', {
@@ -93,6 +94,8 @@ export const organization = pgTable(
     name: text('name').notNull(),
     slug: text('slug').notNull().unique(),
     logo: text('logo'),
+    /** `#rrggbb` for email buttons; null falls back to the platform dark. */
+    brandColor: varchar('brand_color', { length: 7 }),
     createdAt: timestamp('created_at').notNull(),
     metadata: text('metadata'),
     type: text('type')

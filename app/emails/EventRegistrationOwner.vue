@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import EmailButton from './components/EmailButton.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
+import { headingStyle } from './components/email-styles';
 
 // Defaults are sample data for the email renderer devtools preview.
 const props = withDefaults(
@@ -50,15 +51,7 @@ const rows = computed(() => [
 
 <template>
   <EmailLayout :preview="`${attendeeName} registered for ${eventTitle}`">
-    <EHeading
-      as="h4"
-      style="
-        margin: 0;
-        font-weight: 600;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-      "
-    >
+    <EHeading as="h4" :style="headingStyle">
       {{ pending ? 'New registration to review' : 'New registration' }}
     </EHeading>
     <EText style="margin: 12px 0 0; line-height: 1.5">

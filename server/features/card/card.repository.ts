@@ -37,6 +37,8 @@ function selectCardsWithContext() {
         name: organization.name,
         slug: organization.slug,
         type: organization.type,
+        logo: organization.logo,
+        brandColor: organization.brandColor,
       },
       subscription: {
         status: cardSubscription.status,

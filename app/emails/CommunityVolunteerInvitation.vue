@@ -2,6 +2,7 @@
 import EmailButton from './components/EmailButton.vue';
 import EmailFallbackLink from './components/EmailFallbackLink.vue';
 import EmailLayout from './components/EmailLayout.vue';
+import { sectionLabelStyle, headingStyle } from './components/email-styles';
 
 defineProps<{
   inviterName: string;
@@ -14,7 +15,7 @@ defineProps<{
   <EmailLayout
     :preview="`${inviterName} invited you to volunteer with ${organizationName}`"
   >
-    <EHeading as="h4" style="margin: 0; font-weight: 600; letter-spacing: 1px">
+    <EHeading as="h4" :style="headingStyle">
       YOU'RE INVITED TO&nbsp;VOLUNTEER
     </EHeading>
     <EText style="margin: 12px 0 0; line-height: 1.5">
@@ -23,7 +24,7 @@ defineProps<{
       volunteer on <strong style="font-weight: 900">LA&nbsp;PERSONA</strong>.
     </EText>
 
-    <EText style="margin: 32px 0 0">AS A&nbsp;VOLUNTEER</EText>
+    <EText :style="sectionLabelStyle">AS A&nbsp;VOLUNTEER</EText>
     <EText style="margin: 8px 0 0 8px; line-height: 1.5">
       • Check in attendees at community events<br />
       • Get your community card<br />

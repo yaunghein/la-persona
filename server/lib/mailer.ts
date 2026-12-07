@@ -18,27 +18,57 @@ const smtp = env.SMTP_URL ? createTransport(env.SMTP_URL) : null;
 // Each batch email is its own SES request; groups of 10 stay under the send rate.
 const BATCH_SIZE = 10;
 
-export const sendEmail = async (params: {
+type EmailMessage = {
   to: string[];
+  /** Display name beside the address; see `server/lib/email-sender.ts`. */
+  fromName: string;
   subject: string;
   html: string;
   attachments?: { filename: string; content: Buffer }[];
-}) => {
+  /**
+   * Marks the email as bulk: it goes out from the updates subdomain with
+   * one-click unsubscribe headers (RFC 8058) pointing at this URL.
+   */
+  unsubscribeUrl?: string;
+};
+
+// Quotes and angle brackets would end the display name early; line breaks would inject headers.
+const cleanDisplayName = (name: string) =>
+  name.replace(/["<>\r\n\\]/g, '').trim();
+
+// SES takes the From header as is, so a non-ASCII name (Myanmar, emoji) needs RFC 2047 encoding.
+const encodeDisplayName = (name: string) =>
+  /^[\x20-\x7e]*$/.test(name)
+    ? `"${name}"`
+    : `=?UTF-8?B?${Buffer.from(name).toString('base64')}?=`;
+
+export const sendEmail = async ({
+  fromName,
+  unsubscribeUrl,
+  ...params
+}: EmailMessage) => {
   const text = convert(params.html, { wordwrap: false });
+  const address = unsubscribeUrl ? env.EMAIL_FROM_UPDATES : env.EMAIL_FROM;
+  const name = cleanDisplayName(fromName);
+  const headers = unsubscribeUrl
+    ? {
+        'List-Unsubscribe': `<${unsubscribeUrl}>`,
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      }
+    : undefined;
 
   if (smtp) {
     return smtp.sendMail({
-      from: env.EMAIL_FROM,
-      replyTo: env.EMAIL_REPLY_TO,
+      from: { name, address },
       text,
+      headers,
       ...params,
     });
   }
 
   return ses.send(
     new SendEmailCommand({
-      FromEmailAddress: env.EMAIL_FROM,
-      ReplyToAddresses: [env.EMAIL_REPLY_TO],
+      FromEmailAddress: `${encodeDisplayName(name)} <${address}>`,
       Destination: { ToAddresses: params.to },
       Content: {
         Simple: {
@@ -47,6 +77,9 @@ export const sendEmail = async (params: {
             Html: { Data: params.html, Charset: 'UTF-8' },
             Text: { Data: text, Charset: 'UTF-8' },
           },
+          Headers: headers
+            ? Object.entries(headers).map(([Name, Value]) => ({ Name, Value }))
+            : undefined,
           // Every attachment today is a PNG QR ticket. SES builds the MIME
           // part with the encoding given here; without BASE64 the binary breaks.
           Attachments: params.attachments?.map((attachment) => ({
@@ -68,7 +101,7 @@ export const sendEmail = async (params: {
  * report partial failures.
  */
 export const sendBatchEmails = async (
-  emails: { to: string; subject: string; html: string }[]
+  emails: (Omit<EmailMessage, 'to' | 'attachments'> & { to: string })[]
 ) => {
   const chunks: { to: string[]; error?: Error }[] = [];
   for (let start = 0; start < emails.length; start += BATCH_SIZE) {

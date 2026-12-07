@@ -1,5 +1,6 @@
 import { env } from '~~/env';
 import type { FormRecord } from '~~/server/features/form/form.repository';
+import { organizationSender } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
 import {
   emailErrorLabel,
@@ -10,7 +11,11 @@ import {
   type FormAnswers,
   type FormField,
 } from '~~/shared/contracts/form';
-import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
+import {
+  ORGANIZATION_TYPES,
+  type OrganizationType,
+} from '~~/shared/utils/constants';
+import { emailBrand } from '~~/shared/utils/email-brand';
 import { ROUTES } from '~~/shared/utils/routes';
 
 const TEMPLATE = 'form_submission_receipt';
@@ -21,7 +26,13 @@ export async function sendFormSubmissionReceipt(params: {
   form: FormRecord;
   fields: FormField[];
   answers: FormAnswers;
-  organization: { name: string; slug: string; type: string };
+  organization: {
+    name: string;
+    slug: string;
+    type: OrganizationType;
+    logo: string | null;
+    brandColor: string | null;
+  };
 }): Promise<EmailSendResult> {
   const to = [params.to];
   try {
@@ -38,9 +49,13 @@ export async function sendFormSubmissionReceipt(params: {
         params.organization.type === ORGANIZATION_TYPES.COMMUNITY
           ? `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.COMMUNITY.PUBLIC(params.organization.slug)}`
           : null,
+      brand: emailBrand(params.organization),
+      recipient: { email: params.to },
+      reason: `You received this because you filled in ${params.form.title} with this email.`,
     });
     await sendEmail({
       to,
+      fromName: organizationSender(params.organization),
       subject: `Thanks for your response to ${params.form.title}`,
       html,
     });

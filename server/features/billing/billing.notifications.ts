@@ -1,3 +1,4 @@
+import { PLATFORM_SENDER } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
 import { env } from '~~/env';
 import {
@@ -7,6 +8,8 @@ import {
 import { ROUTES } from '~~/shared/utils/routes';
 
 const platformUrl = () => `${env.BASE_URL}${ROUTES.PLATFORM.ROOT}`;
+const PAYMENT_REASON =
+  'You received this because you sent a payment on LA PERSONA.';
 
 function success(template: string, to: string[]): EmailSendResult {
   return { ok: true, template, to };
@@ -51,11 +54,14 @@ export async function sendPaymentSubmissionEmails(params: {
         recipientName: payerName || payer,
         bodyText: userBodyText,
         platformUrl: platformUrl(),
+        recipient: { email: payer, name: payerName },
+        reason: PAYMENT_REASON,
       }
     );
     await sendEmail({
       to: [payer],
-      subject: `LA PERSONA — We received your ${submissionTitle}`,
+      fromName: PLATFORM_SENDER,
+      subject: `We received your ${submissionTitle}`,
       html: userHtml,
     });
     results.push(success(userTemplate, [payer]));
@@ -79,6 +85,7 @@ export async function sendPaymentSubmissionEmails(params: {
       );
       await sendEmail({
         to: teamRecipients,
+        fromName: PLATFORM_SENDER,
         subject: `[LA PERSONA] ${submissionTitle} — ${payerName || payer}`,
         html: teamHtml,
       });
@@ -106,10 +113,13 @@ export async function sendPaymentApprovedEmail(params: {
       recipientName: payerName || to[0],
       bodyText,
       platformUrl: platformUrl(),
+      recipient: { email: to[0], name: payerName },
+      reason: PAYMENT_REASON,
     });
     await sendEmail({
       to,
-      subject: 'LA PERSONA — Your payment was approved',
+      fromName: PLATFORM_SENDER,
+      subject: 'Your payment was approved',
       html,
     });
     return [success(template, to)];
@@ -133,10 +143,13 @@ export async function sendPaymentRejectedEmail(params: {
       recipientName: payerName || to[0],
       bodyText,
       platformUrl: platformUrl(),
+      recipient: { email: to[0], name: payerName },
+      reason: PAYMENT_REASON,
     });
     await sendEmail({
       to,
-      subject: 'LA PERSONA — Update on your payment',
+      fromName: PLATFORM_SENDER,
+      subject: 'An update on your payment',
       html,
     });
     return [success(template, to)];

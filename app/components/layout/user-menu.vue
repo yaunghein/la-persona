@@ -50,6 +50,13 @@ const items = computed<DropdownMenuItem[][]>(() => [
   ],
   [
     {
+      label: 'Email preferences',
+      icon: 'i-lucide-mail',
+      to: ROUTES.PLATFORM.EMAIL_PREFERENCES,
+    },
+  ],
+  [
+    {
       label: 'Log out',
       icon: 'i-lucide-log-out',
       color: 'error',

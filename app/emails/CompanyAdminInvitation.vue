@@ -2,6 +2,7 @@
 import EmailButton from './components/EmailButton.vue';
 import EmailFallbackLink from './components/EmailFallbackLink.vue';
 import EmailLayout from './components/EmailLayout.vue';
+import { sectionLabelStyle } from './components/email-styles';
 
 defineProps<{
   organizationName: string;
@@ -20,7 +21,7 @@ defineProps<{
       company&nbsp;admin.
     </EText>
 
-    <EText style="margin: 32px 0 0">AS THE COMPANY&nbsp;ADMIN</EText>
+    <EText :style="sectionLabelStyle">AS THE COMPANY&nbsp;ADMIN</EText>
     <EText style="margin: 8px 0 0 8px; line-height: 1.5">
       • Share your own company&nbsp;card<br />
       • Manage cards and teams for your&nbsp;staff<br />

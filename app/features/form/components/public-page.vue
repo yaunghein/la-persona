@@ -43,6 +43,10 @@ const turnstileToken = ref<string | null>(null);
 const turnstileWidget = ref<{ reset: () => void }>();
 
 const fields = computed(() => form.value?.fields ?? []);
+// Companies are white-label; communities carry our badge.
+const isCompany = computed(
+  () => form.value?.organization.type === ORGANIZATION_TYPES.COMPANY
+);
 const isCommunity = computed(
   () => form.value?.organization.type === ORGANIZATION_TYPES.COMMUNITY
 );
@@ -282,7 +286,7 @@ function reloadPage() {
           <div
             class="mx-auto flex w-full max-w-120 flex-col items-center sm:max-w-md"
           >
-            <UiPoweredByLaPersona />
+            <UiPoweredByLaPersona v-if="!isCompany" />
           </div>
         </div>
       </template>
@@ -370,7 +374,7 @@ function reloadPage() {
               Your answers are shared with
               {{ form.organization.name }}.
             </p>
-            <UiPoweredByLaPersona />
+            <UiPoweredByLaPersona v-if="!isCompany" />
           </div>
         </div>
       </template>

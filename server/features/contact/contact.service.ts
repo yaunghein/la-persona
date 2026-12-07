@@ -28,8 +28,10 @@ import { toContactSummary } from '~~/server/features/contact/contact.mapper';
 import {
   sendContactExchangeEmail,
   sendContactExchangeVisitorEmail,
+  type CardOrganization,
   type ExchangedContact,
 } from '~~/server/features/contact/contact.notifications';
+import { findOrganizationById } from '~~/server/features/organization/community.repository';
 import { toCsv } from '~~/server/lib/csv';
 import type { EmailSendResult } from '~~/server/utils/wide-event';
 import type { Collection, Page } from '~~/shared/contracts/collection';
@@ -81,11 +83,18 @@ function cardAsExchangedContact(
   };
 }
 
+type ContactExchangeSend = {
+  to: string | null | undefined;
+  contact: ExchangedContact;
+  contactOrganization: CardOrganization | null;
+  recipientOrganization: CardOrganization | null;
+};
+
 function deliverContactExchangeEmails(
-  sends: { to: string | null | undefined; contact: ExchangedContact }[]
+  sends: ContactExchangeSend[]
 ): EmailDeliveries {
   const addressed = sends.filter(
-    (send): send is { to: string; contact: ExchangedContact } => !!send.to
+    (send): send is ContactExchangeSend & { to: string } => !!send.to
   );
   return {
     recipients: addressed.map((send) => send.to),
@@ -348,7 +357,10 @@ export async function exchangeContactViaForm(
     position: input.position || null,
   });
 
-  const ownerAccountEmail = await findCardOwnerEmail(ownerCard.id);
+  const [ownerAccountEmail, ownerOrganization] = await Promise.all([
+    findCardOwnerEmail(ownerCard.id),
+    findOrganizationById(ownerCard.organizationId),
+  ]);
   const visitor: ExchangedContact = {
     name: input.name,
     email: input.email || '',
@@ -363,7 +375,12 @@ export async function exchangeContactViaForm(
   if (ownerEmail) {
     recipients.push(ownerEmail);
     deliveries.push(
-      sendContactExchangeEmail({ to: ownerEmail, contact: visitor })
+      sendContactExchangeEmail({
+        to: ownerEmail,
+        contact: visitor,
+        contactOrganization: null,
+        recipientOrganization: ownerOrganization,
+      })
     );
   }
   if (input.email) {
@@ -374,6 +391,7 @@ export async function exchangeContactViaForm(
         recipientName: input.name,
         contact: cardAsExchangedContact(ownerCard, ownerAccountEmail),
         cardSlug: ownerCard.slug,
+        cardOrganization: ownerOrganization,
       })
     );
   }
@@ -463,8 +481,13 @@ export async function exchangeContactSeamlessly(
     toSide(visitorCard, ownerCard)
   );
 
-  const ownerEmail =
-    (await findCardOwnerEmail(ownerCard.id)) || ownerCard.email || '';
+  const [ownerAccountEmail, ownerOrganization, visitorOrganization] =
+    await Promise.all([
+      findCardOwnerEmail(ownerCard.id),
+      findOrganizationById(ownerCard.organizationId),
+      findOrganizationById(visitorCard.organizationId),
+    ]);
+  const ownerEmail = ownerAccountEmail || ownerCard.email || '';
   const visitorEmail = visitor.email || visitorCard.email || '';
 
   return {
@@ -476,10 +499,14 @@ export async function exchangeContactSeamlessly(
       {
         to: ownerEmail,
         contact: cardAsExchangedContact(visitorCard, visitorEmail),
+        contactOrganization: visitorOrganization,
+        recipientOrganization: ownerOrganization,
       },
       {
         to: visitorEmail,
         contact: cardAsExchangedContact(ownerCard, ownerEmail),
+        contactOrganization: ownerOrganization,
+        recipientOrganization: visitorOrganization,
       },
     ]),
   };
@@ -515,6 +542,8 @@ export async function exchangeContactWithLegacyCard(
           company: input.company || '',
           position: input.position || '',
         },
+        contactOrganization: null,
+        recipientOrganization: null,
       },
       {
         to: input.email,
@@ -525,6 +554,8 @@ export async function exchangeContactWithLegacyCard(
           company: '',
           position: '',
         },
+        contactOrganization: null,
+        recipientOrganization: null,
       },
     ]),
   };

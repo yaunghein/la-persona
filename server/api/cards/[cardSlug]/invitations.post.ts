@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
     cardId: access.card.card.id,
     organizationId: access.card.card.organizationId,
     inviterId: access.principal.user.id,
-    organizationName: access.card.organization.name,
+    organization: access.card.organization,
     request,
   });
   enrichLog(event, {

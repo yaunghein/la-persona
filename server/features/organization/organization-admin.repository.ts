@@ -175,7 +175,12 @@ export async function findOrganizationDetail(organizationId: string) {
 
 export async function updateOrganizationIdentity(
   organizationId: string,
-  values: { name: string; slug: string; logo?: string | null }
+  values: {
+    name: string;
+    slug: string;
+    logo?: string | null;
+    brandColor?: string | null;
+  }
 ) {
   const [row] = await db
     .update(organization)

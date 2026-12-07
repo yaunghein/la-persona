@@ -51,6 +51,7 @@ const editForm = reactive({
   guidelines: '',
   whyJoin: '',
   logoUrl: '',
+  brandColor: '',
   coverImageUrl: '',
   splineUrl: '',
   backgroundTheme: 'dark' as BackgroundTheme,
@@ -67,6 +68,7 @@ const { normalizeUrlWithHttps } = useUrlNormalization();
 
 const MEDIA_FIELDS = [
   'logoUrl',
+  'brandColor',
   'coverImageUrl',
   'splineUrl',
   'website',
@@ -84,7 +86,9 @@ function changedMedia() {
         field,
         field === 'website'
           ? normalizeUrlWithHttps(editForm.website)
-          : editForm[field],
+          : field === 'brandColor'
+            ? editForm.brandColor || null
+            : editForm[field],
       ]
     )
   );
@@ -160,6 +164,7 @@ async function openEdit(row: OrgRow) {
   editForm.guidelines = '';
   editForm.whyJoin = '';
   editForm.logoUrl = row.logo || '';
+  editForm.brandColor = '';
   editForm.coverImageUrl = '';
   editForm.splineUrl = '';
   editForm.backgroundTheme = 'dark';
@@ -188,6 +193,7 @@ async function openEdit(row: OrgRow) {
     editForm.whyJoin = detail.community.whyJoin;
   }
   editForm.logoUrl = brand.logoUrl;
+  editForm.brandColor = brand.brandColor;
   editForm.coverImageUrl = brand.coverImageUrl;
   editForm.splineUrl = brand.splineUrl;
   editForm.backgroundTheme = brand.backgroundTheme;
@@ -710,7 +716,11 @@ const selectMenuUi = {
               />
             </UFormField>
             <template v-if="isEditingCommunity || isEditingCompany">
-              <UFormField label="Logo URL" :class="formFieldClass">
+              <UFormField
+                label="Logo URL"
+                help="Use a JPG or PNG image, so it shows in every email&nbsp;app."
+                :class="formFieldClass"
+              >
                 <UInput
                   v-model="editForm.logoUrl"
                   placeholder="https://"
@@ -718,6 +728,13 @@ const selectMenuUi = {
                   size="xl"
                   :ui="inputUi"
                 />
+              </UFormField>
+              <UFormField
+                label="Brand color"
+                help="Colors the buttons in this organization's emails. Its admins can change it in&nbsp;Settings."
+                :class="formFieldClass"
+              >
+                <UiBrandColorField v-model="editForm.brandColor" />
               </UFormField>
               <UFormField label="Cover image URL" :class="formFieldClass">
                 <UInput

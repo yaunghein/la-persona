@@ -34,6 +34,7 @@ import {
 import type { Transaction } from '~~/server/features/billing/billing.repository';
 import { countOwners } from '~~/server/features/organization/community.repository';
 import { isUniqueViolation } from '~~/server/lib/db-errors';
+import { organizationSender } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
 import type { EmailSendResult } from '~~/server/utils/wide-event';
 import type {
@@ -42,7 +43,11 @@ import type {
   RecordCompanyPaymentRequest,
   UpdateCompanySettingsRequest,
 } from '~~/shared/contracts/company';
-import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
+import {
+  ORGANIZATION_TYPES,
+  type OrganizationType,
+} from '~~/shared/utils/constants';
+import { emailBrand } from '~~/shared/utils/email-brand';
 import { ROUTES } from '~~/shared/utils/routes';
 import {
   type AnalyticsPeriod,
@@ -360,9 +365,15 @@ export async function vacateCompanyCards(
 async function sendCompanyInvite(params: {
   invitationId: string;
   email: string;
-  organizationName: string;
+  organization: {
+    name: string;
+    type: OrganizationType;
+    logo: string | null;
+    brandColor: string | null;
+  };
   role: string;
 }): Promise<EmailSendResult> {
+  const companyName = params.organization.name;
   const inviteUrl = `${env.BASE_URL}${ROUTES.INVITE.COMMUNITY_ACCEPT(params.invitationId)}`;
   const to = [params.email];
   const template =
@@ -370,14 +381,21 @@ async function sendCompanyInvite(params: {
   try {
     const html = await renderEmailComponent(
       params.role === 'admin' ? 'CompanyAdminInvitation' : 'CompanyInvitation',
-      { organizationName: params.organizationName, inviteUrl }
+      {
+        organizationName: companyName,
+        inviteUrl,
+        brand: emailBrand(params.organization),
+        recipient: { email: params.email },
+        reason: `You received this because ${companyName} invited this email to LA PERSONA.`,
+      }
     );
     await sendEmail({
       to,
+      fromName: organizationSender(params.organization),
       subject:
         params.role === 'admin'
-          ? `You're invited to administer ${params.organizationName} on LA PERSONA`
-          : `You're invited to join ${params.organizationName} on LA PERSONA`,
+          ? `You're invited to manage ${companyName}`
+          : `You're invited to join ${companyName}`,
       html,
     });
     return { ok: true, template, to };
@@ -579,7 +597,7 @@ export async function createCompanyCards(params: {
       sendCompanyInvite({
         invitationId: item.invitationId,
         email: item.email,
-        organizationName: company.name,
+        organization: company,
         role: item.role,
       })
     )
@@ -838,7 +856,12 @@ export async function assignVacantCompanyCard(params: {
   cardId: string;
   organizationId: string;
   inviterId: string;
-  organizationName: string;
+  organization: {
+    name: string;
+    type: OrganizationType;
+    logo: string | null;
+    brandColor: string | null;
+  };
   request: AssignCompanyCardRequest;
 }) {
   const [target] = await db
@@ -947,7 +970,7 @@ export async function assignVacantCompanyCard(params: {
   const email = await sendCompanyInvite({
     invitationId,
     email: params.request.email,
-    organizationName: params.organizationName,
+    organization: params.organization,
     role: 'member',
   });
   return { invitationId, slug, email };
@@ -955,7 +978,13 @@ export async function assignVacantCompanyCard(params: {
 
 export async function resendCompanyCardInvite(cardId: string) {
   const [company] = await db
-    .select({ name: organization.name, holderId: card.userId })
+    .select({
+      name: organization.name,
+      type: organization.type,
+      logo: organization.logo,
+      brandColor: organization.brandColor,
+      holderId: card.userId,
+    })
     .from(card)
     .innerJoin(organization, eq(organization.id, card.organizationId))
     .where(eq(card.id, cardId))
@@ -981,7 +1010,7 @@ export async function resendCompanyCardInvite(cardId: string) {
   const email = await sendCompanyInvite({
     invitationId: pending.id,
     email: pending.email,
-    organizationName: company.name,
+    organization: company,
     role: pending.role ?? 'member',
   });
   return { invitationId: pending.id, email };
@@ -995,6 +1024,7 @@ export async function describeCompanySettings(organizationId: string) {
     name: company.name,
     website: setting?.website ?? '',
     logoUrl: company.logo,
+    brandColor: company.brandColor,
     coverImageUrl: setting?.coverUrl ?? null,
     departments: departments.items,
   };
@@ -1199,6 +1229,9 @@ export async function updateCompanySettings(
     .set({
       name: request.name,
       ...(request.logoUrl !== undefined ? { logo: request.logoUrl } : {}),
+      ...(request.brandColor !== undefined
+        ? { brandColor: request.brandColor }
+        : {}),
     })
     .where(eq(organization.id, organizationId));
   await ensureCompanySetting(organizationId);

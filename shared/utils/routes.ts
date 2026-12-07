@@ -8,6 +8,7 @@ const INVITE_ROOT = '/invite';
 export const ROUTES = {
   HOME: '/',
   SIGN_IN: '/sign-in',
+  UNSUBSCRIBE: (token: string) => `/unsubscribe/${token}`,
   EVENTS: {
     PUBLIC: (eventId: string) => `/events/${eventId}`,
     PUBLIC_MINGALARBAR: (eventId: string) =>
@@ -64,6 +65,7 @@ export const ROUTES = {
     ROOT: PLATFORM_ROOT,
     CARDS: `${PLATFORM_ROOT}/cards`,
     CONTACTS: `${PLATFORM_ROOT}/contacts`,
+    EMAIL_PREFERENCES: `${PLATFORM_ROOT}/email-preferences`,
   },
   THAKHIN: {
     ROOT: THAKHIN_ROOT,

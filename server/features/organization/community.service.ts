@@ -431,6 +431,7 @@ export async function describeCommunitySettings(
     ...setting,
     name: organization.name,
     logo: organization.logo,
+    brandColor: organization.brandColor,
   });
 }
 
@@ -455,6 +456,7 @@ export async function updateCommunitySettings(
   const organization = await updateOrganizationProfile(organizationId, {
     name: changes.name,
     logo: changes.logoUrl,
+    brandColor: changes.brandColor,
   });
   if (!organization) throw notFound('Community');
 
@@ -471,6 +473,7 @@ export async function updateCommunitySettings(
     ...setting,
     name: organization.name,
     logo: organization.logo,
+    brandColor: organization.brandColor,
   });
 }
 

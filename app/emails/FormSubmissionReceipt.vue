@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import EmailButton from './components/EmailButton.vue';
-import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
+import { headingStyle } from './components/email-styles';
 
 // Defaults are sample data for the email renderer devtools preview.
 const props = withDefaults(
@@ -28,15 +28,7 @@ const props = withDefaults(
 
 <template>
   <EmailLayout :preview="`Thanks for your response to ${props.formTitle}`">
-    <EHeading
-      as="h4"
-      style="
-        margin: 0;
-        font-weight: 600;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-      "
-    >
+    <EHeading as="h4" :style="headingStyle">
       Thanks for your response
     </EHeading>
     <EText style="margin: 12px 0 0; line-height: 1.5">
@@ -46,10 +38,30 @@ const props = withDefaults(
       >. Here's a copy for your&nbsp;records.
     </EText>
 
-    <EmailDetails :rows="props.answers" />
+    <!-- Questions can be long, so each answer sits under its question. -->
+    <EContainer style="margin: 24px 0">
+      <template v-for="answer in props.answers" :key="answer.label">
+        <EText
+          style="margin: 0; font-size: 14px; line-height: 1.5; font-weight: 700"
+        >
+          {{ answer.label }}
+        </EText>
+        <EText
+          style="
+            margin: 2px 0 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+          "
+        >
+          {{ answer.value || 'N/A' }}
+        </EText>
+      </template>
+    </EContainer>
 
     <template v-if="props.communityUrl">
-      <EText style="margin: 0; line-height: 1.5; font-weight: 600">
+      <EText style="margin: 0; line-height: 1.5; font-weight: 700">
         Join {{ props.organizationName }} on LA&nbsp;PERSONA
       </EText>
       <EText style="margin: 8px 0 0; line-height: 1.5">

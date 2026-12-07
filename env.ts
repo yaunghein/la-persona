@@ -23,8 +23,11 @@ const ServerEnv = PublicEnv.extend({
   LINKEDIN_CLIENT_SECRET: z.string().default(''),
   AWS_ACCESS_KEY: z.string(),
   AWS_SECRET_ACCESS_KEY: z.string(),
-  EMAIL_FROM: z.string(),
-  EMAIL_REPLY_TO: z.email(),
+  // Bare addresses; each email sets its own display name.
+  EMAIL_FROM: z.email(),
+  // Bulk mail (opportunity broadcasts) sends from its own subdomain so its
+  // reputation can't drag one-to-one emails into Gmail's Promotions tab.
+  EMAIL_FROM_UPDATES: z.email(),
   TURNSTILE_SECRET_KEY: z.string().min(1),
   SMTP_URL: z.string().optional(),
   DISABLE_RATE_LIMITS: z.stringbool().default(false),

@@ -3,6 +3,8 @@ import {
   firstName,
   formatEventDateTime,
 } from '~~/server/features/event/event-email-content';
+import { opportunityEmailOptOutUrls } from '~~/server/features/opportunity/opportunity-email-opt-out.service';
+import { organizationSender, personSender } from '~~/server/lib/email-sender';
 import { sendBatchEmails, sendEmail } from '~~/server/lib/mailer';
 import {
   emailErrorLabel,
@@ -13,6 +15,7 @@ import {
   type ApplicationStatus,
   type InterviewFormat,
 } from '~~/shared/contracts/opportunity';
+import { emailBrand } from '~~/shared/utils/email-brand';
 import { opportunityAbsoluteUrl } from '~~/shared/utils/routes';
 
 type EmailContent = {
@@ -22,14 +25,32 @@ type EmailContent = {
   details?: { label: string; value: string }[];
   note?: string | null;
   buttonLabel: string;
+  /** Defaults to the community; the organizer's heads-up comes from the applicant. */
+  fromName?: string;
+  reason: string;
 };
 
 type OpportunityContext = {
   id: string;
   title: string;
   companyName: string | null;
-  organization: { name: string; slug: string };
+  organization: {
+    id: string;
+    name: string;
+    slug: string;
+    logo: string | null;
+    brandColor: string | null;
+  };
 };
+
+// Opportunities only exist in communities (see authorizeOpportunityAccess).
+const community = (context: OpportunityContext) => ({
+  ...context.organization,
+  type: 'community' as const,
+});
+
+const applicantReason = (context: OpportunityContext) =>
+  `You received this because you applied for ${context.title}.`;
 
 const at = (context: OpportunityContext) =>
   context.companyName
@@ -53,8 +74,16 @@ async function sendOne(
       note: content.note ?? null,
       buttonLabel: content.buttonLabel,
       buttonUrl: opportunityAbsoluteUrl(context.organization.slug, context.id),
+      brand: emailBrand(community(context)),
+      recipient,
+      reason: content.reason,
     });
-    await sendEmail({ to, subject: content.subject, html });
+    await sendEmail({
+      to,
+      fromName: content.fromName ?? organizationSender(community(context)),
+      subject: content.subject,
+      html,
+    });
     return { ok: true, template, to };
   } catch (error) {
     return { ok: false, template, to, error: emailErrorLabel(error) };
@@ -70,6 +99,7 @@ export function sendApplicationReceived(
     heading: 'Application received',
     bodyText: `Thank you for applying for ${at(context)}! ${context.organization.name} has your application. You can follow every step in My Applications, and we'll email you as things move.`,
     buttonLabel: 'VIEW YOUR APPLICATION',
+    reason: applicantReason(context),
   });
 }
 
@@ -83,6 +113,8 @@ export function sendNewApplicationToOrganizer(
     heading: 'New application',
     bodyText: `${applicantName} just applied for ${at(context)}. Their community card and answers are waiting for you in Applications.`,
     buttonLabel: 'REVIEW APPLICATION',
+    fromName: personSender(applicantName),
+    reason: `You received this because you posted ${context.title} in ${context.organization.name}.`,
   });
 }
 
@@ -128,7 +160,7 @@ function interviewRows(interview: InterviewEmailDetails) {
 
 const STATUS_EMAILS: Record<
   Exclude<ApplicationStatus, 'applied' | 'interview'>,
-  (context: OpportunityContext) => Omit<EmailContent, 'note'>
+  (context: OpportunityContext) => Omit<EmailContent, 'note' | 'reason'>
 > = {
   in_review: (context) => ({
     subject: `Application in review: ${context.title}`,
@@ -143,13 +175,13 @@ const STATUS_EMAILS: Record<
     buttonLabel: 'VIEW YOUR APPLICATION',
   }),
   selected: (context) => ({
-    subject: `You have been selected: ${context.title}`,
+    subject: `You've been selected for ${context.title}`,
     heading: 'You have been selected',
     bodyText: `You did it! ${context.organization.name} selected you for ${at(context)}. The organizer will be in touch about next steps. We're so happy for you.`,
     buttonLabel: 'VIEW YOUR APPLICATION',
   }),
   not_selected: (context) => ({
-    subject: `Application outcome: ${context.title}`,
+    subject: `An update on your application for ${context.title}`,
     heading: 'Application update',
     bodyText: `Thank you for applying for ${at(context)}. ${context.organization.name} decided to move forward with other applicants this time. Please don't be discouraged: new opportunities are shared often, and your next one could be just around the corner.`,
     buttonLabel: 'EXPLORE OPPORTUNITIES',
@@ -180,18 +212,20 @@ export function sendApplicationStatusUpdate(
       details: interviewRows(update.interview),
       note: update.note,
       buttonLabel: 'VIEW YOUR APPLICATION',
+      reason: applicantReason(context),
     });
   }
   if (update.status === 'interview') return null;
   return sendOne(`opportunity_status_${update.status}`, applicant, context, {
     ...STATUS_EMAILS[update.status](context),
     note: update.note,
+    reason: applicantReason(context),
   });
 }
 
 /** One email per member; a reminder goes only to members who haven't applied. */
 export async function sendOpportunityAnnouncement(
-  recipients: { email: string; name: string | null }[],
+  recipients: { userId: string; email: string; name: string | null }[],
   context: OpportunityContext,
   options: { isReminder: boolean; deadline: string | null }
 ): Promise<EmailSendResult[]> {
@@ -206,27 +240,39 @@ export async function sendOpportunityAnnouncement(
     : null;
   try {
     const emails = await Promise.all(
-      recipients.map(async (recipient) => ({
-        to: recipient.email,
-        subject,
-        html: await renderEmailComponent('OpportunityUpdate', {
-          preview: subject,
-          heading: options.isReminder
-            ? 'Opportunity still open'
-            : 'New opportunity',
-          recipientName: firstName(null, recipient.name),
-          bodyText: options.isReminder
-            ? `Just a friendly reminder: ${at(context)} from ${context.organization.name} is still open, and there's still time to apply.`
-            : `${context.organization.name} just shared an opportunity you might love: ${at(context)}. Take a look and grab it before it closes.`,
-          details: deadline ? [{ label: 'Apply by', value: deadline }] : [],
-          note: null,
-          buttonLabel: 'SEE THE OPPORTUNITY',
-          buttonUrl: opportunityAbsoluteUrl(
-            context.organization.slug,
-            context.id
-          ),
-        }),
-      }))
+      recipients.map(async ({ userId, ...recipient }) => {
+        const unsubscribe = opportunityEmailOptOutUrls(
+          userId,
+          context.organization.id
+        );
+        return {
+          to: recipient.email,
+          fromName: organizationSender(community(context)),
+          subject,
+          unsubscribeUrl: unsubscribe.oneClickUrl,
+          html: await renderEmailComponent('OpportunityUpdate', {
+            preview: subject,
+            brand: emailBrand(community(context)),
+            recipient,
+            reason: `You received this because you're a member of ${context.organization.name}.`,
+            unsubscribeUrl: unsubscribe.pageUrl,
+            heading: options.isReminder
+              ? 'Opportunity still open'
+              : 'New opportunity',
+            recipientName: firstName(null, recipient.name),
+            bodyText: options.isReminder
+              ? `Just a friendly reminder: ${at(context)} from ${context.organization.name} is still open, and there's still time to apply.`
+              : `${context.organization.name} just shared an opportunity you might love: ${at(context)}. Take a look and grab it before it closes.`,
+            details: deadline ? [{ label: 'Apply by', value: deadline }] : [],
+            note: null,
+            buttonLabel: 'SEE THE OPPORTUNITY',
+            buttonUrl: opportunityAbsoluteUrl(
+              context.organization.slug,
+              context.id
+            ),
+          }),
+        };
+      })
     );
     const chunks = await sendBatchEmails(emails);
     return chunks.map((chunk) =>
@@ -263,9 +309,13 @@ export async function sendBulkDecline(
     const emails = await Promise.all(
       recipients.map(async (recipient) => ({
         to: recipient.email,
+        fromName: organizationSender(community(context)),
         subject: content.subject,
         html: await renderEmailComponent('OpportunityUpdate', {
           preview: content.subject,
+          brand: emailBrand(community(context)),
+          recipient,
+          reason: applicantReason(context),
           heading: content.heading,
           recipientName: firstName(null, recipient.name),
           bodyText: content.bodyText,

@@ -17,7 +17,13 @@ import {
   findPersonalOrganization,
 } from '~~/server/features/auth/account.repository';
 import { provisionPersonalOrganization } from '~~/server/features/auth/account.service';
+import { findOrganizationById } from '~~/server/features/organization/community.repository';
 import { sendEmail } from '~~/server/lib/mailer';
+import {
+  organizationSender,
+  PLATFORM_SENDER,
+} from '~~/server/lib/email-sender';
+import { emailBrand } from '~~/shared/utils/email-brand';
 import { ROUTES } from '~~/shared/utils/routes';
 
 const socialProviders: {
@@ -69,8 +75,14 @@ export const auth = betterAuth({
       sendMagicLink: async ({ email, url }, _ctx) => {
         await sendEmail({
           to: [email],
-          subject: 'Your LA PERSONA magic sign-in link',
-          html: await renderEmailComponent('MagicLink', { url }),
+          fromName: PLATFORM_SENDER,
+          subject: 'Your sign-in link',
+          html: await renderEmailComponent('MagicLink', {
+            url,
+            recipient: { email },
+            reason:
+              'You received this because someone asked to sign in to LA PERSONA with this email.',
+          }),
         });
       },
     }),
@@ -126,19 +138,31 @@ export const auth = betterAuth({
         inviter,
       }) => {
         const isVolunteer = role === 'volunteer';
+        const inviterName = inviter.user.name || 'A community organizer';
+        // better-auth's organization object doesn't type our `type` field.
+        const sender = (await findOrganizationById(invitedOrg.id)) ?? {
+          name: invitedOrg.name,
+          type: 'community' as const,
+          logo: null,
+          brandColor: null,
+        };
         await sendEmail({
           to: [email],
+          fromName: organizationSender(sender),
           subject: isVolunteer
-            ? `You're invited to volunteer with ${invitedOrg.name} on LA PERSONA`
-            : `You're invited to join ${invitedOrg.name} on LA PERSONA`,
+            ? `${inviterName} invited you to volunteer with ${invitedOrg.name}`
+            : `${inviterName} invited you to join ${invitedOrg.name}`,
           html: await renderEmailComponent(
             isVolunteer
               ? 'CommunityVolunteerInvitation'
               : 'CommunityInvitation',
             {
-              inviterName: inviter.user.name || 'A community organizer',
+              inviterName,
               organizationName: invitedOrg.name,
               inviteUrl: `${env.BASE_URL}${ROUTES.INVITE.COMMUNITY_ACCEPT(id)}`,
+              brand: emailBrand(sender),
+              recipient: { email },
+              reason: `You received this because ${inviterName} invited this email to ${invitedOrg.name}.`,
             }
           ),
         });

@@ -10,12 +10,14 @@ import type {
   AdminOpportunityRow,
   ApplicationStatus,
   ApplyToOpportunityRequest,
+  CommunityEmailPreference,
   CreateOpportunityRequest,
   MyApplication,
   MyApplicationSummary,
   OpportunityApplicationRow,
   OpportunityApplicationsPage,
   OpportunityDetail,
+  OpportunityEmailOptOut,
   OpportunityOrganizer,
   OpportunityStats,
   OpportunitySummary,
@@ -49,6 +51,10 @@ export const opportunityQueryKeys = {
   mine: () => [...opportunityQueryKeys.all, 'mine'] as const,
   admin: (page: number) =>
     [...opportunityQueryKeys.all, 'admin', page] as const,
+  emailPreferences: () =>
+    [...opportunityQueryKeys.all, 'email-preferences'] as const,
+  emailOptOut: (token: string) =>
+    [...opportunityQueryKeys.all, 'email-opt-out', token] as const,
 };
 
 const opportunityUrl = (opportunityId: string, path = ''): string =>
@@ -346,5 +352,64 @@ export function useUpdateApplicationStatusMutation() {
         { method: 'PATCH', body: request }
       ),
     onSuccess: invalidate,
+  });
+}
+
+export function useEmailPreferencesQuery() {
+  return useQuery({
+    queryKey: opportunityQueryKeys.emailPreferences(),
+    queryFn: () =>
+      $fetch<Collection<CommunityEmailPreference>>(
+        '/api/me/email-preferences' as string
+      ),
+    select: (collection) => collection.items,
+  });
+}
+
+export function useUpdateEmailPreferenceMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      organizationSlug,
+      opportunityEmails,
+    }: {
+      organizationSlug: string;
+      opportunityEmails: boolean;
+    }) =>
+      $fetch<CommunityEmailPreference>(
+        `/api/me/email-preferences/${organizationSlug}` as string,
+        { method: 'PATCH', body: { opportunityEmails } }
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: opportunityQueryKeys.emailPreferences(),
+      }),
+  });
+}
+
+const optOutUrl = (token: string): string =>
+  `/api/public/opportunity-email-opt-outs/${encodeURIComponent(token)}`;
+
+export function useEmailOptOutQuery(token: MaybeRefOrGetter<string>) {
+  return useQuery({
+    queryKey: computed(() => opportunityQueryKeys.emailOptOut(toValue(token))),
+    queryFn: () => $fetch<OpportunityEmailOptOut>(optOutUrl(toValue(token))),
+    enabled: () => !!toValue(token),
+    retry: false,
+  });
+}
+
+/** `optedOut: true` unsubscribes, `false` turns the emails back on. */
+export function useSetEmailOptOutMutation(token: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (optedOut: boolean) =>
+      $fetch<null>(optOutUrl(toValue(token)), {
+        method: optedOut ? 'POST' : 'DELETE',
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: opportunityQueryKeys.emailOptOut(toValue(token)),
+      }),
   });
 }

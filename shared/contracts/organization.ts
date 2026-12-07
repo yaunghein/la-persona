@@ -22,6 +22,14 @@ export const InvitationRouteParams = z.object({
   invitationId: z.string().trim().min(1),
 });
 
+/** `#rrggbb` for email buttons, stored lowercase; null clears it. */
+export const BrandColor = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-f]{6}$/i, 'Enter a 6-digit hex color like #2b5597')
+  .transform((value) => value.toLowerCase())
+  .nullable();
+
 export const JoinLinkRouteParams = z.object({
   token: z.string().trim().min(1).max(64),
 });
@@ -141,6 +149,8 @@ export type CommunitySettingsFormValues = {
   whyJoin: string;
   coverImageUrl: string;
   logoUrl: string;
+  /** Email button color; '' uses the platform dark. */
+  brandColor: string;
   splineUrl: string;
   wallpaperUrl: string;
   cardBackUrl: string;
@@ -172,6 +182,7 @@ export const UpdateCommunitySettingsRequest = z.object({
   whyJoin: richText,
   logoUrl: StoredImageReference.optional(),
   coverImageUrl: StoredImageReference.optional(),
+  brandColor: BrandColor.optional(),
   /** null clears the choice; omitted keeps it. */
   organizerMemberId: z.string().trim().min(1).nullable().optional(),
   foundedYear: z
@@ -212,6 +223,7 @@ export type PublicCommunity = Pick<
 export function toCommunitySettings(params: {
   name: string;
   logo?: string | null;
+  brandColor?: string | null;
   coverUrl?: string | null;
   description?: string | null;
   guidelines?: string | null;
@@ -229,6 +241,7 @@ export function toCommunitySettings(params: {
   return {
     name: params.name,
     logoUrl: params.logo?.trim() || '',
+    brandColor: params.brandColor ?? '',
     coverImageUrl: params.coverUrl?.trim() || '',
     description: params.description ?? '',
     guidelines: params.guidelines ?? '',
@@ -327,6 +340,7 @@ export const UpdateOrganizationRequest = z.object({
   whyJoin: optionalRichText,
   logoUrl: optionalAsset,
   coverImageUrl: optionalAsset,
+  brandColor: BrandColor.optional(),
   splineUrl: z
     .union([z.literal(''), z.url({ protocol: /^https$/ }).max(2048)])
     .optional(),
@@ -382,6 +396,7 @@ export type AdminOrganizationDetail = Omit<
   company: {
     website: string;
     logoUrl: string;
+    brandColor: string;
     coverImageUrl: string;
     splineUrl: string;
     backgroundTheme: BackgroundTheme;

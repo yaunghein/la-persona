@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
+import { headingStyle } from './components/email-styles';
 
 const props = defineProps<{
   kindLabel: string;
@@ -32,15 +33,7 @@ const rows = [
     >
       New submission
     </EText>
-    <EHeading
-      as="h4"
-      style="
-        margin: 4px 0 0;
-        font-weight: 600;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-      "
-    >
+    <EHeading as="h4" :style="`${headingStyle}; margin-top: 4px`">
       {{ kindLabel }}
     </EHeading>
 

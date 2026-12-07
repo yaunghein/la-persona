@@ -440,3 +440,30 @@ export function nextAnnouncementAt(
   );
   return next > now ? next : null;
 }
+
+// ── Opportunity email preferences ───────────────────────────────────────────
+
+export const OpportunityEmailOptOutRouteParams = z.object({
+  token: z.string().min(1).max(512),
+});
+
+/** What an unsubscribe link points at; opening it changes nothing. */
+export type OpportunityEmailOptOut = {
+  organizationName: string;
+  email: string;
+  isOptedOut: boolean;
+};
+
+/** One community on the member's Email preferences page. */
+export type CommunityEmailPreference = {
+  organization: { id: string; name: string; slug: string };
+  opportunityEmails: boolean;
+};
+
+export const UpdateCommunityEmailPreferenceRequest = z.object({
+  opportunityEmails: z.boolean(),
+});
+
+export type UpdateCommunityEmailPreferenceRequest = z.infer<
+  typeof UpdateCommunityEmailPreferenceRequest
+>;

@@ -24,10 +24,20 @@ export const CreateUploadRequest = z.object({
 
 export type CreateUploadRequest = z.infer<typeof CreateUploadRequest>;
 
-/** Members' uploads; payment receipts go to a private folder. */
+export const LOGO_CONTENT_TYPES = ['image/jpeg', 'image/png'] as const;
+
+/**
+ * Members' uploads; payment receipts go to a private folder. Logos show in
+ * email headers, and Outlook can't show WebP, so logos are JPG or PNG.
+ */
 export const CreateOrganizationUploadRequest = CreateUploadRequest.extend({
-  purpose: z.enum(['image', 'receipt']).default('image'),
-});
+  purpose: z.enum(['image', 'receipt', 'logo']).default('image'),
+}).refine(
+  (request) =>
+    request.purpose !== 'logo' ||
+    (LOGO_CONTENT_TYPES as readonly string[]).includes(request.contentType),
+  { path: ['contentType'], message: 'Logos must be JPG or PNG.' }
+);
 
 export type CreateOrganizationUploadRequest = z.infer<
   typeof CreateOrganizationUploadRequest

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import EmailButton from './components/EmailButton.vue';
 import EmailLayout from './components/EmailLayout.vue';
-import { noWidows } from './components/email-styles';
+import { noWidows, headingStyle } from './components/email-styles';
 
 defineProps<{
   recipientName: string;
@@ -12,9 +12,7 @@ defineProps<{
 
 <template>
   <EmailLayout preview="An update on your payment">
-    <EHeading as="h4" style="margin: 0; font-weight: 600; letter-spacing: 1px">
-      PAYMENT UPDATE
-    </EHeading>
+    <EHeading as="h4" :style="headingStyle"> PAYMENT UPDATE </EHeading>
     <EText style="margin: 12px 0 0">Hi&nbsp;{{ recipientName }},</EText>
     <EText style="margin: 8px 0 0; line-height: 1.5; white-space: pre-wrap">{{
       noWidows(bodyText)

@@ -51,7 +51,7 @@ const BROADCASTS: Record<
     logTemplate: 'event_after_event',
     statuses: ['checked_in'],
     sentAtColumn: 'afterEventEmailSentAt',
-    subject: (title) => `Thank you for being part of ${title}`,
+    subject: (title) => `Thanks for being part of ${title}`,
   },
 };
 
@@ -105,6 +105,12 @@ function buildProps(
     recipientName: firstName(recipient.cardFirstName, recipient.name),
     eventTitle: params.eventTitle,
     assetBaseUrl: content.details.assetBaseUrl,
+    brand: content.brand,
+    recipient: { email: recipient.email, name: recipient.name },
+    reason:
+      kind === 'after_event'
+        ? `You received this because you checked in to ${params.eventTitle}.`
+        : `You received this because you registered for ${params.eventTitle}.`,
   };
 
   if (kind === 'after_event') {
@@ -154,6 +160,7 @@ async function sendRemindersWithQr(
       ]);
       await sendEmail({
         to,
+        fromName: content.fromName,
         subject: params.subject,
         html,
         attachments: [{ filename: `${cardSlug}-qr.png`, content: qrPng }],
@@ -263,6 +270,7 @@ export async function sendEventBroadcastEmail(
         const emails = await Promise.all(
           sendable.map(async (recipient) => ({
             to: recipient.email,
+            fromName: content.fromName,
             subject,
             html: await renderEmailComponent(
               config.template,

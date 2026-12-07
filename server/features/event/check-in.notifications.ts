@@ -62,6 +62,9 @@ export async function sendEventCheckInEmail(
             contactExchangeImageUrl: content.images.contactExchangeUrl,
             contactsUrl: personalContactsUrl(),
             assetBaseUrl: content.details.assetBaseUrl,
+            brand: content.brand,
+            recipient: { email: account.email, name: account.name },
+            reason: `You received this because you checked in to ${params.event.title}.`,
           }),
           renderQrTicketPng(
             publicCardUrl(params.cardSlug),
@@ -70,6 +73,7 @@ export async function sendEventCheckInEmail(
         ]);
         await sendEmail({
           to,
+          fromName: content.fromName,
           subject: `You're checked in to ${params.event.title}`,
           html,
           attachments: [

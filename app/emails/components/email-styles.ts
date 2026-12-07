@@ -1,3 +1,16 @@
+import type { InjectionKey } from 'vue';
+
+/** Button fill the layout hands to every EmailButton: the brand color or this dark. */
+export const BUTTON_COLOR_KEY: InjectionKey<string> =
+  Symbol('email-button-color');
+export const DEFAULT_BUTTON_COLOR = '#121212';
+
+/** Boxed (non-event) emails: one heading and bold section labels. */
+export const headingStyle =
+  'margin: 0 0 4px; font-size: 16px; line-height: 1.5; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #121212';
+export const sectionLabelStyle =
+  'margin: 24px 0 0; font-size: 14px; line-height: 1.5; font-weight: 700';
+
 export const ink = 'color: #00041f';
 // text-wrap evens out lines where supported (Apple Mail); templates also join
 // each paragraph's last two words with &nbsp; so no client ends on one word.

@@ -1,6 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { db } from '~~/server/db';
 import { findCommunitySettingByOrganizationId } from '~~/server/features/organization/community-setting.repository';
+import { findOrganizationById } from '~~/server/features/organization/community.repository';
+import { organizationSender } from '~~/server/lib/email-sender';
+import { emailBrand } from '~~/shared/utils/email-brand';
 import { event as eventTable } from '~~/server/db/schema';
 import { env } from '~~/env';
 import { ROUTES } from '~~/shared/utils/routes';
@@ -40,7 +43,7 @@ export async function loadEventEmailContent(params: {
   eventId: string;
   organizationId: string;
 }) {
-  const [eventRow, setting] = await Promise.all([
+  const [eventRow, setting, organization] = await Promise.all([
     db.query.event.findFirst({
       where: eq(eventTable.id, params.eventId),
       columns: {
@@ -52,10 +55,14 @@ export async function loadEventEmailContent(params: {
       },
     }),
     findCommunitySettingByOrganizationId(params.organizationId),
+    findOrganizationById(params.organizationId),
   ]);
-  if (!eventRow) return null;
+  if (!eventRow || !organization) return null;
 
   return {
+    organizationName: organization.name,
+    fromName: organizationSender(organization),
+    brand: emailBrand(organization),
     timeZone: eventRow.timeZone,
     details: {
       eventDate: formatDate(eventRow.startsAt, eventRow.timeZone),

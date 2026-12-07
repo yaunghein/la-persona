@@ -4,7 +4,10 @@ import {
   StoredImageReference,
   WebsiteUrl,
 } from '~~/shared/contracts/card';
-import { OrganizationRouteParams } from '~~/shared/contracts/organization';
+import {
+  BrandColor,
+  OrganizationRouteParams,
+} from '~~/shared/contracts/organization';
 
 const personName = z.string().trim().min(1).max(80);
 const email = z.email().trim().toLowerCase();
@@ -100,6 +103,7 @@ export const UpdateCompanySettingsRequest = z.object({
   website: WebsiteUrl.optional(),
   logoUrl: StoredImageReference.optional(),
   coverImageUrl: StoredImageReference.optional(),
+  brandColor: BrandColor.optional(),
 });
 
 export type UpdateCompanySettingsRequest = z.infer<
@@ -134,6 +138,7 @@ export type CompanySettings = {
   name: string;
   website: string;
   logoUrl: string | null;
+  brandColor: string | null;
   coverImageUrl: string | null;
   departments: Department[];
 };

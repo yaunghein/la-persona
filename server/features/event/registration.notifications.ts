@@ -3,6 +3,8 @@ import type { H3Event } from 'h3';
 import { db } from '~~/server/db';
 import { countCountedRegistrations } from '~~/server/features/event/registration.repository';
 import { card, event as eventTable, member, user } from '~~/server/db/schema';
+import { findOrganizationById } from '~~/server/features/organization/community.repository';
+import { personSender } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
 import { env } from '~~/env';
 import { renderQrTicketPng } from '~~/server/lib/qr-ticket-renderer';
@@ -19,6 +21,7 @@ import {
   trackEmailSends,
   type EmailSendResult,
 } from '~~/server/utils/wide-event';
+import { emailBrand } from '~~/shared/utils/email-brand';
 import { ROUTES } from '~~/shared/utils/routes';
 
 const TEMPLATE = 'event_registration';
@@ -64,10 +67,14 @@ async function buildEventRegistrationEmail(
 
   return {
     to: account.email,
+    fromName: content.fromName,
     cardSlug: communityCard.slug,
     qrBackgroundUrl: content.images.qrBackgroundUrl,
     props: {
       ...content.details,
+      brand: content.brand,
+      recipient: { email: account.email, name: account.name },
+      reason: `You received this because you registered for ${params.event.title}.`,
       recipientName: firstName(communityCard.firstName, account.name),
       eventTitle: params.event.title,
       qrImageUrl: qrTicketImageUrl(communityCard.slug, content.images.version),
@@ -93,6 +100,7 @@ async function sendAttendeeEmail(
     ]);
     await sendEmail({
       to,
+      fromName: email.fromName,
       subject: `You're registered for ${email.props.eventTitle}`,
       html,
       attachments: [{ filename: `${email.cardSlug}-qr.png`, content: qrPng }],
@@ -104,41 +112,48 @@ async function sendAttendeeEmail(
 }
 
 async function buildOwnerEmail(params: EventRegistrationEmailParams) {
-  const [owner, attendee, eventRow, registeredCount] = await Promise.all([
-    db
-      .select({ id: user.id, name: user.name, email: user.email })
-      .from(member)
-      .innerJoin(user, eq(user.id, member.userId))
-      .where(
-        and(
-          eq(member.organizationId, params.organization.id),
-          eq(member.role, 'admin')
+  const [owner, attendee, eventRow, registeredCount, organization] =
+    await Promise.all([
+      db
+        .select({ id: user.id, name: user.name, email: user.email })
+        .from(member)
+        .innerJoin(user, eq(user.id, member.userId))
+        .where(
+          and(
+            eq(member.organizationId, params.organization.id),
+            eq(member.role, 'admin')
+          )
         )
-      )
-      .orderBy(asc(member.createdAt))
-      .limit(1)
-      .then((rows) => rows[0]),
-    db.query.user.findFirst({
-      where: eq(user.id, params.userId),
-      columns: { name: true, email: true },
-    }),
-    db.query.event.findFirst({
-      where: eq(eventTable.id, params.event.id),
-      columns: { capacity: true },
-    }),
-    countCountedRegistrations(params.event.id),
-  ]);
+        .orderBy(asc(member.createdAt))
+        .limit(1)
+        .then((rows) => rows[0]),
+      db.query.user.findFirst({
+        where: eq(user.id, params.userId),
+        columns: { name: true, email: true },
+      }),
+      db.query.event.findFirst({
+        where: eq(eventTable.id, params.event.id),
+        columns: { capacity: true },
+      }),
+      countCountedRegistrations(params.event.id),
+      findOrganizationById(params.organization.id),
+    ]);
 
   // Owners registering for their own event don't need to hear about it.
   if (!owner?.email || owner.id === params.userId || !attendee?.email) {
     return null;
   }
 
+  const attendeeName = attendee.name || attendee.email;
   return {
     to: owner.email,
+    fromName: personSender(attendeeName),
     props: {
+      brand: emailBrand(organization),
+      recipient: { email: owner.email, name: owner.name },
+      reason: `You received this because you organize ${params.organization.name}.`,
       ownerName: owner.name?.split(' ')[0] || 'there',
-      attendeeName: attendee.name || attendee.email,
+      attendeeName,
       attendeeEmail: attendee.email,
       eventTitle: params.event.title,
       pending: params.status === 'pending',
@@ -163,6 +178,7 @@ async function sendOwnerEmail(
     );
     await sendEmail({
       to,
+      fromName: email.fromName,
       subject: email.props.pending
         ? `${email.props.attendeeName} is waiting for approval to join ${email.props.eventTitle}`
         : `${email.props.attendeeName} registered for ${email.props.eventTitle}`,

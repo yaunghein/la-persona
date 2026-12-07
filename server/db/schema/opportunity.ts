@@ -4,6 +4,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -133,5 +134,23 @@ export const opportunityView = pgTable(
       table.opportunityId,
       table.viewedAt
     ),
+  ]
+);
+
+/** A member who turned off a community's opportunity announcements and reminders. */
+export const opportunityEmailOptOut = pgTable(
+  'opportunity_email_opt_out',
+  {
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    createdAt: timestamp().defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.userId] }),
+    index('opportunity_email_opt_out_user_idx').on(table.userId),
   ]
 );

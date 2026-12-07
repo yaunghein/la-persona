@@ -2,6 +2,7 @@ import {
   FEEDBACK_KIND_LABELS,
   type FeedbackKind,
 } from '~~/shared/contracts/feedback';
+import { PLATFORM_SENDER } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
 import { env } from '~~/env';
 import {
@@ -34,6 +35,7 @@ export async function sendFeedbackReceivedEmail(params: {
 
     await sendEmail({
       to: recipients,
+      fromName: PLATFORM_SENDER,
       subject: `[LA PERSONA] ${kindLabel} — ${submitterName}`,
       html,
     });

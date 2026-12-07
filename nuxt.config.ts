@@ -233,6 +233,10 @@ export default defineNuxtConfig({
     '/api/public/form-sources/*/views': {
       security: { rateLimiter: rateLimit(300) },
     },
+    // Unsubscribe links; mail apps' one-click POST also lands here.
+    '/api/public/opportunity-email-opt-outs/*': {
+      security: { rateLimiter: rateLimit(30) },
+    },
     // Views and link clicks (60 a minute); the view cookie alone doesn't stop a script.
     '/api/public/cards/*/interactions': {
       security: { rateLimiter: rateLimit(300) },

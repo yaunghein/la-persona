@@ -1,14 +1,22 @@
 import { env } from '~~/env';
+import { organizationSender } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
 import {
   emailErrorLabel,
   type EmailSendResult,
 } from '~~/server/utils/wide-event';
+import type { OrganizationType } from '~~/shared/utils/constants';
+import { emailBrand } from '~~/shared/utils/email-brand';
 import { ROUTES } from '~~/shared/utils/routes';
 
 export async function sendOrganizerInvitationEmail(params: {
   to: string;
-  organizationName: string;
+  organization: {
+    name: string;
+    type: OrganizationType;
+    logo: string | null;
+    brandColor: string | null;
+  };
   invitationId: string;
 }): Promise<EmailSendResult[]> {
   const to = [params.to];
@@ -16,12 +24,16 @@ export async function sendOrganizerInvitationEmail(params: {
 
   try {
     const html = await renderEmailComponent('CommunityOrganizerInvitation', {
-      organizationName: params.organizationName,
+      organizationName: params.organization.name,
       inviteUrl: `${env.BASE_URL}${ROUTES.INVITE.COMMUNITY_ACCEPT(params.invitationId)}`,
+      brand: emailBrand(params.organization),
+      recipient: { email: params.to },
+      reason: `You received this because LA PERSONA invited this email to organize ${params.organization.name}.`,
     });
     await sendEmail({
       to,
-      subject: `You're invited to organize ${params.organizationName} on LA PERSONA`,
+      fromName: organizationSender(params.organization),
+      subject: `You're invited to organize ${params.organization.name}`,
       html,
     });
     return [{ ok: true, template, to }];

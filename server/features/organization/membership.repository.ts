@@ -8,6 +8,7 @@ export type OrganizationMembership = {
     name: string;
     slug: string;
     logo: string | null;
+    brandColor: string | null;
     type: string | null;
   };
   membership: {
@@ -27,6 +28,7 @@ async function findMembership(
         name: organization.name,
         slug: organization.slug,
         logo: organization.logo,
+        brandColor: organization.brandColor,
         type: organization.type,
       },
       membership: { id: member.id, role: member.role },

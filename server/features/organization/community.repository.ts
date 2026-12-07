@@ -43,13 +43,17 @@ export async function findCommunityBySlug(slug: string) {
 
 export async function updateOrganizationProfile(
   organizationId: string,
-  values: { name: string; logo?: string | null }
+  values: { name: string; logo?: string | null; brandColor?: string | null }
 ) {
   const [row] = await db
     .update(organization)
     .set(values)
     .where(eq(organization.id, organizationId))
-    .returning({ name: organization.name, logo: organization.logo });
+    .returning({
+      name: organization.name,
+      logo: organization.logo,
+      brandColor: organization.brandColor,
+    });
   return row ?? null;
 }
 
