@@ -37,7 +37,7 @@ const rows = [
 
     <EmailDetails :rows="rows" />
 
-    <EmailButton v-if="requestsDashboardUrl" :href="requestsDashboardUrl">
+    <EmailButton v-if="requestsDashboardUrl" :href="requestsDashboardUrl" last>
       OPEN REQUESTS PAGE
     </EmailButton>
   </EmailLayout>

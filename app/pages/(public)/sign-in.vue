@@ -231,12 +231,11 @@ const onMagicLink = async () => {
               block
               color="neutral"
               type="submit"
+              icon="i-lucide-sparkles"
               :loading="isMagicLinkSending"
               class="h-10 text-sm justify-center rounded-full bg-ink font-medium text-ink-inverse hover:bg-ink/90"
+              :ui="{ leadingIcon: 'size-4' }"
             >
-              <template #leading>
-                <UIcon name="i-lucide-sparkles" class="size-4" />
-              </template>
               Send Magic Link
             </UButton>
           </form>

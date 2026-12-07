@@ -67,7 +67,7 @@ const rows = computed(() => [
 
     <EmailDetails :rows="rows" />
 
-    <EmailButton :href="attendeesUrl">
+    <EmailButton :href="attendeesUrl" last>
       {{ pending ? 'REVIEW REGISTRATION' : 'VIEW ATTENDEES' }}
     </EmailButton>
   </EmailLayout>

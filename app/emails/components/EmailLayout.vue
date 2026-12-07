@@ -105,15 +105,18 @@ const wordmark =
           v-else-if="brand.logoUrl"
           style="padding: 0 0 32px; text-align: center"
         >
+          <!-- Circle like the app's logo avatars; Outlook desktop ignores the radius and shows a square. -->
           <EImg
             :src="brand.logoUrl"
             alt=""
+            width="66"
             height="66"
             style="
               display: inline-block;
+              width: 66px;
               height: 66px;
-              width: auto;
-              max-width: 200px;
+              border-radius: 50%;
+              object-fit: cover;
             "
           />
         </EContainer>

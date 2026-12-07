@@ -68,7 +68,7 @@ const props = withDefaults(
         Meet the community, see upcoming events, and connect with members
         through your own digital business&nbsp;card.
       </EText>
-      <EmailButton :href="props.communityUrl">VIEW COMMUNITY</EmailButton>
+      <EmailButton :href="props.communityUrl" last>VIEW COMMUNITY</EmailButton>
     </template>
   </EmailLayout>
 </template>

@@ -3,8 +3,14 @@ import { computed, inject } from 'vue';
 import { BUTTON_COLOR_KEY, DEFAULT_BUTTON_COLOR } from './email-styles';
 
 const props = withDefaults(
-  defineProps<{ href: string; inline?: boolean; light?: boolean }>(),
-  { inline: false, light: false }
+  defineProps<{
+    href: string;
+    inline?: boolean;
+    light?: boolean;
+    /** Ends the email box: the box's own padding is the only space below. */
+    last?: boolean;
+  }>(),
+  { inline: false, light: false, last: false }
 );
 
 const fill = inject(BUTTON_COLOR_KEY, DEFAULT_BUTTON_COLOR);
@@ -39,7 +45,7 @@ const colors = computed(() =>
     v-else
     :href="href"
     target="_blank"
-    :style="`display: block; margin: 24px 0; ${colors}; padding: 16px 24px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; text-decoration: none`"
+    :style="`display: block; margin: ${last ? '24px 0 0' : '24px 0'}; ${colors}; padding: 16px 24px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; text-decoration: none`"
   >
     <slot />
   </EButton>

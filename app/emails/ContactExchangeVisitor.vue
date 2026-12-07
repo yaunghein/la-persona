@@ -50,6 +50,6 @@ const rows = [
 
     <EmailDetails :rows="rows" />
 
-    <EmailButton :href="props.cardUrl">View Persona Card</EmailButton>
+    <EmailButton :href="props.cardUrl" last>View Persona Card</EmailButton>
   </EmailLayout>
 </template>
