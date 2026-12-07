@@ -232,12 +232,20 @@ export async function findContactOwnership(contactId: string) {
       assignmentUserId: cardAssignment.userId,
       assignmentEndedAt: cardAssignment.endedAt,
       source: contactExchange.source,
+      liveCardId: personaCard.id,
     })
     .from(contactExchange)
     .innerJoin(card, eq(contactExchange.cardId, card.id))
     .leftJoin(
       cardAssignment,
       eq(cardAssignment.id, contactExchange.cardAssignmentId)
+    )
+    .leftJoin(
+      personaCard,
+      and(
+        eq(contactExchange.laPersonaCardId, personaCard.id),
+        isNull(personaCard.removedAt)
+      )
     )
     .where(eq(contactExchange.id, contactId))
     .limit(1);

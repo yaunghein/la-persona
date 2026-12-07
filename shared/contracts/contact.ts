@@ -124,9 +124,10 @@ function clearableText(max: number) {
 
 /**
  * Every contact takes a note and where you met. Contact details (name, role,
- * company, phone, email) are editable on manual contacts only; exchanged ones
- * keep what the other person shared. `labelIds` replaces the caller's own
- * labels on the contact.
+ * company, phone, email) are editable unless the contact is a seamless
+ * exchange still showing the other member's live card. Phone may be cleared,
+ * since older and seamless contacts can have none. `labelIds` replaces the
+ * caller's own labels on the contact.
  */
 export const UpdateContactRequest = z.object({
   labelIds: LabelIds.optional(),
@@ -135,7 +136,7 @@ export const UpdateContactRequest = z.object({
   name: z.string().trim().min(1, 'Name is required').max(120).optional(),
   position: clearableText(200),
   company: clearableText(200),
-  phone: phone.optional(),
+  phone: z.string().trim().max(40).optional(),
   phoneCountryCode,
   email: z
     .union([z.literal(''), z.email('Enter a valid email').max(254)])

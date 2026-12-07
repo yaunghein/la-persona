@@ -150,9 +150,17 @@ async function assertRegisteredEvent(
   }
 }
 
-/** Edits a contact. Details change on manual contacts only; labels are the viewer's own. */
+/**
+ * Edits a contact. A seamless contact shows the other member's live card, so
+ * its details can't change while that card exists; labels are the viewer's own.
+ */
 export async function editContact(
-  contact: { id: string; cardUserId: string | null; source: string },
+  contact: {
+    id: string;
+    cardUserId: string | null;
+    source: string;
+    liveCardId: string | null;
+  },
   input: UpdateContactRequest,
   viewerUserId: string
 ): Promise<ContactSummary> {
@@ -162,10 +170,14 @@ export async function editContact(
     phone !== undefined ||
     phoneCountryCode !== undefined ||
     Object.values(details).some((value) => value !== undefined);
-  if (changesDetails && contact.source !== 'manual') {
+  if (
+    changesDetails &&
+    contact.source === 'seamless_exchange' &&
+    contact.liveCardId
+  ) {
     throw conflict(
-      'Only manually added contacts can change their details.',
-      'contact_not_manual'
+      "This contact shows their La Persona card, so its details can't be changed.",
+      'contact_live_card'
     );
   }
 
@@ -181,11 +193,16 @@ export async function editContact(
     note,
     eventId,
     ...details,
+    // An omitted country code keeps the stored one, so saving a number without
+    // touching it never stamps the default country on it.
     ...(phone !== undefined
       ? {
           phone,
-          phoneCountryCode: resolvedPhoneFields(phone, phoneCountryCode)
-            .phoneCountryCode,
+          phoneCountryCode: !phone
+            ? null
+            : phoneCountryCode === undefined
+              ? undefined
+              : normalizePhoneCountryCode(phoneCountryCode),
         }
       : {}),
   };

@@ -6,6 +6,7 @@ import {
   type ContactEvent,
   type ContactSummary,
 } from '~~/shared/contracts/contact';
+import { DEFAULT_PHONE_COUNTRY_CODE } from '~~/shared/utils/phone';
 
 const props = defineProps<{
   contact: ContactSummary;
@@ -24,7 +25,12 @@ const { mutateAsync: createLabel } = useCreateContactLabelMutation();
 // Select items can't use an empty value.
 const NO_EVENT = 'none';
 
-const isManual = computed(() => props.contact.source === 'manual');
+// A seamless contact shows the other member's live card (`personaCardSlug`), so its details aren't ours to edit.
+function canEditDetails(contact: ContactSummary) {
+  return !(contact.source === 'seamless_exchange' && contact.personaCardSlug);
+}
+
+const isDetailsEditable = computed(() => canEditDetails(props.contact));
 
 type EditContactForm = {
   note: string;
@@ -38,21 +44,23 @@ type EditContactForm = {
   email?: string;
 };
 
-// Exchanged contacts keep what the other person shared, so their details stay out of the form.
 function toFormState(contact: ContactSummary): EditContactForm {
   const shared = {
     note: contact.note ?? '',
     eventId: contact.event?.id ?? NO_EVENT,
     labelIds: contact.labels.map((label) => label.id),
   };
-  if (contact.source !== 'manual') return shared;
+  if (!canEditDetails(contact)) return shared;
   return {
     ...shared,
     name: contact.name,
     position: contact.position ?? '',
     company: contact.company ?? '',
     phone: contact.phone,
-    phoneCountryCode: contact.phoneCountryCode ?? 'MM',
+    // A stored number without a country keeps none; the server leaves an omitted code as is.
+    phoneCountryCode:
+      contact.phoneCountryCode ??
+      (contact.phone ? undefined : DEFAULT_PHONE_COUNTRY_CODE),
     email: contact.email ?? '',
   };
 }
@@ -146,7 +154,7 @@ defineExpose({ isPending });
     class="grid grid-cols-1 gap-5"
     @submit="onSubmit"
   >
-    <template v-if="isManual">
+    <template v-if="isDetailsEditable">
       <UFormField
         v-for="field in detailFields"
         :key="field.name"
