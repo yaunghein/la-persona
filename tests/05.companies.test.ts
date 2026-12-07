@@ -225,7 +225,7 @@ test.describe('Part 5.2: Creating cards and sending invites', () => {
       .click();
     await expect(page.getByText('Cards created').first()).toBeVisible();
 
-    await waitForEmail(adminEmail, 'invited to administer');
+    await waitForEmail(adminEmail, 'invited to manage');
     const [card] = await world.cards(company);
     expect(card?.state).toBe('pending');
     const days = (Date.parse(card!.periodEnd!) - Date.now()) / 86_400_000;

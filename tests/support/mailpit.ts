@@ -4,7 +4,7 @@ export async function readMagicLink(email: string) {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
     const search = await fetch(
-      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}" subject:"magic sign-in link"`)}`
+      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}" subject:"Your sign-in link"`)}`
     ).then((response) => response.json());
     const newest = search.messages?.[0];
     if (newest) {

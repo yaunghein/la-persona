@@ -26,7 +26,7 @@ import {
 } from './support/communities';
 
 const ORGANIZER_SUBJECT = 'invited to organize';
-const MEMBER_SUBJECT = 'invited to join';
+const MEMBER_SUBJECT = 'invited you to join';
 const CARD_READY_SUBJECT = 'card is ready';
 
 async function expireInvitation(invitationId: string) {
@@ -354,7 +354,7 @@ test.describe('Part 2.2: Member and volunteer invites (Organizer)', () => {
     const { community, O } = await createCommunity(world);
     const email = uniqueEmail('vol');
     await invite(O, community, email, 'volunteer');
-    await waitForEmail(email, 'invited to volunteer');
+    await waitForEmail(email, 'invited you to volunteer');
     const members = await (
       await O.api.get(`/api/organizations/${community.slug}/members`)
     ).json();
