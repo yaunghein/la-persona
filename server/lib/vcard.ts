@@ -8,7 +8,7 @@ import {
 import { vcfPhoneLines } from '~~/shared/utils/phone';
 
 export type VcardPhotoCandidate = {
-  source: 'card' | 'account' | 'organization';
+  source: 'card' | 'organization';
   /** Stored object key or absolute URL. */
   image: string | null | undefined;
 };
@@ -46,9 +46,10 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PHOTO_FORMATS = new Set(['jpeg', 'png', 'webp']);
 
 /**
- * `user.image` can be set by the user, so only our bucket, our own site and
- * the sign-in providers' avatar hosts are fetched (no SSRF). The sign-up
- * placeholder (avatar.vercel.sh) is left out on purpose: it's a generated gradient.
+ * Card avatars can hold any URL (older cards copied the sign-in avatar), so
+ * only our bucket, our own site and the sign-in providers' avatar hosts are
+ * fetched (no SSRF). The sign-up placeholder (avatar.vercel.sh) is left out
+ * on purpose: it's a generated gradient.
  */
 function isTrustedPhotoUrl(url: string) {
   if (isObjectStorageUrl(url)) return true;

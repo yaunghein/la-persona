@@ -62,15 +62,15 @@ export function assertCardLive(row: CardWithContext) {
 }
 
 /**
- * The photo a saved contact gets: the card's own image, then the holder's
- * account image, then (community and company cards) the organization logo.
+ * The photo a saved contact gets: the card's own image, then (community and
+ * company cards) the organization logo. The account image is left out: Google
+ * serves it at 96px, which looks blurry in the address book.
  */
 export function cardPhotoCandidates(
   row: CardWithContext
 ): VcardPhotoCandidate[] {
   return [
     { source: 'card', image: row.card.avatarUrl },
-    { source: 'account', image: row.holderImage },
     ...(row.organization.type === ORGANIZATION_TYPES.PERSONAL
       ? []
       : [{ source: 'organization' as const, image: row.organization.logo }]),
