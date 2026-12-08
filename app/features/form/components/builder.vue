@@ -146,8 +146,9 @@ defineExpose({ isDirty });
         </UFormField>
       </section>
 
+      <!-- Columns stack below xl, so this group shows only beside the questions; the one under them covers mobile. -->
       <div
-        class="flex flex-col-reverse items-stretch justify-end gap-2.5 pt-3 sm:flex-row sm:items-center"
+        class="hidden flex-row items-center justify-end gap-2.5 pt-3 xl:flex"
       >
         <UButton
           label="Discard"
@@ -178,7 +179,7 @@ defineExpose({ isDirty });
       />
 
       <div
-        class="flex flex-col-reverse items-stretch justify-end gap-2.5 pt-3 sm:flex-row sm:items-center"
+        class="flex flex-col-reverse items-stretch justify-end gap-2.5 pt-3 sm:flex-row sm:items-center xl:hidden"
       >
         <UButton
           label="Discard"
