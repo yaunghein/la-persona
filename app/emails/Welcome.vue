@@ -167,7 +167,7 @@ const props = defineProps<Props>();
       Feel free to DM us to explore more or ask any&nbsp;questions.
     </EText>
 
-    <EText style="margin-top: 32px">
+    <EText style="margin: 32px 0 0">
       Warmest Regards,<br />
       Min Htet Myet<br />
       Co-founder, <strong style="font-weight: 900">LA&nbsp;PERSONA</strong>

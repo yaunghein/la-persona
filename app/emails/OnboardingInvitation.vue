@@ -9,7 +9,7 @@ defineProps<{ inviteUrl: string }>();
 
 <template>
   <EmailLayout preview="Your LA PERSONA digital card is ready to claim">
-    <EHeading as="h4" :style="headingStyle"> YOUR CARD IS&nbsp;READY </EHeading>
+    <h4 :style="headingStyle">YOUR CARD IS&nbsp;READY</h4>
     <EText style="margin: 12px 0 0; line-height: 1.5">
       Your <strong style="font-weight: 900">LA&nbsp;PERSONA</strong> digital
       card has been prepared for you. Accept the invitation to claim it and

@@ -11,6 +11,12 @@ import { toCardDetail } from '~~/server/features/card/card.mapper';
 import type { Collection } from '~~/shared/contracts/collection';
 import type { CardDetail, UpdateCardRequest } from '~~/shared/contracts/card';
 import { isUniqueViolation } from '~~/server/lib/db-errors';
+import {
+  buildVcard,
+  loadVcardPhoto,
+  vcardFileName,
+  type VcardPhotoCandidate,
+} from '~~/server/lib/vcard';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 import { resolvedPhoneFields } from '~~/shared/utils/phone';
 import { effectiveSubscriptionStatus } from '~~/shared/utils/subscription';
@@ -53,6 +59,45 @@ export function assertCardLive(row: CardWithContext) {
   if (activity === 'vacant') {
     throw conflict('This card is not assigned.', 'card_vacant');
   }
+}
+
+/**
+ * The photo a saved contact gets: the card's own image, then the holder's
+ * account image, then (community and company cards) the organization logo.
+ */
+export function cardPhotoCandidates(
+  row: CardWithContext
+): VcardPhotoCandidate[] {
+  return [
+    { source: 'card', image: row.card.avatarUrl },
+    { source: 'account', image: row.holderImage },
+    ...(row.organization.type === ORGANIZATION_TYPES.PERSONAL
+      ? []
+      : [{ source: 'organization' as const, image: row.organization.logo }]),
+  ];
+}
+
+export async function cardVcard(row: CardWithContext) {
+  const { card } = row;
+  const photo = await loadVcardPhoto(cardPhotoCandidates(row));
+  return {
+    vcard: buildVcard(
+      {
+        firstName: card.firstName,
+        lastName: card.lastName ?? '',
+        phone: card.phone,
+        phoneCountryCode: card.phoneCountryCode,
+        email: card.email,
+        position: card.position,
+        company: card.company,
+        website: card.website,
+        links: card.socials ?? [],
+      },
+      photo?.base64 ?? null
+    ),
+    fileName: vcardFileName(`${card.firstName} ${card.lastName ?? ''}`),
+    photoSource: photo?.source ?? null,
+  };
 }
 
 /** Managers see every card in the organization; members only the cards they hold. */

@@ -22,6 +22,11 @@ export const ContactRouteParams = z.object({
   contactId: z.string().trim().min(1),
 });
 
+/** The signed link in contact exchange emails. */
+export const ContactVcardQuery = z.object({
+  signature: z.string().trim().min(1).max(100),
+});
+
 export const LegacyCardRouteParams = z.object({
   legacyCardId: z.string().trim().min(1),
 });

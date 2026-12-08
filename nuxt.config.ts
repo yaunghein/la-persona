@@ -241,6 +241,13 @@ export default defineNuxtConfig({
     '/api/public/cards/*/interactions': {
       security: { rateLimiter: rateLimit(300) },
     },
+    // Each download fetches and resizes a photo; event guests share venue Wi-Fi.
+    '/api/public/cards/*/vcard': {
+      security: { rateLimiter: rateLimit(120) },
+    },
+    '/api/public/contacts/*/vcard': {
+      security: { rateLimiter: rateLimit(120) },
+    },
     // Venue Wi-Fi is one public IP, so a walk-in queue shares this budget.
     '/api/auth/sign-in/**': {
       security: { rateLimiter: rateLimit(60) },

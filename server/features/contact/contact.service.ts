@@ -1,5 +1,7 @@
+import { env } from '~~/env';
 import {
   findCardOwnerEmail,
+  findCardWithContextBySlug,
   findLatestCardInOrganization,
   listContactCardIds,
   listWorkspaceCards,
@@ -32,7 +34,14 @@ import {
   type ExchangedContact,
 } from '~~/server/features/contact/contact.notifications';
 import { findOrganizationById } from '~~/server/features/organization/community.repository';
+import { cardPhotoCandidates } from '~~/server/features/card/card.service';
 import { toCsv } from '~~/server/lib/csv';
+import {
+  buildVcard,
+  loadVcardPhoto,
+  vcardFileName,
+  vcardLinkSignature,
+} from '~~/server/lib/vcard';
 import type { EmailSendResult } from '~~/server/utils/wide-event';
 import type { Collection, Page } from '~~/shared/contracts/collection';
 import type {
@@ -86,6 +95,7 @@ function cardAsExchangedContact(
 type ContactExchangeSend = {
   to: string | null | undefined;
   contact: ExchangedContact;
+  saveContactUrl?: string;
   contactOrganization: CardOrganization | null;
   recipientOrganization: CardOrganization | null;
 };
@@ -99,6 +109,52 @@ function deliverContactExchangeEmails(
   return {
     recipients: addressed.map((send) => send.to),
     deliveries: Promise.all(addressed.map(sendContactExchangeEmail)),
+  };
+}
+
+function contactVcardEmailUrl(contactId: string) {
+  return `${env.BASE_URL}/api/public/contacts/${contactId}/vcard?signature=${vcardLinkSignature(`contact:${contactId}`)}`;
+}
+
+/**
+ * Locked to the holder at the exchange: once a company card passes to someone
+ * else, the visitor's old link stops instead of saving the new holder.
+ */
+function cardVcardEmailUrl(card: {
+  id: string;
+  slug: string;
+  userId: string | null;
+}) {
+  return `${env.BASE_URL}/api/public/cards/${card.slug}/vcard?signature=${vcardLinkSignature(`card:${card.id}:${card.userId}`)}`;
+}
+
+/** A seamless contact gets the photo of the live card it mirrors; other contacts have none. */
+export async function contactVcard(contactId: string) {
+  const contact = toContactSummary(await getContactRow(contactId), []);
+  const liveCard = contact.personaCardSlug
+    ? await findCardWithContextBySlug(contact.personaCardSlug)
+    : null;
+  const photo = liveCard
+    ? await loadVcardPhoto(cardPhotoCandidates(liveCard))
+    : null;
+  const parts = contact.name.trim().split(/\s+/).filter(Boolean);
+  return {
+    vcard: buildVcard(
+      {
+        firstName:
+          parts.length > 1 ? parts.slice(0, -1).join(' ') : (parts[0] ?? ''),
+        lastName: parts.length > 1 ? parts[parts.length - 1]! : '',
+        phone: contact.phone,
+        phoneCountryCode: contact.phoneCountryCode,
+        email: contact.email,
+        position: contact.position,
+        company: contact.company,
+      },
+      photo?.base64 ?? null
+    ),
+    fileName: vcardFileName(contact.name),
+    photoSource: photo?.source ?? null,
+    card: liveCard,
   };
 }
 
@@ -378,6 +434,7 @@ export async function exchangeContactViaForm(
       sendContactExchangeEmail({
         to: ownerEmail,
         contact: visitor,
+        saveContactUrl: contactVcardEmailUrl(saved.id),
         contactOrganization: null,
         recipientOrganization: ownerOrganization,
       })
@@ -391,6 +448,7 @@ export async function exchangeContactViaForm(
         recipientName: input.name,
         contact: cardAsExchangedContact(ownerCard, ownerAccountEmail),
         cardSlug: ownerCard.slug,
+        saveContactUrl: cardVcardEmailUrl(ownerCard),
         cardOrganization: ownerOrganization,
       })
     );
@@ -499,12 +557,14 @@ export async function exchangeContactSeamlessly(
       {
         to: ownerEmail,
         contact: cardAsExchangedContact(visitorCard, visitorEmail),
+        saveContactUrl: contactVcardEmailUrl(ownerContactId),
         contactOrganization: visitorOrganization,
         recipientOrganization: ownerOrganization,
       },
       {
         to: visitorEmail,
         contact: cardAsExchangedContact(ownerCard, ownerEmail),
+        saveContactUrl: contactVcardEmailUrl(visitorContactId),
         contactOrganization: ownerOrganization,
         recipientOrganization: visitorOrganization,
       },
@@ -554,6 +614,8 @@ export async function exchangeContactWithLegacyCard(
           company: '',
           position: '',
         },
+        // Pre-platform cards keep their hand-made vCard file.
+        saveContactUrl: `${env.BASE_URL}${legacyCard.vcf}`,
         contactOrganization: null,
         recipientOrganization: null,
       },

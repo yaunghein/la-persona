@@ -4,13 +4,26 @@ import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
 import { headingStyle } from './components/email-styles';
 
-const props = defineProps<{
-  payerName: string;
-  payerEmail: string;
-  submissionTitle: string;
-  detailLines: string[];
-  requestsDashboardUrl?: string;
-}>();
+// Defaults are sample data for the email renderer devtools preview.
+const props = withDefaults(
+  defineProps<{
+    payerName?: string;
+    payerEmail?: string;
+    submissionTitle?: string;
+    detailLines?: string[];
+    requestsDashboardUrl?: string;
+  }>(),
+  {
+    payerName: 'Aung Pyae Kyaw',
+    payerEmail: 'aung@example.com',
+    submissionTitle: 'subscription renewal payment',
+    detailLines: () => [
+      'Payment ID: PAY-1042',
+      'Organization: Studio AMK',
+      'Card: Aung Pyae Kyaw — plan: standard',
+    ],
+  }
+);
 
 const rows = [
   { label: 'From', value: `${props.payerName} <${props.payerEmail}>` },
@@ -29,11 +42,11 @@ const rows = [
         text-transform: uppercase;
       "
     >
-      New submission
+      Payment to review
     </EText>
-    <EHeading as="h4" :style="`${headingStyle}; margin-top: 4px`">
+    <h4 :style="`${headingStyle}; margin-top: 4px`">
       {{ submissionTitle }}
-    </EHeading>
+    </h4>
 
     <EmailDetails :rows="rows" />
 

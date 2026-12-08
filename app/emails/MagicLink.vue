@@ -9,9 +9,7 @@ defineProps<{ url: string }>();
 
 <template>
   <EmailLayout preview="Your secure sign-in link for LA PERSONA">
-    <EHeading as="h4" :style="headingStyle">
-      SIGN IN TO LA&nbsp;PERSONA
-    </EHeading>
+    <h4 :style="headingStyle">SIGN IN TO LA&nbsp;PERSONA</h4>
     <EText style="margin: 12px 0 0; line-height: 1.5">
       Tap the button below to sign in securely. No password&nbsp;needed.
     </EText>

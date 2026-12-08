@@ -2,10 +2,17 @@ import {
   aggregateCardInteractions,
   type CardAnalyticsScope,
 } from '~~/server/features/analytics/card-analytics.repository';
-import { listWorkspaceCards } from '~~/server/features/card/card.repository';
-import type {
-  AnalyticsQuery,
-  CardAnalyticsSummary,
+import { insertCardInteraction } from '~~/server/features/analytics/card-interaction.repository';
+import {
+  listWorkspaceCards,
+  type CardWithContext,
+} from '~~/server/features/card/card.repository';
+import { cardActivity } from '~~/server/features/card/card.service';
+import { openAssignmentId } from '~~/server/features/organization/company.service';
+import {
+  EMAIL_VCF_DOWNLOAD,
+  type AnalyticsQuery,
+  type CardAnalyticsSummary,
 } from '~~/shared/contracts/analytics';
 import {
   OTHER_LINK_LABELS,
@@ -122,4 +129,17 @@ export async function summarizeWorkspaceAnalytics(
     } satisfies CardAnalyticsSummary;
   }
   return summarize({ cardIds: scopedIds, holderUserId: userId }, query, true);
+}
+
+/** A "Save contact" button in an email; counted apart from the card page's own button. */
+export async function recordEmailVcardDownload(row: CardWithContext) {
+  if (cardActivity(row) !== 'ok') return;
+  await insertCardInteraction({
+    cardId: row.card.id,
+    organizationId: row.card.organizationId,
+    userId: row.card.userId,
+    cardAssignmentId: await openAssignmentId(row.card.id),
+    type: 'save_action',
+    metadata: { action: EMAIL_VCF_DOWNLOAD },
+  });
 }

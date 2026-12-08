@@ -14,7 +14,7 @@ defineProps<{
   <EmailLayout
     :preview="`You're invited to join ${organizationName} on LA PERSONA`"
   >
-    <EHeading as="h4" :style="headingStyle"> YOU'RE INVITED </EHeading>
+    <h4 :style="headingStyle">YOU'RE INVITED</h4>
     <EText style="margin: 12px 0 0; line-height: 1.5">
       <strong style="font-weight: 700">{{ organizationName }}</strong> has set
       up your company card on

@@ -28,9 +28,7 @@ const props = withDefaults(
 
 <template>
   <EmailLayout :preview="`Thanks for your response to ${props.formTitle}`">
-    <EHeading as="h4" :style="headingStyle">
-      Thanks for your response
-    </EHeading>
+    <h4 :style="headingStyle">Thanks for your response</h4>
     <EText style="margin: 12px 0 0; line-height: 1.5">
       <strong style="font-weight: 700">{{ props.organizationName }}</strong>
       received your response to
@@ -51,7 +49,7 @@ const props = withDefaults(
             margin: 2px 0 12px;
             font-size: 14px;
             line-height: 1.5;
-            white-space: pre-wrap;
+            white-space: pre-line;
             word-break: break-word;
           "
         >

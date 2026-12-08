@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EmailButton from './components/EmailButton.vue';
+import EmailButtonPair from './components/EmailButtonPair.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
 
@@ -13,6 +14,8 @@ const props = withDefaults(
     company?: string;
     position?: string;
     contactsUrl?: string;
+    /** Downloads the contact's vCard; null when there's none (pre-platform cards). */
+    saveContactUrl?: string | null;
   }>(),
   {
     name: 'Aung Pyae Kyaw',
@@ -21,6 +24,7 @@ const props = withDefaults(
     company: 'Studio AMK',
     position: 'Designer',
     contactsUrl: '#',
+    saveContactUrl: '#',
   }
 );
 
@@ -48,7 +52,15 @@ const rows = [
 
     <EmailDetails :rows="rows" />
 
-    <EmailButton :href="props.contactsUrl">Manage Contacts</EmailButton>
+    <EmailButtonPair
+      v-if="props.saveContactUrl"
+      :primary-href="props.saveContactUrl"
+      :secondary-href="props.contactsUrl"
+    >
+      <template #primary>Save Contact</template>
+      <template #secondary>Manage Contacts</template>
+    </EmailButtonPair>
+    <EmailButton v-else :href="props.contactsUrl">Manage Contacts</EmailButton>
 
     <EText style="margin: 0; font-size: 12px; line-height: 1.5; color: #555555">
       This contact is saved to your LA&nbsp;PERSONA contacts, so you can find

@@ -5,11 +5,15 @@ const props = defineProps<{ data: number[] }>();
 const chartColors = useChartColors();
 
 const chartData = computed(() => ({
-  labels: ['Exchange', 'Add'],
+  labels: ['Exchange', 'Add', 'Email'],
   datasets: [
     {
       data: props.data,
-      backgroundColor: [chartColors.value.ink, chartColors.value.secondary],
+      backgroundColor: [
+        chartColors.value.ink,
+        chartColors.value.secondary,
+        chartColors.value.faint,
+      ],
       borderWidth: 0,
       hoverOffset: 4,
     },

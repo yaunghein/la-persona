@@ -18,15 +18,6 @@ export default defineEventHandler(async (event) => {
   if (cardActivity(row) !== 'ok') return respondNoContent(event);
   const { card } = row;
 
-  const metadata = request.metadata ? { ...request.metadata } : undefined;
-  if (metadata?.action === 'vcf_download' && metadata.photoHost) {
-    enrichLog(event, {
-      card: { id: card.id, slug: card.slug },
-      vcf_photo: { host: metadata.photoHost },
-    });
-    delete metadata.photoHost;
-  }
-
   // The owner looking at their own card isn't engagement.
   if (event.context.principal?.user.id === card.userId)
     return respondNoContent(event);
@@ -49,7 +40,7 @@ export default defineEventHandler(async (event) => {
     userId: card.userId,
     cardAssignmentId: await openAssignmentId(card.id),
     type: request.type,
-    metadata,
+    metadata: request.metadata,
   });
   return respondNoContent(event);
 });

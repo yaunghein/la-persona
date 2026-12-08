@@ -39,11 +39,11 @@ withDefaults(
 
 <template>
   <EmailLayout :preview="preview">
-    <EHeading as="h4" :style="headingStyle">
+    <h4 :style="headingStyle">
       {{ heading }}
-    </EHeading>
+    </h4>
     <EText style="margin: 12px 0 0">Hi&nbsp;{{ recipientName }},</EText>
-    <EText style="margin: 8px 0 0; line-height: 1.5; white-space: pre-wrap">{{
+    <EText style="margin: 8px 0 0; line-height: 1.5; white-space: pre-line">{{
       noWidows(bodyText)
     }}</EText>
 
@@ -61,16 +61,11 @@ withDefaults(
       >
         Note from the organizer
       </EText>
-      <EText style="margin: 4px 0 0; line-height: 1.5; white-space: pre-wrap">{{
+      <EText style="margin: 4px 0 0; line-height: 1.5; white-space: pre-line">{{
         note
       }}</EText>
     </template>
 
-    <EmailButton :href="buttonUrl">{{ buttonLabel }}</EmailButton>
-
-    <EText style="margin: 0">
-      Warmest Regards,<br />
-      <strong style="font-weight: 900">LA&nbsp;PERSONA</strong> Team
-    </EText>
+    <EmailButton :href="buttonUrl" last>{{ buttonLabel }}</EmailButton>
   </EmailLayout>
 </template>

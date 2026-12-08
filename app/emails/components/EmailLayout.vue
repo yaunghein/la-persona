@@ -48,6 +48,8 @@ const footerText =
 const footerLink =
   // A border, not text-underline-offset, so the gap shows in every mail app.
   'font-size: 12px; line-height: 1.5; color: #121212; text-decoration: none; border-bottom: 1px solid #121212; padding-bottom: 1px';
+const footerLinks =
+  'margin: 0; font-size: 12px; line-height: 1.5; color: #121212';
 const wordmark =
   'margin: 0; font-size: 11px; line-height: 1.5; letter-spacing: 3px; color: #121212; text-align: right';
 </script>
@@ -77,13 +79,14 @@ const wordmark =
         style="
           max-width: 400px;
           margin: 0 auto;
-          padding: 48px 0 24px;
+          padding: 32px 0 24px;
           letter-spacing: 0.2px;
         "
       >
+        <!-- 3px extra on top: the all-caps wordmark's unused descender space adds ~3px below. -->
         <EContainer
           v-if="brand.type === 'platform'"
-          style="padding: 0 0 32px; text-align: center"
+          style="padding: 3px 0 32px; text-align: center"
         >
           <EText
             style="
@@ -107,7 +110,8 @@ const wordmark =
             width="66"
             height="66"
             style="
-              display: inline-block;
+              display: block;
+              margin: 0 auto;
               width: 66px;
               height: 66px;
               border-radius: 50%;
@@ -132,17 +136,20 @@ const wordmark =
 
         <EContainer style="padding: 24px 24px 0">
           <EText v-if="reason" :style="footerText">{{ reason }}</EText>
-          <ERow style="margin-top: 12px">
+          <ERow>
             <EColumn style="vertical-align: middle">
-              <template v-if="unsubscribeUrl">
-                <a :href="unsubscribeUrl" target="_blank" :style="footerLink">
-                  Unsubscribe
+              <!-- In a sized paragraph so the cell's default line height doesn't push the links below the wordmark. -->
+              <EText :style="footerLinks">
+                <template v-if="unsubscribeUrl">
+                  <a :href="unsubscribeUrl" target="_blank" :style="footerLink">
+                    Unsubscribe
+                  </a>
+                  &nbsp;·&nbsp;
+                </template>
+                <a :href="HELP_URL" target="_blank" :style="footerLink">
+                  Need help?
                 </a>
-                &nbsp;·&nbsp;
-              </template>
-              <a :href="HELP_URL" target="_blank" :style="footerLink">
-                Need help?
-              </a>
+              </EText>
             </EColumn>
             <EColumn style="vertical-align: middle">
               <EText :style="wordmark">

@@ -37,6 +37,8 @@ export type CardOrganization = {
 export async function sendContactExchangeEmail(params: {
   to: string;
   contact: ExchangedContact;
+  /** Downloads the contact's vCard; left out for pre-platform cards' visitors. */
+  saveContactUrl?: string;
   /** The card the contact exchanged from (null for a form visitor). */
   contactOrganization: CardOrganization | null;
   /** The card the recipient was exchanged with. */
@@ -47,6 +49,8 @@ export async function sendContactExchangeEmail(params: {
   try {
     const html = await renderEmailComponent('ContactExchange', {
       ...params.contact,
+      // null, not undefined: the template's preview default would show a dead button.
+      saveContactUrl: params.saveContactUrl ?? null,
       // The workspace the card lives in, so company and community members
       // land on that workspace's contacts, not their personal one.
       contactsUrl: params.recipientOrganization
@@ -73,6 +77,7 @@ export async function sendContactExchangeVisitorEmail(params: {
   recipientName: string;
   contact: ExchangedContact;
   cardSlug: string;
+  saveContactUrl: string;
   cardOrganization: CardOrganization | null;
 }): Promise<EmailSendResult> {
   const template = 'contact_exchange_visitor';
@@ -82,6 +87,7 @@ export async function sendContactExchangeVisitorEmail(params: {
       ...params.contact,
       recipientName: params.recipientName,
       cardUrl: publicCardUrl(params.cardSlug),
+      saveContactUrl: params.saveContactUrl,
       brand: emailBrand(params.cardOrganization),
       reason: `You received this because you shared your details with ${params.contact.name}'s digital card.`,
     });

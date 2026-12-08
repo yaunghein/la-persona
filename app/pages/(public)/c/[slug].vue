@@ -10,10 +10,9 @@ import {
   CARD_LINK_IMAGES,
   SOCIAL_MEDIA_LINK_LABELS,
 } from '~~/shared/constants/card-link-options';
-import { downloadFile } from '~/utils/share-or-download';
+import { downloadUrl } from '~/utils/share-or-download';
 import { cardEditorPath } from '~/features/card/utils/card-badge';
 import { applyCombinedCardToSpline } from '~/features/card/utils/spline-card';
-import { vcfPhoneLines } from '~~/shared/utils/phone';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 import { communityCardPath, ROUTES } from '~~/shared/utils/routes';
 import { env } from '~~/env';
@@ -472,178 +471,6 @@ function trackLinkClick(link: { label: string; value: string }) {
   });
 }
 
-function vcfUrlKey(value: string) {
-  return value.trim().toLowerCase().replace(/\/+$/, '');
-}
-
-function escapeVcfValue(value: string) {
-  return String(value || '')
-    .replace(/\\/g, '\\\\')
-    .replace(/\n/g, '\\n')
-    .replace(/,/g, '\\,')
-    .replace(/;/g, '\\;');
-}
-
-function toBase64(buffer: ArrayBuffer) {
-  let binary = '';
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 0x8000;
-
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const chunk = bytes.subarray(i, i + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-
-  return btoa(binary);
-}
-
-type VcfPhoto = { base64: string; imageType: 'JPEG' | 'PNG' };
-
-function resolveCardAvatarUrl(avatarUrl: string | null | undefined) {
-  const raw = String(avatarUrl || '').trim();
-  if (!raw) return null;
-  if (
-    raw.startsWith('http://') ||
-    raw.startsWith('https://') ||
-    raw.startsWith('/') ||
-    raw.startsWith('data:')
-  ) {
-    return raw;
-  }
-
-  return resolveObjectStorageUrl(raw);
-}
-
-function avatarHost(url: string) {
-  if (!/^https?:\/\//i.test(url)) return undefined;
-  try {
-    const host = new URL(url).host;
-    return /^[a-z0-9.-]+(?::\d+)?$/i.test(host) ? host : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function imageKind(bytes: Uint8Array, mimeType: string) {
-  if (
-    bytes.length >= 3 &&
-    bytes[0] === 0xff &&
-    bytes[1] === 0xd8 &&
-    bytes[2] === 0xff
-  ) {
-    return 'jpeg';
-  }
-  if (
-    bytes.length >= 8 &&
-    bytes[0] === 0x89 &&
-    bytes[1] === 0x50 &&
-    bytes[2] === 0x4e &&
-    bytes[3] === 0x47
-  ) {
-    return 'png';
-  }
-  if (
-    bytes.length >= 12 &&
-    bytes[0] === 0x52 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46 &&
-    bytes[3] === 0x46 &&
-    bytes[8] === 0x57 &&
-    bytes[9] === 0x45 &&
-    bytes[10] === 0x42 &&
-    bytes[11] === 0x50
-  ) {
-    return 'webp';
-  }
-
-  const mime = mimeType.toLowerCase();
-  if (mime.includes('png')) return 'png';
-  if (mime.includes('jpeg') || mime.includes('jpg')) return 'jpeg';
-  if (mime.includes('webp')) return 'webp';
-  return null;
-}
-
-async function photoFromBlob(blob: Blob): Promise<VcfPhoto | null> {
-  const buffer = await blob.arrayBuffer();
-  const kind = imageKind(new Uint8Array(buffer), blob.type);
-  if (kind !== 'jpeg' && kind !== 'png') return null;
-  return {
-    base64: toBase64(buffer),
-    imageType: kind === 'png' ? 'PNG' : 'JPEG',
-  };
-}
-
-async function getPhotoForVcf(): Promise<{
-  photo: VcfPhoto | null;
-  host?: string;
-}> {
-  const avatarUrl = resolveCardAvatarUrl(card.value?.avatarUrl);
-  if (!avatarUrl) return { photo: null };
-
-  const host = avatarHost(avatarUrl);
-  for (const rawUrl of [imageProxyUrl(avatarUrl), avatarUrl]) {
-    try {
-      const response = await fetch(rawUrl, { cache: 'no-store' });
-      if (!response.ok) continue;
-      const photo = await photoFromBlob(await response.blob());
-      if (photo) return { photo };
-    } catch {
-      continue;
-    }
-  }
-
-  return { photo: null, ...(host ? { host } : {}) };
-}
-
-function buildCardVcf(photo: { base64: string; imageType: string } | null) {
-  if (!card.value) return '';
-
-  const firstName = (card.value.firstName || '').trim();
-  const lastName = (card.value.lastName || '').trim();
-  const fullName = [firstName, lastName].filter(Boolean).join(' ').trim();
-  const lines = [
-    'BEGIN:VCARD',
-    'VERSION:3.0',
-    `FN;CHARSET=UTF-8:${escapeVcfValue(fullName)}`,
-    `N;CHARSET=UTF-8:${escapeVcfValue(lastName)};${escapeVcfValue(firstName)};;;`,
-    photo ? `PHOTO;ENCODING=b;TYPE=${photo.imageType}:${photo.base64}` : '',
-    ...vcfPhoneLines(card.value.phone, card.value.phoneCountryCode).map(
-      (value) => `TEL;TYPE=CELL:${escapeVcfValue(value)}`
-    ),
-    card.value.email
-      ? `EMAIL;CHARSET=UTF-8;TYPE=INTERNET:${escapeVcfValue(card.value.email)}`
-      : '',
-    card.value.position
-      ? `TITLE;CHARSET=UTF-8:${escapeVcfValue(card.value.position)}`
-      : '',
-    card.value.company
-      ? `ORG;CHARSET=UTF-8:${escapeVcfValue(card.value.company)}`
-      : '',
-    card.value.website
-      ? `URL;TYPE=WORK:${escapeVcfValue(card.value.website)}`
-      : '',
-    ...(Array.isArray(card.value.socials)
-      ? card.value.socials
-          .filter((link) => link?.label?.trim() && link?.value?.trim())
-          // Email, phone and website already have their own lines above.
-          .filter((link) => !/^(mailto|tel):/i.test(link.value.trim()))
-          .filter(
-            (link) =>
-              !card.value?.website ||
-              vcfUrlKey(link.value) !== vcfUrlKey(card.value.website)
-          )
-          .map(
-            (link) =>
-              `URL;TYPE=${escapeVcfValue(link.label)}:${escapeVcfValue(link.value)}`
-          )
-      : []),
-    `REV:${new Date().toISOString()}`,
-    'END:VCARD',
-  ].filter(Boolean);
-
-  return `${lines.join('\r\n')}\r\n`;
-}
-
 function sanitizeFilename(value: string) {
   return (
     value
@@ -658,22 +485,18 @@ async function onSaveContact() {
 
   isSavingContact.value = true;
   try {
-    const { photo, host } = await getPhotoForVcf();
-    const vcf = buildCardVcf(photo);
-    if (!vcf) throw new Error('Unable to generate VCF.');
-
-    const fileName = `${sanitizeFilename(
-      `${card.value.firstName} ${card.value.lastName || ''}`.trim()
-    )}.vcf`;
-    const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
-    downloadFile({ blob, fileName });
+    // The server builds the vCard so the photo fallbacks and WebP conversion
+    // match the "Save contact" link in emails.
+    await downloadUrl({
+      url: `/api/public/cards/${card.value.slug}/vcard` as string,
+      fileName: `${sanitizeFilename(
+        `${card.value.firstName} ${card.value.lastName || ''}`.trim()
+      )}.vcf`,
+    });
 
     recordCardInteraction(card.value!.slug, {
       type: 'save_action',
-      metadata: {
-        action: 'vcf_download',
-        ...(host ? { photoHost: host } : {}),
-      },
+      metadata: { action: 'vcf_download' },
     });
   } catch {
     toast.add({

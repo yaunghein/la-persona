@@ -48,9 +48,11 @@ function selectCardsWithContext() {
         currentPeriodEndAt: cardSubscription.currentPeriodEndAt,
       },
       planName: subscriptionPlan.name,
+      holderImage: user.image,
     })
     .from(card)
     .innerJoin(organization, eq(organization.id, card.organizationId))
+    .leftJoin(user, eq(user.id, card.userId))
     .leftJoin(cardSubscription, eq(cardSubscription.cardId, card.id))
     .leftJoin(
       subscriptionPlan,

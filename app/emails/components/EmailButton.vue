@@ -7,10 +7,20 @@ const props = withDefaults(
     href: string;
     inline?: boolean;
     light?: boolean;
+    /** Outlined, for the second button beside a primary one. */
+    secondary?: boolean;
+    /** Half width in EmailButtonPair: smaller text, no margin of its own. */
+    compact?: boolean;
     /** Ends the email box: the box's own padding is the only space below. */
     last?: boolean;
   }>(),
-  { inline: false, light: false, last: false }
+  {
+    inline: false,
+    light: false,
+    secondary: false,
+    compact: false,
+    last: false,
+  }
 );
 
 const fill = inject(BUTTON_COLOR_KEY, DEFAULT_BUTTON_COLOR);
@@ -25,9 +35,12 @@ function readableTextColor(hex: string) {
 }
 
 const colors = computed(() =>
-  props.light
-    ? 'background: #ffffff; color: #121212'
-    : `background: ${fill}; color: ${readableTextColor(fill)}`
+  props.secondary
+    ? // The brand color outlines it; a light one is unreadable as text on white.
+      `background: #ffffff; color: ${readableTextColor(fill) === '#ffffff' ? fill : '#121212'}; border: 1px solid ${fill}`
+    : props.light
+      ? 'background: #ffffff; color: #121212'
+      : `background: ${fill}; color: ${readableTextColor(fill)}`
 );
 </script>
 
@@ -41,6 +54,15 @@ const colors = computed(() =>
       <slot />
     </EButton>
   </EContainer>
+  <!-- A secondary button's border sits inside the primary's size: 1px less padding. -->
+  <EButton
+    v-else-if="compact"
+    :href="href"
+    target="_blank"
+    :style="`display: block; ${colors}; padding: ${secondary ? '13px 7px' : '14px 8px'}; border-radius: 999px; text-align: center; font-size: 12px; font-weight: 700; text-transform: uppercase; white-space: nowrap; text-decoration: none`"
+  >
+    <slot />
+  </EButton>
   <EButton
     v-else
     :href="href"

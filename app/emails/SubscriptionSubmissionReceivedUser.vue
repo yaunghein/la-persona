@@ -7,18 +7,27 @@ import {
   headingStyle,
 } from './components/email-styles';
 
-defineProps<{
-  recipientName: string;
-  bodyText: string;
-  platformUrl: string;
-}>();
+// Defaults are sample data for the email renderer devtools preview.
+withDefaults(
+  defineProps<{
+    recipientName?: string;
+    bodyText?: string;
+    platformUrl?: string;
+  }>(),
+  {
+    recipientName: 'Aung',
+    bodyText:
+      'Thank you for submitting your subscription renewal payment and receipt. We have received it and will review it shortly.\n\nReference: PAY-1042',
+    platformUrl: '#',
+  }
+);
 </script>
 
 <template>
   <EmailLayout preview="We received your payment and receipt">
-    <EHeading as="h4" :style="headingStyle"> PAYMENT RECEIVED </EHeading>
+    <h4 :style="headingStyle">PAYMENT RECEIVED</h4>
     <EText style="margin: 12px 0 0">Hi&nbsp;{{ recipientName }},</EText>
-    <EText style="margin: 8px 0 0; line-height: 1.5; white-space: pre-wrap">{{
+    <EText style="margin: 8px 0 0; line-height: 1.5; white-space: pre-line">{{
       noWidows(bodyText)
     }}</EText>
 
@@ -28,11 +37,6 @@ defineProps<{
       You don't need to do anything in the&nbsp;meantime.
     </EText>
 
-    <EmailButton :href="platformUrl">OPEN LA PERSONA</EmailButton>
-
-    <EText style="margin: 0">
-      Warmest Regards,<br />
-      <strong style="font-weight: 900">LA&nbsp;PERSONA</strong> Team
-    </EText>
+    <EmailButton :href="platformUrl" last>OPEN LA PERSONA</EmailButton>
   </EmailLayout>
 </template>

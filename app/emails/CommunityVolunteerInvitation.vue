@@ -15,9 +15,7 @@ defineProps<{
   <EmailLayout
     :preview="`${inviterName} invited you to volunteer with ${organizationName}`"
   >
-    <EHeading as="h4" :style="headingStyle">
-      YOU'RE INVITED TO&nbsp;VOLUNTEER
-    </EHeading>
+    <h4 :style="headingStyle">YOU'RE INVITED TO&nbsp;VOLUNTEER</h4>
     <EText style="margin: 12px 0 0; line-height: 1.5">
       <strong style="font-weight: 700">{{ inviterName }}</strong> invited you to
       join <strong style="font-weight: 700">{{ organizationName }}</strong> as a

@@ -10,7 +10,7 @@ defineProps<{
     role="presentation"
     cellpadding="0"
     cellspacing="0"
-    style="margin: 24px 0; border-collapse: collapse"
+    style="margin: 24px 0 0; border-collapse: collapse"
   >
     <tr v-for="row in rows" :key="row.label">
       <td
@@ -31,7 +31,7 @@ defineProps<{
           font-size: 14px;
           line-height: 1.5;
           vertical-align: top;
-          white-space: pre-wrap;
+          white-space: pre-line;
           word-break: break-word;
         "
       >

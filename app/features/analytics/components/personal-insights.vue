@@ -22,6 +22,7 @@ import {
   analyticsPeriodDays,
   type AnalyticsPeriod,
 } from '~~/shared/utils/analytics-period';
+import { EMAIL_VCF_DOWNLOAD } from '~~/shared/contracts/analytics';
 import { format, parseISO } from 'date-fns';
 import { lineChartOptions, lineSeries } from '~/utils/line-chart';
 
@@ -169,8 +170,13 @@ const vcfCount = computed(
     stats.value?.saveActions.find((a) => a.action === 'vcf_download')?.count ||
     0
 );
+const emailVcfCount = computed(
+  () =>
+    stats.value?.saveActions.find((a) => a.action === EMAIL_VCF_DOWNLOAD)
+      ?.count || 0
+);
 const hasDonutData = computed(
-  () => exchangeCount.value > 0 || vcfCount.value > 0
+  () => exchangeCount.value > 0 || vcfCount.value > 0 || emailVcfCount.value > 0
 );
 
 const socialCountMap = computed(() => {
@@ -537,6 +543,27 @@ function openInfo() {
             </div>
             <span class="text-3xl leading-[1.1] font-bold">{{ vcfCount }}</span>
           </div>
+          <div
+            class="flex items-center justify-between rounded-[4px] bg-raised p-4"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                class="grid size-9 place-items-center rounded-[4px] bg-surface"
+              >
+                <UIcon name="i-lucide-mail" class="size-4 text-ink/75" />
+              </div>
+              <div class="max-w-48">
+                <p class="text-sm">Saved from Email</p>
+                <p class="text-xs text-subtle">
+                  {{ emailVcfCount }} people saved your contact from an
+                  exchange&nbsp;email.
+                </p>
+              </div>
+            </div>
+            <span class="text-3xl leading-[1.1] font-bold">{{
+              emailVcfCount
+            }}</span>
+          </div>
         </div>
       </div>
 
@@ -544,7 +571,7 @@ function openInfo() {
         v-if="hasDonutData"
         class="flex items-center justify-center rounded-lg bg-surface p-4 sm:p-6"
       >
-        <AnalyticsDonutChart :data="[exchangeCount, vcfCount]" />
+        <AnalyticsDonutChart :data="[exchangeCount, vcfCount, emailVcfCount]" />
       </div>
     </div>
   </div>

@@ -15,6 +15,11 @@ export const CardRouteParams = z.object({
   cardSlug: z.string().trim().min(1),
 });
 
+/** `signature` is set on an exchange email's link, locked to the holder at the exchange. */
+export const CardVcardQuery = z.object({
+  signature: z.string().trim().min(1).max(100).optional(),
+});
+
 export const CARD_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Web links on a card. Script-capable schemes (`javascript:`, `data:`…) are rejected. */

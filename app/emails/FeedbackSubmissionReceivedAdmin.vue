@@ -3,13 +3,23 @@ import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
 import { headingStyle } from './components/email-styles';
 
-const props = defineProps<{
-  kindLabel: string;
-  message: string;
-  submitterName: string;
-  submitterEmail: string;
-  organizationName: string;
-}>();
+// Defaults are sample data for the email renderer devtools preview.
+const props = withDefaults(
+  defineProps<{
+    kindLabel?: string;
+    message?: string;
+    submitterName?: string;
+    submitterEmail?: string;
+    organizationName?: string;
+  }>(),
+  {
+    kindLabel: 'Report a Bug',
+    message: 'The QR code on my card does not scan on older Android phones.',
+    submitterName: 'Aung Pyae Kyaw',
+    submitterEmail: 'aung@example.com',
+    organizationName: 'Studio AMK',
+  }
+);
 
 const rows = [
   { label: 'From', value: `${props.submitterName} <${props.submitterEmail}>` },
@@ -31,11 +41,11 @@ const rows = [
         text-transform: uppercase;
       "
     >
-      New submission
+      From the feedback form
     </EText>
-    <EHeading as="h4" :style="`${headingStyle}; margin-top: 4px`">
+    <h4 :style="`${headingStyle}; margin-top: 4px`">
       {{ kindLabel }}
-    </EHeading>
+    </h4>
 
     <EmailDetails :rows="rows" />
   </EmailLayout>

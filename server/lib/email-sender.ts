@@ -23,9 +23,9 @@ export function personSender(
   organization?: SenderOrganization | null
 ) {
   const person = name.trim() || 'Someone';
-  const at =
-    organization && organization.type !== 'personal'
-      ? ` @ ${organization.name}`
-      : '';
-  return `${person}${at} via ${PLATFORM_SENDER}`;
+  // The organization name already makes the From header long, so keep the first name.
+  if (organization && organization.type !== 'personal') {
+    return `${person.split(/\s+/)[0]} @ ${organization.name} via ${PLATFORM_SENDER}`;
+  }
+  return `${person} via ${PLATFORM_SENDER}`;
 }

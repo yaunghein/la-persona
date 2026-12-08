@@ -12,6 +12,9 @@ export const CARD_INTERACTION_TYPES = [
   'save_action',
 ] as const;
 
+/** Save action recorded when a contact is saved from an exchange email. */
+export const EMAIL_VCF_DOWNLOAD = 'email_vcf_download';
+
 export type CardInteractionType = (typeof CARD_INTERACTION_TYPES)[number];
 
 /** Recorded anonymously from the public card; owner and organization come from the card. */
@@ -24,12 +27,6 @@ export const RecordCardInteractionRequest = z.object({
       action: z.string().trim().max(60).optional(),
       url: z.string().trim().max(2048).optional(),
       path: z.string().trim().max(512).optional(),
-      photoHost: z
-        .string()
-        .trim()
-        .max(253)
-        .regex(/^[a-z0-9.-]+(?::\d+)?$/i)
-        .optional(),
     })
     .strict()
     .optional(),

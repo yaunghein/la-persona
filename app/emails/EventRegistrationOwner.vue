@@ -51,9 +51,9 @@ const rows = computed(() => [
 
 <template>
   <EmailLayout :preview="`${attendeeName} registered for ${eventTitle}`">
-    <EHeading as="h4" :style="headingStyle">
+    <h4 :style="headingStyle">
       {{ pending ? 'New registration to review' : 'New registration' }}
-    </EHeading>
+    </h4>
     <EText style="margin: 12px 0 0; line-height: 1.5">
       Hi {{ ownerName }},
       <strong style="font-weight: 700">{{ attendeeName }}</strong>

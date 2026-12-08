@@ -6,11 +6,7 @@ import type { ContactSummary } from '~~/shared/contracts/contact';
 import type { ContactListScope } from '~/features/contact/composables/use-contact-queries';
 import { roleHasPermission } from '~~/shared/permissions/organization';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
-import {
-  contactAvatarPhoto,
-  contactVcardFileName,
-  toContactVcard,
-} from '~/features/contact/utils/contact-vcard';
+import { contactVcardFileName } from '~/features/contact/utils/contact-vcard';
 
 definePageMeta({
   layout: 'platform',
@@ -335,13 +331,18 @@ const { mutateAsync: deleteContact, isPending: isDeleting } =
   useDeleteContactMutation();
 
 async function saveContactToPhone(contact: ContactSummary) {
-  const photo = await contactAvatarPhoto(contact.avatarUrl);
-  downloadFile({
-    blob: new Blob([toContactVcard(contact, photo)], {
-      type: 'text/vcard;charset=utf-8',
-    }),
-    fileName: contactVcardFileName(contact),
-  });
+  try {
+    await downloadUrl({
+      url: `/api/contacts/${contact.id}/vcard` as string,
+      fileName: contactVcardFileName(contact),
+    });
+  } catch {
+    toast.add({
+      title: 'Unable to save contact',
+      description: 'Please try again.',
+      color: 'error',
+    });
+  }
 }
 
 async function confirmDelete() {

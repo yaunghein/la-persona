@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import EmailButton from './components/EmailButton.vue';
+import EmailButtonPair from './components/EmailButtonPair.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
 
@@ -14,6 +14,8 @@ const props = withDefaults(
     company?: string;
     position?: string;
     cardUrl?: string;
+    /** Downloads the card holder's vCard. */
+    saveContactUrl?: string;
   }>(),
   {
     recipientName: 'Aung Pyae Kyaw',
@@ -23,6 +25,7 @@ const props = withDefaults(
     company: 'My World',
     position: 'Consultant',
     cardUrl: '#',
+    saveContactUrl: '#',
   }
 );
 
@@ -50,6 +53,13 @@ const rows = [
 
     <EmailDetails :rows="rows" />
 
-    <EmailButton :href="props.cardUrl" last>View Persona Card</EmailButton>
+    <EmailButtonPair
+      :primary-href="props.saveContactUrl"
+      :secondary-href="props.cardUrl"
+      last
+    >
+      <template #primary>Save Contact</template>
+      <template #secondary>View Persona Card</template>
+    </EmailButtonPair>
   </EmailLayout>
 </template>
