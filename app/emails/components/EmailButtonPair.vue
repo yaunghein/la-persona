@@ -10,20 +10,22 @@ withDefaults(
   }>(),
   { last: false }
 );
+
+// A border, not text-underline-offset, so the gap shows in every mail app.
+const linkStyle =
+  'color: #121212; text-decoration: none; border-bottom: 1px solid #121212; padding-bottom: 2px';
 </script>
 
 <template>
-  <!-- Two half-width buttons, primary on the right; labels stay short enough for a 360px phone. -->
-  <ERow :style="`margin: ${last ? '24px 0 0' : '24px 0'}`">
-    <EColumn style="width: 50%; padding: 0 4px 0 0; vertical-align: top">
-      <EmailButton compact secondary :href="secondaryHref">
-        <slot name="secondary" />
-      </EmailButton>
-    </EColumn>
-    <EColumn style="width: 50%; padding: 0 0 0 4px; vertical-align: top">
-      <EmailButton compact :href="primaryHref">
-        <slot name="primary" />
-      </EmailButton>
-    </EColumn>
-  </ERow>
+  <!-- The main action as a full button; the other as a quieter text link under it. -->
+  <EmailButton :href="primaryHref" last>
+    <slot name="primary" />
+  </EmailButton>
+  <EText
+    :style="`margin: ${last ? '20px 0 0' : '20px 0 24px'}; font-size: 14px; line-height: 1.5; font-weight: 700; text-align: center`"
+  >
+    <a :href="secondaryHref" target="_blank" :style="linkStyle">
+      <slot name="secondary" />
+    </a>
+  </EText>
 </template>

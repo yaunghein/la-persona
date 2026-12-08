@@ -48,8 +48,10 @@ const footerText =
 const footerLink =
   // A border, not text-underline-offset, so the gap shows in every mail app.
   'font-size: 12px; line-height: 1.5; color: #121212; text-decoration: none; border-bottom: 1px solid #121212; padding-bottom: 1px';
+// Bottom padding lifts the links 2px in the middle-aligned row: their
+// underline and descenders sit low beside the all-caps wordmark.
 const footerLinks =
-  'margin: 0; font-size: 12px; line-height: 1.5; color: #121212';
+  'margin: 0; padding-bottom: 4px; font-size: 12px; line-height: 1.5; color: #121212';
 const wordmark =
   'margin: 0; font-size: 11px; line-height: 1.5; letter-spacing: 3px; color: #121212; text-align: right';
 </script>
