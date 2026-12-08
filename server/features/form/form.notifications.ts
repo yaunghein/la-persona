@@ -50,7 +50,6 @@ export async function sendFormSubmissionReceipt(params: {
           ? `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.COMMUNITY.PUBLIC(params.organization.slug)}`
           : null,
       brand: emailBrand(params.organization),
-      recipient: { email: params.to },
       reason: `You received this because you filled in ${params.form.title} with this email.`,
     });
     await sendEmail({

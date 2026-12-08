@@ -196,7 +196,6 @@ export async function sendOnboardingInvitationEmail(params: {
     subject: 'Your digital card is ready',
     html: await renderEmailComponent('OnboardingInvitation', {
       inviteUrl: buildOnboardingInvitationLink(params.invitationId),
-      recipient: { email: params.email },
       reason:
         'You received this because LA PERSONA made a digital card for this email.',
     }),

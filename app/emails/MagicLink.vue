@@ -19,8 +19,7 @@ defineProps<{ url: string }>();
     <EmailButton :href="url">SIGN IN TO LA PERSONA</EmailButton>
 
     <EText style="margin: 0 0 24px; line-height: 1.5; color: #555555">
-      This link expires in 30 minutes. If you didn't request it, you can safely
-      ignore this&nbsp;email.
+      This link expires in 30&nbsp;minutes.
     </EText>
 
     <EHr style="border-color: #e5e6e9; margin: 0 0 24px" />

@@ -14,8 +14,6 @@ export type EmailBrand =
       brandColor: string | null;
     };
 
-export type EmailRecipient = { email: string; name?: string | null };
-
 export function emailBrand(
   organization?: {
     type: OrganizationType;

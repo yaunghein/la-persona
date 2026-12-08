@@ -27,7 +27,6 @@ export async function sendOrganizerInvitationEmail(params: {
       organizationName: params.organization.name,
       inviteUrl: `${env.BASE_URL}${ROUTES.INVITE.COMMUNITY_ACCEPT(params.invitationId)}`,
       brand: emailBrand(params.organization),
-      recipient: { email: params.to },
       reason: `You received this because LA PERSONA invited this email to organize ${params.organization.name}.`,
     });
     await sendEmail({

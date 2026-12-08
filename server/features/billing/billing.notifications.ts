@@ -54,7 +54,6 @@ export async function sendPaymentSubmissionEmails(params: {
         recipientName: payerName || payer,
         bodyText: userBodyText,
         platformUrl: platformUrl(),
-        recipient: { email: payer, name: payerName },
         reason: PAYMENT_REASON,
       }
     );
@@ -113,7 +112,6 @@ export async function sendPaymentApprovedEmail(params: {
       recipientName: payerName || to[0],
       bodyText,
       platformUrl: platformUrl(),
-      recipient: { email: to[0], name: payerName },
       reason: PAYMENT_REASON,
     });
     await sendEmail({
@@ -143,7 +141,6 @@ export async function sendPaymentRejectedEmail(params: {
       recipientName: payerName || to[0],
       bodyText,
       platformUrl: platformUrl(),
-      recipient: { email: to[0], name: payerName },
       reason: PAYMENT_REASON,
     });
     await sendEmail({

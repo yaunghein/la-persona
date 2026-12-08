@@ -53,7 +53,6 @@ export async function sendContactExchangeEmail(params: {
         ? `${env.BASE_URL}${ROUTES.PLATFORM.ROOT}/${params.recipientOrganization.slug}/contacts`
         : `${env.BASE_URL}${ROUTES.PLATFORM.CONTACTS}`,
       brand: emailBrand(params.recipientOrganization),
-      recipient: { email: params.to },
       reason: `You received this because ${name} exchanged contacts with your digital card.`,
     });
     await sendEmail({
@@ -84,7 +83,6 @@ export async function sendContactExchangeVisitorEmail(params: {
       recipientName: params.recipientName,
       cardUrl: publicCardUrl(params.cardSlug),
       brand: emailBrand(params.cardOrganization),
-      recipient: { email: params.to, name: params.recipientName },
       reason: `You received this because you shared your details with ${params.contact.name}'s digital card.`,
     });
     await sendEmail({

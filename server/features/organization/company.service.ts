@@ -385,7 +385,6 @@ async function sendCompanyInvite(params: {
         organizationName: companyName,
         inviteUrl,
         brand: emailBrand(params.organization),
-        recipient: { email: params.email },
         reason: `You received this because ${companyName} invited this email to LA PERSONA.`,
       }
     );

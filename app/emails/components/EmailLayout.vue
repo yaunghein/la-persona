@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { provide } from 'vue';
-import type {
-  EmailBrand,
-  EmailRecipient,
-} from '../../../shared/utils/email-brand';
+import type { EmailBrand } from '../../../shared/utils/email-brand';
 import { BUTTON_COLOR_KEY, DEFAULT_BUTTON_COLOR } from './email-styles';
 
 /*
- * Templates don't declare `brand`, `recipient`, `reason` or `unsubscribeUrl`:
+ * Templates don't declare `brand`, `reason` or `unsubscribeUrl`:
  * the notification passes them to the template and Vue's attribute
  * fallthrough hands them to this root layout.
  */
@@ -19,7 +16,6 @@ const props = withDefaults(
     /** Event emails turn the border off; their sections draw their own. */
     boxed?: boolean;
     brand?: EmailBrand;
-    recipient?: EmailRecipient;
     /** "You received this because …" line in the footer. */
     reason?: string;
     /** Footer link to the unsubscribe page; bulk emails only. */
@@ -30,7 +26,6 @@ const props = withDefaults(
     showBanner: false,
     boxed: true,
     brand: () => ({ type: 'platform' }),
-    recipient: undefined,
     reason: '',
     unsubscribeUrl: '',
   }
@@ -136,13 +131,6 @@ const wordmark =
         </EContainer>
 
         <EContainer style="padding: 24px 24px 0">
-          <EText v-if="recipient" :style="footerText">
-            This email was intended for
-            <template v-if="recipient.name">
-              {{ recipient.name }} ({{ recipient.email }}).
-            </template>
-            <template v-else>{{ recipient.email }}.</template>
-          </EText>
           <EText v-if="reason" :style="footerText">{{ reason }}</EText>
           <ERow style="margin-top: 12px">
             <EColumn style="vertical-align: middle">

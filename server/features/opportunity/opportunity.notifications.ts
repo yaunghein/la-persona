@@ -75,7 +75,6 @@ async function sendOne(
       buttonLabel: content.buttonLabel,
       buttonUrl: opportunityAbsoluteUrl(context.organization.slug, context.id),
       brand: emailBrand(community(context)),
-      recipient,
       reason: content.reason,
     });
     await sendEmail({
@@ -253,7 +252,6 @@ export async function sendOpportunityAnnouncement(
           html: await renderEmailComponent('OpportunityUpdate', {
             preview: subject,
             brand: emailBrand(community(context)),
-            recipient,
             reason: `You received this because you're a member of ${context.organization.name}.`,
             unsubscribeUrl: unsubscribe.pageUrl,
             heading: options.isReminder
@@ -314,7 +312,6 @@ export async function sendBulkDecline(
         html: await renderEmailComponent('OpportunityUpdate', {
           preview: content.subject,
           brand: emailBrand(community(context)),
-          recipient,
           reason: applicantReason(context),
           heading: content.heading,
           recipientName: firstName(null, recipient.name),

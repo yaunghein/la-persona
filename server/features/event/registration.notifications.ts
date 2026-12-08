@@ -73,7 +73,6 @@ async function buildEventRegistrationEmail(
     props: {
       ...content.details,
       brand: content.brand,
-      recipient: { email: account.email, name: account.name },
       reason: `You received this because you registered for ${params.event.title}.`,
       recipientName: firstName(communityCard.firstName, account.name),
       eventTitle: params.event.title,
@@ -150,7 +149,6 @@ async function buildOwnerEmail(params: EventRegistrationEmailParams) {
     fromName: personSender(attendeeName),
     props: {
       brand: emailBrand(organization),
-      recipient: { email: owner.email, name: owner.name },
       reason: `You received this because you organize ${params.organization.name}.`,
       ownerName: owner.name?.split(' ')[0] || 'there',
       attendeeName,

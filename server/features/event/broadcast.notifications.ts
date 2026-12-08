@@ -106,7 +106,6 @@ function buildProps(
     eventTitle: params.eventTitle,
     assetBaseUrl: content.details.assetBaseUrl,
     brand: content.brand,
-    recipient: { email: recipient.email, name: recipient.name },
     reason:
       kind === 'after_event'
         ? `You received this because you checked in to ${params.eventTitle}.`

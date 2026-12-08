@@ -79,9 +79,8 @@ export const auth = betterAuth({
           subject: 'Your sign-in link',
           html: await renderEmailComponent('MagicLink', {
             url,
-            recipient: { email },
             reason:
-              'You received this because someone asked to sign in to LA PERSONA with this email.',
+              "You received this because someone tried to sign in to LA PERSONA with this email. If this wasn't you, you can safely ignore\u00a0it.",
           }),
         });
       },
@@ -161,7 +160,6 @@ export const auth = betterAuth({
               organizationName: invitedOrg.name,
               inviteUrl: `${env.BASE_URL}${ROUTES.INVITE.COMMUNITY_ACCEPT(id)}`,
               brand: emailBrand(sender),
-              recipient: { email },
               reason: `You received this because ${inviterName} invited this email to ${invitedOrg.name}.`,
             }
           ),
