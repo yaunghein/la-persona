@@ -48,13 +48,14 @@ const items = computed<DropdownMenuItem[][]>(() => [
       })),
     },
   ],
-  [
-    {
-      label: 'Email preferences',
-      icon: 'i-lucide-mail',
-      to: ROUTES.PLATFORM.EMAIL_PREFERENCES,
-    },
-  ],
+  // Email preferences is hidden for now.
+  // [
+  //   {
+  //     label: 'Email preferences',
+  //     icon: 'i-lucide-mail',
+  //     to: ROUTES.PLATFORM.EMAIL_PREFERENCES,
+  //   },
+  // ],
   [
     {
       label: 'Log out',

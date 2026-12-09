@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { cardHolderName } from '~/features/card/utils/card-badge';
+import {
+  cardHolderName,
+  isOrganizationCard,
+} from '~/features/card/utils/card-badge';
 import { Line } from 'vue-chartjs';
 import {
   Chart as ChartJS,
@@ -85,7 +88,7 @@ const ownerCardItems = computed(() => {
     ...cards.map((item) => ({
       id: item.id,
       label:
-        props.workspace && item.organization.type === 'community'
+        props.workspace && isOrganizationCard(item)
           ? `${cardHolderName(item)} • ${item.organization.name}`
           : cardHolderName(item),
     })),

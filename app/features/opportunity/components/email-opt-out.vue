@@ -48,11 +48,12 @@ const emit = defineEmits<{
         @click="emit('set', true)"
       />
     </template>
-    <NuxtLink
+    <!-- Email preferences is hidden for now. -->
+    <!-- <NuxtLink
       :to="ROUTES.PLATFORM.EMAIL_PREFERENCES"
       class="text-sm text-subtle underline"
     >
       Manage email preferences
-    </NuxtLink>
+    </NuxtLink> -->
   </div>
 </template>

@@ -25,10 +25,12 @@ useHead({ meta: [{ name: 'robots', content: 'noindex' }] });
     <div class="w-full max-w-md">
       <USkeleton v-if="isLoading" class="mx-auto h-40 w-full rounded-lg" />
       <p v-else-if="isError" class="text-center text-sm text-subtle">
-        This unsubscribe link isn't valid. Manage your emails from
+        This unsubscribe link isn't&nbsp;valid.
+        <!-- Email preferences is hidden for now.
+        Manage your emails from
         <NuxtLink :to="ROUTES.PLATFORM.EMAIL_PREFERENCES" class="underline">
           Email&nbsp;preferences</NuxtLink
-        >.
+        >. -->
       </p>
       <OpportunityEmailOptOut
         v-else-if="data"
