@@ -28,8 +28,8 @@ export const attendeeLabel = pgTable(
     color: varchar({ length: 7 }).notNull(),
     // Copied onto the attendee's next registration in this community, once, when they register.
     carriesOver: boolean().default(false).notNull(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
@@ -52,7 +52,7 @@ export const registrationLabel = pgTable(
     labelId: text()
       .notNull()
       .references(() => attendeeLabel.id, { onDelete: 'cascade' }),
-    createdAt: timestamp().defaultNow().notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.registrationId, table.labelId] }),

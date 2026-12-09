@@ -40,8 +40,8 @@ export const communitySetting = pgTable(
     organizerMemberId: text().references(() => member.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

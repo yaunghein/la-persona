@@ -260,7 +260,7 @@ export async function getAdminCharts(
   // A literal unit keeps the select and group-by expressions identical for Postgres.
   const unit = sql.raw(`'${bucket}'`);
   const yangonBucket = (column: any) =>
-    sql<string>`to_char(date_trunc(${unit}, (${column} AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Yangon'), 'YYYY-MM-DD')`;
+    sql<string>`to_char(date_trunc(${unit}, ${column} AT TIME ZONE 'Asia/Yangon'), 'YYYY-MM-DD')`;
   const dayBucket = sql<string>`to_char(date_trunc(${unit}, ${userDailyActivity.day}::timestamp), 'YYYY-MM-DD')`;
 
   const [activeRows, analyticsRows, revenueRows] = await Promise.all([

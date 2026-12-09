@@ -24,8 +24,8 @@ export const event = pgTable(
     description: text(),
     location: text().notNull(),
     mapUrl: text(),
-    startsAt: timestamp().notNull(),
-    endsAt: timestamp().notNull(),
+    startsAt: timestamp({ withTimezone: true }).notNull(),
+    endsAt: timestamp({ withTimezone: true }).notNull(),
     // IANA zone of the venue; emails and the check-in window use it.
     timeZone: text().default('Asia/Yangon').notNull(),
     capacity: integer(),
@@ -39,10 +39,10 @@ export const event = pgTable(
       .$type<'everyone' | 'manual'>()
       .default('everyone')
       .notNull(),
-    reminderEmailSentAt: timestamp(),
-    afterEventEmailSentAt: timestamp(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    reminderEmailSentAt: timestamp({ withTimezone: true }),
+    afterEventEmailSentAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

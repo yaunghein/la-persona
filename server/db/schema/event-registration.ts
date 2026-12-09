@@ -53,10 +53,10 @@ export const eventRegistration = pgTable(
       .$type<EventRegistrationStatus>()
       .default('registered')
       .notNull(),
-    registeredAt: timestamp().defaultNow().notNull(),
-    checkedInAt: timestamp(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    registeredAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    checkedInAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

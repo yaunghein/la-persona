@@ -19,8 +19,8 @@ export const companySetting = pgTable(
     backgroundTheme: text().$type<BackgroundTheme>().default('dark').notNull(),
     wallpaperUrl: text().default('').notNull(),
     cardBackUrl: text().default('').notNull(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

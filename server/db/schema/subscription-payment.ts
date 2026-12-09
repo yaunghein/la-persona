@@ -31,8 +31,8 @@ export const subscriptionPayment = pgTable(
     paymentMethod: text(),
     status: text().default('submitted').notNull(),
     note: text(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
@@ -58,12 +58,12 @@ export const subscriptionPaymentItem = pgTable(
     planCode: text()
       .notNull()
       .references(() => subscriptionPlan.code, { onDelete: 'restrict' }),
-    startAt: timestamp().notNull(),
-    endAt: timestamp().notNull(),
+    startAt: timestamp({ withTimezone: true }).notNull(),
+    endAt: timestamp({ withTimezone: true }).notNull(),
     amountMinor: integer().notNull(),
     currency: text().default('MMK').notNull(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

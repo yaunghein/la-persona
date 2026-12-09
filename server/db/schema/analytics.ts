@@ -28,7 +28,9 @@ export const analytics = pgTable(
       onDelete: 'set null',
     }),
     userId: text().references(() => user.id, { onDelete: 'set null' }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index('analytics_org_idx').on(table.organizationId),

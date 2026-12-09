@@ -23,10 +23,10 @@ export const cardAssignment = pgTable(
     userId: text().references(() => user.id, { onDelete: 'set null' }),
     holderName: text().notNull(),
     holderEmail: text().notNull(),
-    startedAt: timestamp().notNull(),
-    endedAt: timestamp(),
+    startedAt: timestamp({ withTimezone: true }).notNull(),
+    endedAt: timestamp({ withTimezone: true }),
     endedByUserId: text().references(() => user.id, { onDelete: 'set null' }),
-    createdAt: timestamp().defaultNow().notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('card_assignment_card_idx').on(table.cardId),

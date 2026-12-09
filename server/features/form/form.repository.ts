@@ -152,7 +152,7 @@ export async function updateFormIfUnchanged(
       .where(
         and(
           eq(form.id, formId),
-          sql`date_trunc('milliseconds', ${form.updatedAt}) = ${expected.updatedAt.toISOString()}::timestamp`
+          sql`date_trunc('milliseconds', ${form.updatedAt}) = ${expected.updatedAt.toISOString()}::timestamptz`
         )
       )
       .returning();

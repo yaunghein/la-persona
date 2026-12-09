@@ -109,7 +109,7 @@ export async function updateOpportunityIfUnchanged(
       .where(
         and(
           eq(opportunity.id, opportunityId),
-          sql`date_trunc('milliseconds', ${opportunity.updatedAt}) = ${expected.updatedAt.toISOString()}::timestamp`
+          sql`date_trunc('milliseconds', ${opportunity.updatedAt}) = ${expected.updatedAt.toISOString()}::timestamptz`
         )
       )
       .returning();

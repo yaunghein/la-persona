@@ -33,14 +33,14 @@ export const form = pgTable(
     submitLabel: text(),
     fields: jsonb().$type<FormField[]>().default([]).notNull(),
     isOpen: boolean().default(false).notNull(),
-    closesAt: timestamp(),
+    closesAt: timestamp({ withTimezone: true }),
     maxSubmissions: integer(),
-    archivedAt: timestamp(),
+    archivedAt: timestamp({ withTimezone: true }),
     createdByUserId: text().references(() => user.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
@@ -60,9 +60,9 @@ export const formSource = pgTable(
       .notNull()
       .references(() => form.id, { onDelete: 'cascade' }),
     name: text().notNull(),
-    archivedAt: timestamp(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    archivedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
@@ -87,7 +87,7 @@ export const formSubmission = pgTable(
       .notNull()
       .references(() => formSource.id, { onDelete: 'no action' }),
     answers: jsonb().$type<FormAnswers>().default({}).notNull(),
-    submittedAt: timestamp().defaultNow().notNull(),
+    submittedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('form_submission_form_submitted_idx').on(
@@ -112,7 +112,7 @@ export const formView = pgTable(
     sourceId: text()
       .notNull()
       .references(() => formSource.id, { onDelete: 'cascade' }),
-    viewedAt: timestamp().defaultNow().notNull(),
+    viewedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('form_view_form_viewed_idx').on(table.formId, table.viewedAt),
@@ -136,8 +136,8 @@ export const formTemplate = pgTable(
     createdByUserId: text().references(() => user.id, {
       onDelete: 'set null',
     }),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

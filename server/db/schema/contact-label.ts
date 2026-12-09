@@ -25,8 +25,8 @@ export const contactLabel = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     name: text().notNull(),
     color: varchar({ length: 7 }).notNull(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
@@ -48,7 +48,7 @@ export const contactLabelAssignment = pgTable(
     labelId: text()
       .notNull()
       .references(() => contactLabel.id, { onDelete: 'cascade' }),
-    createdAt: timestamp().defaultNow().notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.contactId, table.labelId] }),

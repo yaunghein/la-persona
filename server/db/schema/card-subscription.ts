@@ -20,17 +20,17 @@ export const cardSubscription = pgTable(
     }),
     status: text().default('trial').notNull(),
     isTrial: boolean().default(true).notNull(),
-    trialStartAt: timestamp(),
-    trialEndAt: timestamp(),
-    currentPeriodStartAt: timestamp(),
-    currentPeriodEndAt: timestamp(),
+    trialStartAt: timestamp({ withTimezone: true }),
+    trialEndAt: timestamp({ withTimezone: true }),
+    currentPeriodStartAt: timestamp({ withTimezone: true }),
+    currentPeriodEndAt: timestamp({ withTimezone: true }),
     lastPaymentItemId: text().references(() => subscriptionPaymentItem.id, {
       onDelete: 'set null',
     }),
-    activatedAt: timestamp(),
-    expiredAt: timestamp(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    activatedAt: timestamp({ withTimezone: true }),
+    expiredAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

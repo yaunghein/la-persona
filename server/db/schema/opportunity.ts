@@ -51,11 +51,11 @@ export const opportunity = pgTable(
     isOpen: boolean().default(true).notNull(),
     closeNote: text(),
     // Start of the Yangon day after the deadline.
-    closesAt: timestamp(),
+    closesAt: timestamp({ withTimezone: true }),
     maxApplications: integer(),
-    announcedAt: timestamp(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    announcedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
@@ -85,20 +85,20 @@ export const opportunityApplication = pgTable(
     answers: jsonb().$type<FormAnswers>().default({}).notNull(),
     status: text().$type<ApplicationStatus>().default('applied').notNull(),
     statusNote: text(),
-    statusChangedAt: timestamp(),
+    statusChangedAt: timestamp({ withTimezone: true }),
     statusChangedByUserId: text().references(() => user.id, {
       onDelete: 'set null',
     }),
     interviewFormat: text().$type<InterviewFormat>(),
-    interviewAt: timestamp(),
+    interviewAt: timestamp({ withTimezone: true }),
     interviewMeetingUrl: text(),
     interviewAddress: text(),
     interviewMapUrl: text(),
     interviewContactUserId: text().references(() => user.id, {
       onDelete: 'set null',
     }),
-    submittedAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    submittedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
@@ -127,7 +127,7 @@ export const opportunityView = pgTable(
     opportunityId: text()
       .notNull()
       .references(() => opportunity.id, { onDelete: 'cascade' }),
-    viewedAt: timestamp().defaultNow().notNull(),
+    viewedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     index('opportunity_view_opportunity_viewed_idx').on(
@@ -147,7 +147,7 @@ export const opportunityEmailOptOut = pgTable(
     organizationId: text()
       .notNull()
       .references(() => organization.id, { onDelete: 'cascade' }),
-    createdAt: timestamp().defaultNow().notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.organizationId, table.userId] }),

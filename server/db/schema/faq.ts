@@ -9,8 +9,8 @@ export const faqSection = pgTable('faq_section', {
     .$defaultFn(() => nanoid()),
   title: text().notNull(),
   position: integer().notNull(),
-  createdAt: timestamp().defaultNow().notNull(),
-  updatedAt: timestamp()
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp({ withTimezone: true })
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
@@ -30,8 +30,8 @@ export const faq = pgTable(
     // Sanitized rich-text HTML.
     answer: text().notNull(),
     position: integer().notNull(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

@@ -36,8 +36,8 @@ export const contactExchange = pgTable(
     // Set when either side is checked in during the event's calendar days; the card holder can change it.
     eventId: text().references(() => event.id, { onDelete: 'set null' }),
     note: text(),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

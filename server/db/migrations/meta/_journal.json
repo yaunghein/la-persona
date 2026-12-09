@@ -267,6 +267,13 @@
       "when": 1796662554158,
       "tag": "0037_organization_brand_color",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796823968869,
+      "tag": "0038_timestamptz",
+      "breakpoints": true
     }
   ]
 }

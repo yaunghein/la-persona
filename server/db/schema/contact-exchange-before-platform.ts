@@ -14,6 +14,6 @@ export const contactExchangeBeforePlatform = pgTable(
     company: text(),
     position: text(),
     ownerEmail: text().notNull(),
-    createdAt: timestamp().defaultNow().notNull(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   }
 );

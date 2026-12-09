@@ -25,7 +25,7 @@ export const onboardingInvitation = pgTable(
     amountMinor: integer().notNull().default(0),
     freeMonths: integer().notNull().default(0),
     expirationMinutes: integer().notNull(),
-    expiresAt: timestamp().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
     status: text().notNull().default('pending'),
     createdByUserId: text()
       .notNull()
@@ -33,11 +33,11 @@ export const onboardingInvitation = pgTable(
     acceptedByUserId: text().references(() => user.id, {
       onDelete: 'set null',
     }),
-    acceptedAt: timestamp(),
-    lastSentAt: timestamp(),
+    acceptedAt: timestamp({ withTimezone: true }),
+    lastSentAt: timestamp({ withTimezone: true }),
     resendCount: integer().notNull().default(0),
-    createdAt: timestamp().defaultNow().notNull(),
-    updatedAt: timestamp()
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),

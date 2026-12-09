@@ -6,5 +6,5 @@ export const retiredCardSlug = pgTable('retired_card_slug', {
   cardId: text()
     .notNull()
     .references(() => card.id, { onDelete: 'cascade' }),
-  retiredAt: timestamp().defaultNow().notNull(),
+  retiredAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 });
