@@ -125,7 +125,7 @@ const selectedTab = computed({
         />
         <div
           v-if="$slots.toolbar"
-          class="col-span-2 row-start-2 w-full sm:w-60"
+          class="col-span-2 row-start-2 flex w-full gap-3 sm:w-auto"
         >
           <slot name="toolbar" />
         </div>

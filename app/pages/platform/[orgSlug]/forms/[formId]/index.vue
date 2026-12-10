@@ -472,12 +472,24 @@ function lastResponseText(source: FormSource) {
       v-if="activeTab === 'insights' || activeTab === 'responses'"
       #toolbar
     >
-      <FormSourceFilter
-        v-model="sourceFilter"
-        :options="sourceOptions"
-        :active-source-count="activeSourceCount"
-        @manage="activeTab = 'qr-codes'"
-      />
+      <div class="min-w-0 flex-1 sm:w-60 sm:flex-none">
+        <FormSourceFilter
+          v-model="sourceFilter"
+          :options="sourceOptions"
+          :active-source-count="activeSourceCount"
+          @manage="activeTab = 'qr-codes'"
+        />
+      </div>
+      <UTooltip v-if="activeTab === 'responses'" text="Export CSV">
+        <UButton
+          icon="i-material-symbols-download-sharp"
+          color="neutral"
+          aria-label="Export responses as CSV"
+          :ui="{ leadingIcon: 'size-5' }"
+          class="flex h-11 w-14 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink/5 p-0 text-ink hover:bg-ink/15"
+          @click="exportResponses"
+        />
+      </UTooltip>
     </template>
 
     <template v-if="activeTab === 'insights'">
