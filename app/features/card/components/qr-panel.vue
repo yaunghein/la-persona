@@ -33,8 +33,8 @@ watch(
   <div
     class="w-64 overflow-hidden rounded-[26px] border border-line-heavy bg-surface px-2 pt-2 text-center sm:w-96"
   >
-    <div class="rounded-[17px] bg-raised p-2.25">
-      <div class="overflow-hidden rounded-lg bg-white p-4">
+    <div class="rounded-[18px] bg-raised p-2.25">
+      <div class="overflow-hidden rounded-[9px] bg-white p-4">
         <img
           v-if="dottedQrUrl"
           :src="dottedQrUrl"

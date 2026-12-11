@@ -38,6 +38,7 @@ watch(
 const isDirty = computed(
   () => JSON.stringify(fields.value) !== savedSnapshot.value
 );
+useLeaveGuard(isDirty);
 
 /** Applicants get their own emails, so no question sends a copy. */
 function toInputs() {

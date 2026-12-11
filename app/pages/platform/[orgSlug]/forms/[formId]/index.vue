@@ -136,6 +136,8 @@ const activeEditor = computed<FormEditor | null>(() => {
   return null;
 });
 
+useLeaveGuard(() => !!(builder.value?.isDirty || settings.value?.isDirty));
+
 function saveForm(
   changes: Omit<UpdateFormRequest, 'expectedUpdatedAt'>,
   successTitle = 'Changes saved',

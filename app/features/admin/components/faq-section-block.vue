@@ -131,7 +131,7 @@ function faqMenu(faq: FaqItem): DropdownMenuItem[][] {
         <UTooltip text="Drag to reorder">
           <button
             type="button"
-            class="drag-handle inline-flex h-9 w-8 shrink-0 items-center justify-center rounded-[4px] text-muted hover:bg-ink/5"
+            class="drag-handle inline-flex h-9 w-8 shrink-0 items-center justify-center rounded-xs text-muted hover:bg-ink/5"
             aria-label="Drag to reorder question"
           >
             <UIcon name="i-lucide-grip-vertical" class="size-4" />

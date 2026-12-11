@@ -56,7 +56,7 @@ const partClass =
     <div
       role="radiogroup"
       aria-label="AM or PM"
-      class="ml-1 flex h-[47px] items-center gap-1 rounded-[4px] bg-raised p-1 ring ring-inset ring-accented"
+      class="ml-1 flex h-[47px] items-center gap-0.5 rounded-[4px] bg-raised p-0.5 ring ring-inset ring-accented"
     >
       <button
         v-for="period in ['AM', 'PM'] as const"
@@ -64,7 +64,7 @@ const partClass =
         type="button"
         role="radio"
         :aria-checked="time.period === period"
-        class="h-full cursor-pointer rounded-[3px] px-3 text-sm font-medium"
+        class="h-full cursor-pointer rounded-xs px-3 text-sm font-medium"
         :class="
           time.period === period
             ? 'bg-ink text-ink-inverse'

@@ -248,7 +248,7 @@ const selectUi = {
             list: 'bg-raised w-full sm:w-fit rounded-lg p-1',
             indicator: 'bg-surface',
             trigger:
-              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-md px-4 py-2.5 grow sm:grow-0 whitespace-nowrap',
+              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow sm:grow-0 whitespace-nowrap',
           }"
         />
       </div>

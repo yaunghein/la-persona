@@ -100,14 +100,14 @@ const selectedTab = computed({
         </UTooltip>
         <!-- Inline so the badge follows the title's last word when it wraps. -->
         <div
-          class="mt-1 max-w-3xl min-w-0 text-xl leading-[1.2] text-balance sm:text-2xl"
+          class="mt-1.5 max-w-3xl min-w-0 text-xl leading-[1.2] text-balance sm:text-2xl"
         >
           <h1 class="inline font-normal tracking-widest text-ink uppercase">
             {{ title }}
           </h1>
           <UTooltip :text="statusHint" :disabled="!statusHint">
             <span
-              class="relative -top-1 ml-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider uppercase"
+              class="relative -top-0.5 ml-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider uppercase"
               :class="
                 isOpen
                   ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
@@ -150,7 +150,7 @@ const selectedTab = computed({
             list: 'bg-surface w-fit max-w-full rounded-lg p-1 overflow-x-auto',
             indicator: 'bg-raised',
             trigger:
-              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-md px-4 py-2.5 grow-0 shrink-0',
+              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow-0 shrink-0',
           }"
           class="hidden sm:mr-auto sm:flex"
         />

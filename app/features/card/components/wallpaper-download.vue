@@ -334,11 +334,11 @@ async function downloadQr() {
                 v-if="qrOnlyPreviewDataUrl"
                 :src="qrOnlyPreviewDataUrl"
                 alt="QR preview"
-                class="h-full w-full rounded-[8px] object-contain"
+                class="h-full w-full rounded-sm object-contain"
               />
               <USkeleton
                 v-else-if="isRenderingWallpaperPreview"
-                class="h-full w-full rounded-[8px]"
+                class="h-full w-full rounded-sm"
               />
               <div
                 v-else

@@ -74,7 +74,7 @@ function actionItems(template: FormTemplate): DropdownMenuItem[][] {
     v-if="loading"
     class="grid grid-cols-1 gap-6 pt-5 pb-10 sm:grid-cols-2 sm:pt-8 xl:grid-cols-3"
   >
-    <USkeleton v-for="index in 3" :key="index" class="h-52 w-full rounded-lg" />
+    <USkeleton v-for="index in 3" :key="index" class="h-52 w-full rounded-xl" />
   </div>
 
   <div
@@ -94,7 +94,7 @@ function actionItems(template: FormTemplate): DropdownMenuItem[][] {
     <article
       v-for="template in filtered"
       :key="template.id"
-      class="flex w-full cursor-pointer flex-col rounded-lg bg-surface outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+      class="flex w-full cursor-pointer flex-col rounded-xl bg-surface outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
       tabindex="0"
       @click="emit('open', template)"
       @keydown.enter.prevent="emit('open', template)"
@@ -107,7 +107,7 @@ function actionItems(template: FormTemplate): DropdownMenuItem[][] {
           </h2>
           <span
             v-if="template.isBuiltIn"
-            class="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-md bg-ink/5 px-2 py-1 text-[0.625rem] leading-none font-medium tracking-wider uppercase text-subtle"
+            class="-mt-3 -mr-3 inline-flex shrink-0 items-center gap-1.5 rounded-sm sm:-mt-2 sm:-mr-2 bg-ink/5 px-2 py-1 text-[0.625rem] leading-none font-medium tracking-wider uppercase text-subtle"
           >
             <UIcon name="i-lucide-sparkles" class="size-3" />
             Built-in

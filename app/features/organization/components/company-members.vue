@@ -414,7 +414,7 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
             list: 'bg-surface w-full sm:w-fit rounded-lg p-1',
             indicator: 'bg-raised',
             trigger:
-              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-md px-4 py-2.5 grow-0 whitespace-nowrap text-center sm:text-left w-full sm:w-fit',
+              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow-0 whitespace-nowrap text-center sm:text-left w-full sm:w-fit',
           }"
         />
       </div>

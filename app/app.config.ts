@@ -1,5 +1,45 @@
 export default defineAppConfig({
   ui: {
+    // Nested corners follow: inner radius = outer radius - the gap between them.
+    // Menus: 8px panel, 4px padding, so 4px items. Pill tabs: 8px list, 4px
+    // padding, so 4px tabs.
+    dropdownMenu: {
+      slots: {
+        content: 'rounded-lg',
+        item: 'rounded-sm before:inset-0 before:rounded-sm',
+      },
+    },
+    contextMenu: {
+      slots: {
+        content: 'rounded-lg',
+        item: 'rounded-sm before:inset-0 before:rounded-sm',
+      },
+    },
+    select: {
+      slots: {
+        content: 'rounded-lg',
+        item: 'rounded-sm before:inset-0 before:rounded-sm',
+      },
+    },
+    selectMenu: {
+      slots: {
+        content: 'rounded-lg',
+        item: 'rounded-sm before:inset-0 before:rounded-sm',
+      },
+    },
+    inputMenu: {
+      slots: {
+        content: 'rounded-lg',
+        item: 'rounded-sm before:inset-0 before:rounded-sm',
+      },
+    },
+    tabs: {
+      variants: {
+        variant: {
+          pill: { indicator: 'rounded-sm', trigger: 'rounded-sm' },
+        },
+      },
+    },
     button: {
       compoundVariants: [
         {

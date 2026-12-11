@@ -69,7 +69,7 @@ function onBadgeClick() {
     variant="outline"
     class="aspect-[1/0.9] w-full min-h-0 cursor-pointer overflow-hidden bg-raised"
     :ui="{
-      root: 'flex h-full min-h-0 flex-col',
+      root: 'relative flex h-full min-h-0 flex-col rounded-xl',
       body: 'min-h-0 flex-1 p-8 lg:p-10',
       footer: 'shrink-0 bg-surface',
     }"
@@ -92,22 +92,23 @@ function onBadgeClick() {
           class="size-8 text-subtle"
         />
       </div>
-      <UBadge
-        class="absolute -right-6.5 -top-6.5 max-w-[70%] font-semibold xs:-right-9.5 xs:-top-9.5 sm:-right-7.5 sm:-top-7.5"
-        :class="[
-          isOrganization ? 'normal-case' : 'uppercase',
-          isPending
-            ? 'cursor-pointer bg-amber-500/20 text-amber-700 dark:text-amber-300'
-            : 'bg-surface text-ink',
-        ]"
-        :color="cardBadgeColor(card)"
-        size="sm"
-        @click.stop="onBadgeClick"
-      >
-        <UiOverflowMarquee v-if="isOrganization" :text="cardBadgeLabel(card)" />
-        <template v-else>{{ cardBadgeLabel(card) }}</template>
-      </UBadge>
     </div>
+    <!-- Pinned to the card: 12px corner, 8px gap, so the badge's own 4px corner. -->
+    <UBadge
+      class="absolute top-2 right-2 z-1 max-w-[70%] font-semibold"
+      :class="[
+        isOrganization ? 'normal-case' : 'uppercase',
+        isPending
+          ? 'cursor-pointer bg-amber-500/20 text-amber-700 dark:text-amber-300'
+          : 'bg-surface text-ink',
+      ]"
+      :color="cardBadgeColor(card)"
+      size="sm"
+      @click.stop="onBadgeClick"
+    >
+      <UiOverflowMarquee v-if="isOrganization" :text="cardBadgeLabel(card)" />
+      <template v-else>{{ cardBadgeLabel(card) }}</template>
+    </UBadge>
 
     <template #footer>
       <div>{{ cardHolderName(card) }}</div>

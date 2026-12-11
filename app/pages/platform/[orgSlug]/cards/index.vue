@@ -227,7 +227,7 @@ async function confirmDelete() {
       <USkeleton
         v-for="index in 3"
         :key="index"
-        class="aspect-[1/0.9] w-full rounded-lg"
+        class="aspect-[1/0.9] w-full rounded-xl"
       />
     </div>
 

@@ -175,7 +175,7 @@ function actionItems(source: FormSource): DropdownMenuItem[][] {
             :class="source.archivedAt && 'opacity-50'"
           >
             <div
-              class="flex size-full items-center justify-center rounded-md bg-white p-2"
+              class="flex size-full items-center justify-center rounded-sm bg-white p-2"
             >
               <img
                 v-if="previews[source.id]"

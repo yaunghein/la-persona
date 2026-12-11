@@ -29,6 +29,10 @@ const kinds = FORM_FIELD_KINDS;
 const inputUi = {
   base: 'h-11.75 rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
 };
+// Secondary inputs are a single underline, so an open question isn't a stack of boxes.
+const lineInputUi = {
+  base: 'h-10 rounded-none border-b border-line bg-transparent px-0 text-sm text-ink transition-colors placeholder:text-ink/40 focus:border-ink/50',
+};
 const selectUi = {
   base: 'h-11.75 w-full rounded-[4px] border border-line bg-raised ps-10 pe-9 text-sm text-ink',
   leading: 'ps-4',
@@ -48,6 +52,17 @@ const switchUi = {
 
 const kindIcon = (kind: FormFieldKind) =>
   kinds.find((item) => item.value === kind)?.icon;
+const kindLabel = (kind: FormFieldKind) =>
+  kinds.find((item) => item.value === kind)?.label;
+
+// Only one question shows its controls; the rest read like the form itself.
+const activeKey = ref<string | null>(null);
+
+async function openQuestion(key: string) {
+  activeKey.value = key;
+  await nextTick();
+  document.getElementById(`question-${key}`)?.focus();
+}
 const hasOptions = hasFieldOptions;
 const hasPlaceholder = hasFieldPlaceholder;
 
@@ -69,20 +84,25 @@ const templateItems = computed<DropdownMenuItem[][]>(() => [
     icon: template.isBuiltIn ? 'i-lucide-sparkles' : 'i-lucide-layout-template',
     onSelect: () => {
       fields.value = toQuestionDrafts(template.fields, { asCopy: true });
+      activeKey.value = null;
     },
   })),
 ]);
 
+function hasRoomForQuestion() {
+  if (fields.value.length < FORM_FIELDS_MAX) return true;
+  toast.add({
+    title: `Add up to ${FORM_FIELDS_MAX} questions`,
+    color: 'warning',
+  });
+  return false;
+}
+
 function addField(kind: FormFieldKind) {
-  if (fields.value.length >= FORM_FIELDS_MAX) {
-    toast.add({
-      title: `Add up to ${FORM_FIELDS_MAX} questions`,
-      color: 'warning',
-    });
-    return;
-  }
+  if (!hasRoomForQuestion()) return;
+  const key = newKey();
   fields.value.push({
-    key: newKey(),
+    key,
     kind,
     label: '',
     required: false,
@@ -96,6 +116,7 @@ function addField(kind: FormFieldKind) {
       : [],
     sendsConfirmation: false,
   });
+  openQuestion(key);
 }
 
 const questionsEl = ref<HTMLElement | null>(null);
@@ -112,6 +133,24 @@ watch(questionsEl, (el) => {
     dragClass: 'sortable-drag',
   });
 });
+
+/** The copy is a new question; only one email question can send the visitor a copy. */
+function duplicateField(index: number) {
+  if (!hasRoomForQuestion()) return;
+  const source = fields.value[index]!;
+  const key = newKey();
+  fields.value.splice(index + 1, 0, {
+    ...source,
+    id: undefined,
+    key,
+    options: source.options.map((option) => ({
+      label: option.label,
+      key: newKey(),
+    })),
+    sendsConfirmation: false,
+  });
+  openQuestion(key);
+}
 
 function removeField(index: number) {
   fields.value.splice(index, 1);
@@ -172,33 +211,111 @@ function setConfirmation(field: FormDraftField, value: boolean) {
       </div>
     </div>
 
-    <div ref="questionsEl" class="flex flex-col gap-4">
+    <div ref="questionsEl" class="flex flex-col gap-3">
       <section
         v-for="(field, index) in fields"
         :key="field.key"
-        class="sortable-question flex items-start gap-1 rounded-lg bg-surface py-3 pr-3 pl-1"
+        class="sortable-question group relative rounded-lg bg-surface"
+        :class="activeKey === field.key && 'ring-1 ring-ink/15'"
       >
-        <UTooltip text="Drag to reorder">
-          <button
-            type="button"
-            class="drag-handle inline-flex h-11.75 w-8 shrink-0 items-center justify-center rounded-[4px] text-subtle hover:text-ink"
-            :aria-label="`Drag to reorder question ${index + 1}`"
-          >
-            <UIcon name="i-lucide-grip-vertical" class="size-4.5" />
-          </button>
-        </UTooltip>
+        <span
+          v-if="activeKey === field.key"
+          class="absolute inset-y-4 left-0 w-0.5 rounded-full bg-ink"
+          aria-hidden="true"
+        />
+        <button
+          type="button"
+          class="drag-handle absolute top-0.5 left-1/2 z-1 flex h-6 w-10 -translate-x-1/2 cursor-grab items-center justify-center rounded text-subtle hover:text-ink focus-visible:opacity-100 active:cursor-grabbing"
+          :class="
+            activeKey !== field.key &&
+            'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100'
+          "
+          :aria-label="`Drag to reorder question ${index + 1}`"
+        >
+          <UIcon name="i-lucide-grip-horizontal" class="size-4" />
+        </button>
 
-        <div class="flex min-w-0 flex-1 flex-col gap-2">
-          <!-- Phones: type and delete share a row, the question goes below. -->
-          <div
-            class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_auto]"
+        <!-- Closed: reads like the question visitors will see. -->
+        <div
+          v-if="activeKey !== field.key"
+          tabindex="0"
+          :aria-label="`Edit question ${index + 1}`"
+          class="cursor-pointer rounded-lg px-5 pt-6 pb-5 outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+          @click="openQuestion(field.key)"
+          @keydown.enter.prevent="openQuestion(field.key)"
+          @keydown.space.prevent="openQuestion(field.key)"
+        >
+          <div class="flex items-start justify-between gap-4">
+            <p
+              class="min-w-0 text-base break-words"
+              :class="field.label.trim() ? 'text-ink' : 'text-error/80'"
+            >
+              {{ field.label.trim() || 'Untitled question' }}
+              <span v-if="field.required" class="text-error">*</span>
+            </p>
+            <span
+              class="mt-1 flex shrink-0 items-center gap-1.5 text-xs text-subtle"
+            >
+              <UIcon :name="kindIcon(field.kind)!" class="size-3.5" />
+              {{ kindLabel(field.kind) }}
+            </span>
+          </div>
+          <p v-if="field.helpText.trim()" class="mt-1 text-sm text-subtle">
+            {{ field.helpText }}
+          </p>
+          <ul v-if="hasOptions(field.kind)" class="mt-4 flex flex-col gap-2.5">
+            <li
+              v-for="(option, optionIndex) in field.options"
+              :key="option.key"
+              class="flex items-center gap-3 text-sm text-ink/80"
+            >
+              <span
+                v-if="field.kind === 'dropdown'"
+                class="w-4 text-subtle tabular-nums"
+              >
+                {{ optionIndex + 1 }}.
+              </span>
+              <UIcon
+                v-else
+                :name="
+                  field.kind === 'radio' ? 'i-lucide-circle' : 'i-lucide-square'
+                "
+                class="size-4 shrink-0 text-subtle"
+              />
+              <span class="min-w-0 truncate">{{ option.label }}</span>
+            </li>
+          </ul>
+          <p
+            v-else
+            class="mt-4 w-full border-b border-dashed border-line pb-2 text-sm text-ink/40 sm:w-1/2"
           >
+            {{
+              (hasPlaceholder(field.kind) && field.placeholder.trim()) ||
+              kindLabel(field.kind)
+            }}
+          </p>
+        </div>
+
+        <!-- Open: the only question with controls. -->
+        <div v-else class="flex flex-col gap-4 px-5 pt-7 pb-3">
+          <div
+            class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]"
+          >
+            <UInput
+              :id="`question-${field.key}`"
+              v-model="field.label"
+              placeholder="Question"
+              maxlength="200"
+              :aria-label="`Question ${index + 1}`"
+              class="min-w-0"
+              :ui="inputUi"
+            />
             <UTooltip
               text="Locked because this question already has answers."
               :disabled="!isKindLocked(field)"
             >
               <!-- Wrapper: the tooltip's data-state would override the select's. -->
-              <div class="order-1 min-w-0">
+              <div class="min-w-0">
                 <USelect
                   :model-value="field.kind"
                   :items="kindItems(field)"
@@ -218,102 +335,88 @@ function setConfirmation(field: FormDraftField, value: boolean) {
                 />
               </div>
             </UTooltip>
-            <UInput
-              v-model="field.label"
-              placeholder="Question, e.g. Your name"
-              maxlength="200"
-              :aria-label="`Question ${index + 1}`"
-              class="order-3 col-span-2 min-w-0 sm:order-2 sm:col-span-1"
-              :ui="inputUi"
-            />
-            <UTooltip text="Remove question">
-              <UButton
-                icon="i-lucide-trash-2"
-                color="neutral"
-                :ui="{ leadingIcon: 'size-4.5' }"
-                class="order-2 size-11.75 shrink-0 cursor-pointer justify-center rounded-[4px] bg-ink/5 p-0 text-ink/60 hover:bg-error/10 hover:text-error sm:order-3"
-                :aria-label="`Remove question ${index + 1}`"
-                @click="removeField(index)"
-              />
-            </UTooltip>
           </div>
 
           <div
-            class="grid grid-cols-1 gap-2"
+            class="grid grid-cols-1 gap-x-6"
             :class="hasPlaceholder(field.kind) && 'sm:grid-cols-2'"
           >
-            <label class="flex min-w-0 flex-col gap-1">
-              <span class="text-sm text-subtle">Help text</span>
-              <UInput
-                v-model="field.helpText"
-                placeholder="Shown under the question"
-                maxlength="500"
-                class="w-full"
-                :ui="inputUi"
-              />
-            </label>
-            <label
+            <UInput
+              v-model="field.helpText"
+              variant="none"
+              placeholder="Help text (optional)"
+              maxlength="500"
+              aria-label="Help text, shown under the question"
+              class="w-full"
+              :ui="lineInputUi"
+            />
+            <UInput
               v-if="hasPlaceholder(field.kind)"
-              class="flex min-w-0 flex-col gap-1"
-            >
-              <span class="text-sm text-subtle">Placeholder</span>
-              <UInput
-                v-model="field.placeholder"
-                placeholder="Example inside the empty box"
-                maxlength="200"
-                class="w-full"
-                :ui="inputUi"
-              />
-            </label>
+              v-model="field.placeholder"
+              variant="none"
+              placeholder="Placeholder (optional)"
+              maxlength="200"
+              aria-label="Placeholder, shown inside the empty answer"
+              class="w-full"
+              :ui="lineInputUi"
+            />
           </div>
 
-          <div v-if="hasOptions(field.kind)" class="flex flex-col gap-1.5">
+          <div v-if="hasOptions(field.kind)" class="flex flex-col gap-1">
             <div
               v-for="(option, optionIndex) in field.options"
               :key="option.key"
-              class="flex items-center gap-2"
+              class="group/option flex items-center gap-3"
             >
+              <span
+                v-if="field.kind === 'dropdown'"
+                class="w-4 shrink-0 text-sm text-subtle tabular-nums"
+              >
+                {{ optionIndex + 1 }}.
+              </span>
+              <UIcon
+                v-else
+                :name="
+                  field.kind === 'radio' ? 'i-lucide-circle' : 'i-lucide-square'
+                "
+                class="size-4 shrink-0 text-subtle"
+              />
               <UInput
                 v-model="option.label"
+                variant="none"
                 maxlength="200"
                 :aria-label="`Option ${optionIndex + 1}`"
                 class="min-w-0 flex-1"
-                :ui="inputUi"
+                :ui="lineInputUi"
               />
-              <UTooltip text="Remove option">
-                <UButton
-                  icon="i-lucide-x"
-                  color="neutral"
-                  :ui="{ leadingIcon: 'size-4.5' }"
-                  class="size-11.75 shrink-0 cursor-pointer justify-center rounded-[4px] bg-ink/5 p-0 text-ink/60 hover:bg-error/10 hover:text-error"
-                  aria-label="Remove option"
-                  :disabled="field.options.length <= 1"
-                  @click="removeOption(field, optionIndex)"
-                />
-              </UTooltip>
+              <UButton
+                icon="i-lucide-x"
+                color="neutral"
+                variant="ghost"
+                :ui="{ leadingIcon: 'size-4' }"
+                class="size-8 shrink-0 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-ink/5 hover:text-ink focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/option:opacity-100"
+                aria-label="Remove option"
+                :disabled="field.options.length <= 1"
+                @click="removeOption(field, optionIndex)"
+              />
             </div>
-            <UButton
-              label="Add option"
-              leading-icon="i-lucide-plus"
-              color="neutral"
-              variant="ghost"
-              class="h-8 w-fit cursor-pointer rounded-full px-3 text-sm font-medium text-subtle hover:bg-ink/5 hover:text-ink"
-              :ui="{ leadingIcon: 'size-4' }"
-              :disabled="field.options.length >= FORM_OPTIONS_MAX"
+            <button
+              v-if="field.options.length < FORM_OPTIONS_MAX"
+              type="button"
+              class="flex h-10 w-fit cursor-pointer items-center gap-3 text-sm text-subtle hover:text-ink"
               @click="addOption(field)"
-            />
+            >
+              <UIcon name="i-lucide-plus" class="size-4" />
+              Add option
+            </button>
           </div>
 
-          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
-            <USwitch
-              v-model="field.required"
-              color="neutral"
-              label="Required"
-              :ui="switchUi"
-            />
+          <div
+            class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 pt-1"
+          >
             <div
               v-if="field.kind === 'input:email'"
-              class="flex items-center gap-1.5"
+              class="mr-auto flex items-center gap-1.5"
             >
               <USwitch
                 :model-value="field.sendsConfirmation"
@@ -331,6 +434,38 @@ function setConfirmation(field: FormDraftField, value: boolean) {
                   tabindex="0"
                 />
               </UTooltip>
+            </div>
+            <div class="ml-auto flex items-center gap-4">
+              <UTooltip text="Duplicate question">
+                <UButton
+                  icon="i-lucide-copy"
+                  color="neutral"
+                  variant="ghost"
+                  :ui="{ leadingIcon: 'size-4.5' }"
+                  class="size-9 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-ink/5 hover:text-ink"
+                  :aria-label="`Duplicate question ${index + 1}`"
+                  :disabled="fields.length >= FORM_FIELDS_MAX"
+                  @click="duplicateField(index)"
+                />
+              </UTooltip>
+              <UTooltip text="Remove question">
+                <UButton
+                  icon="i-lucide-trash-2"
+                  color="neutral"
+                  variant="ghost"
+                  :ui="{ leadingIcon: 'size-4.5' }"
+                  class="size-9 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-error/10 hover:text-error"
+                  :aria-label="`Remove question ${index + 1}`"
+                  @click="removeField(index)"
+                />
+              </UTooltip>
+              <span class="h-6 w-px bg-line" aria-hidden="true" />
+              <USwitch
+                v-model="field.required"
+                color="neutral"
+                label="Required"
+                :ui="switchUi"
+              />
             </div>
           </div>
         </div>

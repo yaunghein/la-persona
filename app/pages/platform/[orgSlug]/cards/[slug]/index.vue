@@ -227,7 +227,7 @@ const activeTab = computed({
             list: 'bg-surface w-fit max-w-full rounded-lg p-1 overflow-x-auto',
             indicator: 'bg-raised',
             trigger:
-              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-md px-4 py-2.5 grow-0',
+              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow-0',
           }"
         />
         <UButton

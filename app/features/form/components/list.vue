@@ -180,7 +180,7 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
             list: 'bg-surface w-full sm:w-fit rounded-lg p-1',
             indicator: 'bg-raised',
             trigger:
-              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-md px-4 py-2.5 grow-0 text-center sm:text-left w-full sm:w-fit',
+              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow-0 text-center sm:text-left w-full sm:w-fit',
           }"
         />
       </div>
@@ -195,7 +195,7 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
       <USkeleton
         v-for="index in 3"
         :key="index"
-        class="h-52 w-full rounded-lg"
+        class="h-52 w-full rounded-xl"
       />
     </div>
 
@@ -240,7 +240,7 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
       <article
         v-for="form in pagedForms"
         :key="form.id"
-        class="flex w-full cursor-pointer flex-col rounded-lg bg-surface outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
+        class="flex w-full cursor-pointer flex-col rounded-xl bg-surface outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
         tabindex="0"
         @click="emit('open', form)"
         @keydown.enter.prevent="emit('open', form)"
@@ -252,7 +252,7 @@ function actionItems(form: FormSummary): DropdownMenuItem[][] {
               {{ form.title }}
             </h2>
             <span
-              class="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[0.625rem] leading-none font-medium tracking-wider uppercase"
+              class="-mt-3 -mr-3 inline-flex shrink-0 items-center gap-1.5 rounded-sm sm:-mt-2 sm:-mr-2 px-2 py-1 text-[0.625rem] leading-none font-medium tracking-wider uppercase"
               :class="
                 form.closedReason
                   ? 'bg-ink/5 text-subtle'
