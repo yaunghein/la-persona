@@ -53,6 +53,8 @@ export function toFormDetail(
     title: form.title,
     description: form.description,
     submitLabel: form.submitLabel,
+    imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
+    imageKey: form.imageKey,
     fields: form.fields,
     isOpen: form.isOpen,
     closesAt: iso(form.closesAt),
@@ -96,6 +98,7 @@ export function toPublicForm(context: {
     logo: string | null;
   };
   submissionCount: number;
+  isViewerMember: boolean;
 }): PublicForm {
   const { source, form, organization } = context;
   const closedReason = source.archivedAt
@@ -110,9 +113,11 @@ export function toPublicForm(context: {
     title: form.title,
     description: form.description,
     submitLabel: form.submitLabel,
+    imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
     fields: closedReason ? [] : fields,
     closedReason,
     version: form.updatedAt.toISOString(),
+    viewer: { isMember: context.isViewerMember },
     organization: {
       name: organization.name,
       type: organization.type,

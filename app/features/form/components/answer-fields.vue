@@ -94,7 +94,7 @@ function onFileChange(field: FormField, event: Event) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-8">
+  <div class="flex flex-col gap-6">
     <UFormField
       v-for="field in fields"
       :id="`field-${field.id}`"

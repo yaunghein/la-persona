@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { StoredImageReference } from '~~/shared/contracts/card';
 import type { OrganizationType } from '~~/shared/utils/constants';
 
 export const FORM_FIELD_TYPES = [
@@ -185,6 +186,8 @@ export const UpdateFormRequest = z
         `Keep the button text under ${FORM_SUBMIT_LABEL_MAX} characters.`
       )
       .nullish(),
+    /** Null removes the banner. */
+    imageUrl: StoredImageReference.nullable().optional(),
     fields: z
       .array(FormFieldInput)
       .max(FORM_FIELDS_MAX, `A form can have up to ${FORM_FIELDS_MAX} fields.`)
@@ -322,6 +325,9 @@ export type FormDetail = {
   title: string;
   description: string;
   submitLabel: string | null;
+  imageUrl: string | null;
+  /** Sent back unchanged on save, so the banner stays. */
+  imageKey: string | null;
   fields: FormField[];
   isOpen: boolean;
   closesAt: string | null;
@@ -379,10 +385,13 @@ export type PublicForm = {
   title: string;
   description: string;
   submitLabel: string | null;
+  imageUrl: string | null;
   fields: FormField[];
   closedReason: FormClosedReason | null;
   /** Sent back on submit so a form edited mid-visit asks for a refresh. */
   version: string;
+  /** Signed-in visitors who already belong see "View" instead of "Join". */
+  viewer: { isMember: boolean };
   organization: {
     name: string;
     type: OrganizationType;

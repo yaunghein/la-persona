@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components';
+import { ROUTES } from '~~/shared/utils/routes';
 import {
   FORM_FILE_CONTENT_TYPES,
   FORM_FILE_MAX_BYTES,
@@ -282,6 +284,7 @@ function reloadPage() {
               :name="form.organization.name"
               :slug="form.organization.slug"
               :logo-url="form.organization.logoUrl"
+              :is-member="form.viewer.isMember"
             />
           </div>
         </div>
@@ -300,7 +303,7 @@ function reloadPage() {
         >
           <form
             id="lead-form"
-            class="mx-auto flex w-full max-w-120 flex-col gap-8 sm:max-w-md"
+            class="mx-auto flex w-full max-w-xl flex-col gap-8"
             novalidate
             @submit.prevent="submit"
           >
@@ -322,25 +325,52 @@ function reloadPage() {
               />
             </div>
 
-            <div class="flex flex-col gap-4">
-              <p
-                class="text-xs font-medium uppercase tracking-[1.2px] text-subtle"
-              >
-                {{ form.organization.name }}
-              </p>
-              <h1
-                :lang="textLang(form.title)"
-                class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase text-ink"
-              >
-                {{ form.title }}
-              </h1>
-              <UiRichText
-                v-if="form.description"
-                :content="form.description"
-                :lang="textLang(form.description)"
-                class="text-sm font-normal leading-normal text-subtle"
+            <header class="flex flex-col gap-4 border-b border-line pb-8">
+              <img
+                v-if="form.imageUrl"
+                :src="form.imageUrl"
+                alt=""
+                class="mb-2 aspect-[1/0.25] w-full rounded-lg bg-raised object-cover"
               />
-            </div>
+              <div class="flex flex-col gap-2">
+                <h1
+                  :lang="textLang(form.title)"
+                  class="text-2xl font-medium leading-tight text-balance text-ink"
+                >
+                  {{ form.title }}
+                </h1>
+                <UiRichText
+                  v-if="form.description"
+                  :content="form.description"
+                  :lang="textLang(form.description)"
+                  class="text-sm font-normal leading-normal text-subtle"
+                />
+              </div>
+              <component
+                :is="isCommunity ? NuxtLink : 'div'"
+                :to="
+                  isCommunity
+                    ? ROUTES.COMMUNITY.PUBLIC(form.organization.slug)
+                    : undefined
+                "
+                class="mt-1 flex w-fit max-w-full items-center gap-2 text-xs text-subtle"
+                :class="isCommunity && 'group cursor-pointer'"
+              >
+                <UAvatar
+                  :src="form.organization.logoUrl || undefined"
+                  :alt="form.organization.name"
+                  icon="i-lucide-users"
+                  :ui="{ root: 'size-5 bg-raised', icon: 'size-3 text-subtle' }"
+                />
+                <span class="min-w-0 truncate">
+                  By
+                  <span
+                    class="font-medium text-ink group-hover:underline group-hover:underline-offset-2"
+                    >{{ form.organization.name }}</span
+                  >
+                </span>
+              </component>
+            </header>
 
             <FormAnswerFields
               v-model="answers"
@@ -360,9 +390,7 @@ function reloadPage() {
         </div>
 
         <div class="shrink-0 border-t border-line px-6 py-4 sm:px-8 lg:px-16">
-          <div
-            class="mx-auto flex w-full max-w-120 flex-col items-center gap-4 sm:max-w-md"
-          >
+          <div class="mx-auto flex w-full max-w-xl flex-col items-center gap-4">
             <UButton
               type="submit"
               form="lead-form"

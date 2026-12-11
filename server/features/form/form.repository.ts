@@ -96,6 +96,7 @@ export async function insertFormWithDefaultSource(values: {
   title: string;
   description?: string;
   submitLabel?: string | null;
+  imageKey?: string | null;
   fields?: FormField[];
   createdByUserId: string;
 }) {
@@ -123,6 +124,7 @@ export async function updateFormIfUnchanged(
       | 'title'
       | 'description'
       | 'submitLabel'
+      | 'imageKey'
       | 'fields'
       | 'isOpen'
       | 'closesAt'

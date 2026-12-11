@@ -31,6 +31,8 @@ export const form = pgTable(
     title: text().notNull(),
     description: text().default('').notNull(),
     submitLabel: text(),
+    /** Banner above the title on the public page. */
+    imageKey: text(),
     fields: jsonb().$type<FormField[]>().default([]).notNull(),
     isOpen: boolean().default(false).notNull(),
     closesAt: timestamp({ withTimezone: true }),

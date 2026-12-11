@@ -5,6 +5,7 @@ defineProps<{
   name: string;
   slug: string;
   logoUrl: string | null;
+  isMember: boolean;
 }>();
 </script>
 
@@ -22,7 +23,7 @@ defineProps<{
       <p
         class="text-base font-medium leading-[1.35] tracking-[0.125rem] uppercase text-ink"
       >
-        Join {{ name }}
+        {{ isMember ? name : `Join ${name}` }}
       </p>
       <p class="text-sm leading-normal text-subtle">
         Meet the community, see upcoming events and connect with members through
@@ -30,7 +31,7 @@ defineProps<{
       </p>
     </div>
     <UButton
-      label="View Community"
+      :label="isMember ? 'View Community' : 'Join Community'"
       trailing-icon="i-lucide-arrow-right"
       color="neutral"
       :to="ROUTES.COMMUNITY.PUBLIC(slug)"

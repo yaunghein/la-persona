@@ -1,3 +1,4 @@
+import { findMembership } from '~~/server/features/organization/community.repository';
 import { nanoid } from 'nanoid';
 import {
   countAnsweredFields,
@@ -139,6 +140,7 @@ export async function updateForm(
         request.submitLabel === undefined
           ? undefined
           : request.submitLabel || null,
+      imageKey: request.imageUrl,
       fields: request.fields ? fields : undefined,
       isOpen: request.isOpen,
       closesAt:
@@ -177,6 +179,7 @@ export async function duplicateForm(record: FormRecord, userId: string) {
     title: `${record.title} (copy)`.slice(0, 120),
     description: record.description,
     submitLabel: record.submitLabel,
+    imageKey: record.imageKey,
     fields,
     createdByUserId: userId,
   });
@@ -407,8 +410,15 @@ async function loadPublicSource(sourceId: string) {
   return { ...context, submissionCount };
 }
 
-export async function getPublicForm(sourceId: string) {
-  return toPublicForm(await loadPublicSource(sourceId));
+export async function getPublicForm(
+  sourceId: string,
+  viewerUserId: string | null
+) {
+  const context = await loadPublicSource(sourceId);
+  const isViewerMember = viewerUserId
+    ? !!(await findMembership(viewerUserId, context.form.organizationId))
+    : false;
+  return toPublicForm({ ...context, isViewerMember });
 }
 
 function assertAccepting(

@@ -125,7 +125,13 @@ function showError(title: string, error: unknown) {
 const { mutate: updateForm, isPending: isSaving } =
   useUpdateFormMutation(formId);
 
-type FormEditor = { isDirty: boolean; save: () => void; discard: () => void };
+type FormEditor = {
+  isDirty: boolean;
+  /** Questions uploads a new form image before it saves. */
+  isUploadingImage?: boolean;
+  save: () => void;
+  discard: () => void;
+};
 const builder = useTemplateRef<FormEditor>('builder');
 const settings = useTemplateRef<FormEditor>('settings');
 // Questions and Settings each own their draft; the shell's Save button
@@ -522,7 +528,7 @@ function lastResponseText(source: FormSource) {
           leading-icon="i-lucide-check"
           color="neutral"
           :disabled="!activeEditor.isDirty"
-          :loading="isSaving"
+          :loading="isSaving || !!activeEditor.isUploadingImage"
           class="h-11 cursor-pointer justify-center rounded-full bg-ink pr-6 pl-5 text-sm font-medium whitespace-nowrap text-ink-inverse hover:bg-ink/90"
           @click="activeEditor.save()"
         />
