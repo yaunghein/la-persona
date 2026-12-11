@@ -175,12 +175,6 @@ function managerStats(opportunity: OpportunitySummary) {
       value: applications,
     },
     { label: 'Views', value: views },
-    {
-      label: 'Conversion',
-      value: views
-        ? `${Math.min(100, Math.round((applications / views) * 100))}%`
-        : 'N/A',
-    },
   ];
 }
 
@@ -371,10 +365,7 @@ function footerLabel({ opportunity, application }: Card) {
                 {{ stat.label }}
               </dt>
               <dd
-                class="flex h-6 items-end leading-none text-ink tabular-nums"
-                :class="
-                  stat.value === 'N/A' ? 'text-xl tracking-tight' : 'text-2xl'
-                "
+                class="flex h-6 items-end text-2xl leading-none text-ink tabular-nums"
               >
                 {{ stat.value }}
               </dd>

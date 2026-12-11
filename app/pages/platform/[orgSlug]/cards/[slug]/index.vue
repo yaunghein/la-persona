@@ -194,7 +194,7 @@ const activeTab = computed({
               {{ card?.firstName }} {{ card?.lastName }}
             </h1>
             <UBadge
-              class="relative -top-1 ml-3 inline-block rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider"
+              class="relative -top-0.5 ml-3 inline-block rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider"
               :class="[
                 isPendingApproval
                   ? 'cursor-pointer bg-amber-500/20 text-amber-700 dark:text-amber-300'

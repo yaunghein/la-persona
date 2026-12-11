@@ -38,13 +38,6 @@ function percent(part: number, whole: number) {
 const metrics = computed(() => [
   { label: 'Applications', value: props.stats.applications.toLocaleString() },
   { label: 'Views', value: props.stats.views.toLocaleString() },
-  {
-    label: 'Conversion',
-    value:
-      props.stats.conversionRate === null
-        ? 'N/A'
-        : `${props.stats.conversionRate}%`,
-  },
   { label: 'Selected', value: props.stats.statusCounts.selected },
 ]);
 
@@ -95,7 +88,7 @@ function leadingOption(choice: OpportunityStats['choices'][number]) {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4">
-    <div class="grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-3">
       <div
         v-for="metric in metrics"
         :key="metric.label"

@@ -373,7 +373,6 @@ export type MyApplicationSummary = MyApplication & {
 export type OpportunityStats = {
   views: number;
   applications: number;
-  conversionRate: number | null;
   statusCounts: Record<ApplicationStatus, number>;
   trend: { labels: string[]; applications: number[]; views: number[] };
   choices: FormStats['choices'];

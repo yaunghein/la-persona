@@ -822,12 +822,6 @@ export async function summarizeOpportunity(
   return {
     views: activity.views,
     applications: activity.applications,
-    conversionRate: activity.views
-      ? Math.min(
-          100,
-          Math.round((activity.applications / activity.views) * 100)
-        )
-      : null,
     statusCounts: toStatusCounts(activity.statusRows),
     trend: {
       labels: days.map((day) => day.label),

@@ -755,7 +755,7 @@ const statusLabel = computed(() =>
           {{ opportunity.title }}
         </h1>
         <span
-          class="relative -top-1 ml-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider uppercase"
+          class="relative -top-0.5 ml-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1.25 align-middle text-[0.625rem] leading-none font-medium tracking-wider uppercase"
           :class="
             !opportunity.closedReason
               ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
