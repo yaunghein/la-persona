@@ -35,19 +35,26 @@ export const FORM_FIELD_KINDS: {
   { value: 'input:phone', label: 'Phone', icon: 'i-lucide-phone' },
   { value: 'input:number', label: 'Number', icon: 'i-lucide-hash' },
   { value: 'textarea', label: 'Paragraph', icon: 'i-lucide-align-left' },
-  { value: 'radio', label: 'Single choice', icon: 'i-lucide-circle-dot' },
+  { value: 'radio', label: 'Multiple choice', icon: 'i-lucide-circle-dot' },
+  { value: 'checkboxes', label: 'Checkboxes', icon: 'i-lucide-square-check' },
   {
-    value: 'checkboxes',
-    label: 'Multiple choice',
-    icon: 'i-lucide-square-check',
+    value: 'dropdown',
+    label: 'Dropdown',
+    icon: 'i-lucide-circle-chevron-down',
   },
+  { value: 'input:date', label: 'Date', icon: 'i-lucide-calendar' },
+  { value: 'input:time', label: 'Time', icon: 'i-lucide-clock' },
   { value: 'file', label: 'File upload', icon: 'i-lucide-paperclip' },
 ];
 
 export const hasFieldOptions = (kind: FormFieldKind) =>
-  kind === 'radio' || kind === 'checkboxes';
+  kind === 'radio' || kind === 'checkboxes' || kind === 'dropdown';
+// Date and time use pickers, which have no free-text placeholder.
 export const hasFieldPlaceholder = (kind: FormFieldKind) =>
-  kind.startsWith('input:') || kind === 'textarea';
+  (kind.startsWith('input:') &&
+    kind !== 'input:date' &&
+    kind !== 'input:time') ||
+  kind === 'textarea';
 
 /**
  * Saved questions as drafts. `asCopy` drops the ids, so a template's

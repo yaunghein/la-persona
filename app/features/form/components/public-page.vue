@@ -43,6 +43,9 @@ const turnstileToken = ref<string | null>(null);
 const turnstileWidget = ref<{ reset: () => void }>();
 
 const fields = computed(() => form.value?.fields ?? []);
+const hasAnswerErrors = computed(
+  () => Object.keys(formAnswerErrors(fields.value, answers.value)).length > 0
+);
 // Companies are white-label; communities carry our badge.
 const isCompany = computed(
   () => form.value?.organization.type === ORGANIZATION_TYPES.COMPANY
@@ -145,7 +148,7 @@ function scrollToFirstError() {
 async function submit() {
   if (!form.value || isSubmitting.value || uploadingFieldIds.value.length)
     return;
-  fieldErrors.value = missingRequiredAnswers(fields.value, answers.value);
+  fieldErrors.value = formAnswerErrors(fields.value, answers.value);
   if (Object.keys(fieldErrors.value).length) {
     scrollToFirstError();
     return;
@@ -367,7 +370,7 @@ function reloadPage() {
               color="neutral"
               block
               :loading="isSubmitting"
-              :disabled="uploadingFieldIds.length > 0"
+              :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
               class="h-13 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
             />
             <p class="text-center text-xs text-subtle">

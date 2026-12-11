@@ -10,6 +10,7 @@ import {
   FORM_FILE_MAX_BYTES,
   FORM_TEXTAREA_ANSWER_MAX,
   FORM_TEXT_ANSWER_MAX,
+  isChoiceField,
   visibleFieldOptions,
   type FormAnswers,
   type FormField,
@@ -68,7 +69,7 @@ export function mergeFields(
     }
 
     let options: FormField['options'];
-    if (field.type === 'radio' || field.type === 'checkboxes') {
+    if (isChoiceField(field.type)) {
       const currentOptions = new Map(
         (existing?.options ?? []).map((option) => [option.id, option])
       );
@@ -141,6 +142,7 @@ function answerSchema(field: FormField, prefix: string): z.ZodType {
     case 'textarea':
       return z.string().trim().max(FORM_TEXTAREA_ANSWER_MAX);
     case 'radio':
+    case 'dropdown':
       return z
         .string()
         .refine((id) => options.has(id), 'Choose one of the options.');
@@ -181,6 +183,26 @@ function answerSchema(field: FormField, prefix: string): z.ZodType {
             .transform(({ number, countryCode }) =>
               internationalPhone(number, countryCode)
             );
+        case 'date':
+          return z.iso.date('Enter a valid date.');
+        case 'time':
+          // Visitors pick a 12-hour time; it's stored as 24-hour `HH:mm`.
+          return z
+            .object({
+              hour: z
+                .string()
+                .trim()
+                .regex(/^(0?[1-9]|1[0-2])$/, 'Enter an hour from 1 to 12.'),
+              minute: z
+                .string()
+                .trim()
+                .regex(/^[0-5]?\d$/, 'Enter minutes from 00 to 59.'),
+              period: z.enum(['AM', 'PM'], 'Choose AM or PM.'),
+            })
+            .transform(({ hour, minute, period }) => {
+              const hours = (Number(hour) % 12) + (period === 'PM' ? 12 : 0);
+              return `${String(hours).padStart(2, '0')}:${minute.padStart(2, '0')}`;
+            });
         case 'number':
           return z.coerce
             .number({ message: 'Enter a number.' })

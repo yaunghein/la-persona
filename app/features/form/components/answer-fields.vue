@@ -1,15 +1,20 @@
 <script setup lang="ts">
+import { parseDate, type DateValue } from '@internationalized/date';
+import { format } from 'date-fns';
 import type { FormField } from '~~/shared/contracts/form';
-import type {
-  FormAnswerValue,
-  FormFileAnswerValue,
-  FormPhoneAnswerValue,
+import {
+  formAnswerErrors,
+  type FormAnswerValue,
+  type FormFileAnswerValue,
+  type FormPhoneAnswerValue,
+  type FormTimeAnswerValue,
 } from '~/features/form/utils/form-answers';
 
 // The answer inputs for a list of questions, shared by public forms and
 // opportunity applications. Uploading is the parent's job.
-defineProps<{
+const props = defineProps<{
   fields: FormField[];
+  /** Errors from a submit; they win over the live checks below. */
   errors: Record<string, string>;
   uploadingFieldIds: string[];
 }>();
@@ -38,6 +43,42 @@ const formFieldUi = {
   error: 'mt-2 text-sm',
 };
 
+const dateAnswer = (field: FormField) => {
+  const value = answers.value[field.id] as string;
+  return value ? parseDate(value) : undefined;
+};
+function setDateAnswer(field: FormField, value: unknown) {
+  if (!value || Array.isArray(value) || !('year' in (value as object))) return;
+  answers.value[field.id] = (value as DateValue).toString();
+}
+const dateLabel = (field: FormField) => {
+  const value = answers.value[field.id] as string;
+  return value
+    ? format(new Date(`${value}T00:00`), 'd MMM yyyy')
+    : 'Select a date';
+};
+
+const timeAnswer = (field: FormField) =>
+  answers.value[field.id] as FormTimeAnswerValue;
+
+// A question shows its problem once the visitor leaves it, so a disabled
+// submit button always has a visible reason.
+const touchedIds = ref(new Set<string>());
+const liveErrors = computed(() =>
+  formAnswerErrors(props.fields, answers.value)
+);
+function fieldError(field: FormField) {
+  return (
+    props.errors[field.id] ??
+    (touchedIds.value.has(field.id) ? liveErrors.value[field.id] : undefined)
+  );
+}
+function touch(field: FormField, event: FocusEvent) {
+  const wrapper = event.currentTarget as HTMLElement;
+  if (wrapper.contains(event.relatedTarget as Node | null)) return;
+  touchedIds.value.add(field.id);
+}
+
 function inputType(field: FormField) {
   if (field.inputType === 'email') return 'email';
   if (field.inputType === 'number') return 'number';
@@ -61,8 +102,9 @@ function onFileChange(field: FormField, event: Event) {
       :label="field.label"
       :description="field.helpText || undefined"
       :required="field.required"
-      :error="errors[field.id]"
+      :error="fieldError(field)"
       :ui="formFieldUi"
+      @focusout="touch(field, $event)"
     >
       <UiPhoneField
         v-if="field.type === 'input' && field.inputType === 'phone'"
@@ -71,6 +113,36 @@ function onFileChange(field: FormField, event: Event) {
         :placeholder="field.placeholder || undefined"
         variant="subtle"
         size="xl"
+      />
+      <UPopover
+        v-else-if="field.type === 'input' && field.inputType === 'date'"
+        :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
+        :ui="{ content: 'border border-line bg-surface' }"
+      >
+        <button
+          type="button"
+          class="flex h-[47px] w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
+          :class="answers[field.id] ? 'text-ink' : 'text-ink/50'"
+        >
+          <span>{{ dateLabel(field) }}</span>
+          <UIcon name="i-lucide-calendar" class="size-5 text-subtle" />
+        </button>
+        <template #content="{ close }">
+          <UCalendar
+            :model-value="dateAnswer(field)"
+            class="p-2"
+            @update:model-value="
+              (value) => {
+                setDateAnswer(field, value);
+                close();
+              }
+            "
+          />
+        </template>
+      </UPopover>
+      <FormTimeInput
+        v-else-if="field.type === 'input' && field.inputType === 'time'"
+        :model-value="timeAnswer(field)"
       />
       <UInput
         v-else-if="field.type === 'input'"
@@ -106,7 +178,7 @@ function onFileChange(field: FormField, event: Event) {
         variant="card"
         :ui="{
           fieldset: 'gap-2',
-          item: 'rounded-[4px] border-line bg-raised has-data-[state=checked]:border-ink',
+          item: 'rounded-[4px] border-line bg-raised has-data-[state=checked]:border-line',
           label: 'text-sm text-ink',
           base: 'ring-ink/40',
         }"
@@ -121,9 +193,24 @@ function onFileChange(field: FormField, event: Event) {
         variant="card"
         :ui="{
           fieldset: 'gap-2',
-          item: 'rounded-[4px] border-line bg-raised has-data-[state=checked]:border-ink',
+          item: 'rounded-[4px] border-line bg-raised has-data-[state=checked]:border-line',
           label: 'text-sm text-ink',
           base: 'ring-ink/40',
+        }"
+      />
+      <USelect
+        v-else-if="field.type === 'dropdown'"
+        v-model="answers[field.id] as string"
+        :items="field.options ?? []"
+        value-key="id"
+        label-key="label"
+        placeholder="Choose"
+        color="neutral"
+        class="w-full"
+        :ui="{
+          base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink data-placeholder:text-ink/50',
+          content: 'border border-line bg-surface',
+          item: 'text-ink data-[highlighted]:bg-raised',
         }"
       />
       <div v-else-if="field.type === 'file'">

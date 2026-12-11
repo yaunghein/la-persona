@@ -50,9 +50,11 @@ import {
   FORM_SOURCES_MAX,
   formClosedReason,
   formatFormAnswer,
+  isChoiceField,
   visibleFieldOptions,
   visibleFormFields,
   type CreateFormUploadRequest,
+  type FormChoiceFieldType,
   type FormAnswerSummary,
   type FormDetail,
   type FormStats,
@@ -319,8 +321,8 @@ export async function summarizeForm(
   const earliest = new Date(now.getTime() - (TREND_MAX_DAYS - 1) * 86_400_000);
   const since = record.createdAt > earliest ? record.createdAt : earliest;
   const days = viewerDaysBetween(since, now, options.timezoneOffset);
-  const choiceFields = visibleFormFields(record.fields).filter(
-    (field) => field.type === 'radio' || field.type === 'checkboxes'
+  const choiceFields = visibleFormFields(record.fields).filter((field) =>
+    isChoiceField(field.type)
   );
   const choiceFieldIds = choiceFields.map((field) => field.id);
 
@@ -361,7 +363,7 @@ export async function summarizeForm(
     choices: choiceFields.map((field) => ({
       fieldId: field.id,
       label: field.label,
-      type: field.type as 'radio' | 'checkboxes',
+      type: field.type as FormChoiceFieldType,
       answered:
         answered.find((row) => row.field_id === field.id)?.answered ?? 0,
       options: visibleFieldOptions(field).map((option) => ({

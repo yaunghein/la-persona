@@ -6,11 +6,28 @@ export const FORM_FIELD_TYPES = [
   'textarea',
   'radio',
   'checkboxes',
+  'dropdown',
   'file',
 ] as const;
 export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
 
-export const FORM_INPUT_TYPES = ['text', 'email', 'phone', 'number'] as const;
+/** Questions answered by picking from their options. */
+export type FormChoiceFieldType = 'radio' | 'checkboxes' | 'dropdown';
+export function isChoiceField(
+  type: FormFieldType
+): type is FormChoiceFieldType {
+  return type === 'radio' || type === 'checkboxes' || type === 'dropdown';
+}
+
+/** Date answers are `YYYY-MM-DD` and time answers `HH:mm`, with no time zone. */
+export const FORM_INPUT_TYPES = [
+  'text',
+  'email',
+  'phone',
+  'number',
+  'date',
+  'time',
+] as const;
 export type FormInputType = (typeof FORM_INPUT_TYPES)[number];
 
 export const FORM_TITLE_MAX = 120;
@@ -135,8 +152,7 @@ export const FormFieldInput = z
         message: 'Choose an input type.',
       });
     }
-    const hasOptions = field.type === 'radio' || field.type === 'checkboxes';
-    if (hasOptions && !field.options?.length) {
+    if (isChoiceField(field.type) && !field.options?.length) {
       context.addIssue({
         code: 'custom',
         path: ['options'],
@@ -352,7 +368,7 @@ export type FormStats = {
   choices: {
     fieldId: string;
     label: string;
-    type: 'radio' | 'checkboxes';
+    type: FormChoiceFieldType;
     answered: number;
     options: { id: string; label: string; count: number }[];
   }[];
@@ -442,7 +458,9 @@ export function formatFormAnswer(
   if (typeof answer === 'object' && !Array.isArray(answer)) return answer.name;
   const optionLabel = (id: string) =>
     field.options?.find((option) => option.id === id)?.label ?? '';
-  if (field.type === 'radio') return optionLabel(String(answer));
+  if (field.type === 'radio' || field.type === 'dropdown') {
+    return optionLabel(String(answer));
+  }
   if (field.type === 'checkboxes' && Array.isArray(answer)) {
     return answer.map(optionLabel).filter(Boolean).join(', ');
   }

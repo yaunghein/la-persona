@@ -30,6 +30,9 @@ const uploadingFieldIds = ref<string[]>([]);
 const isStale = ref(false);
 
 const fields = computed(() => visibleFormFields(props.opportunity.fields));
+const hasAnswerErrors = computed(
+  () => Object.keys(formAnswerErrors(fields.value, answers.value)).length > 0
+);
 const isEdit = computed(() => !!props.application);
 const { mutateAsync: apply, isPending: isApplying } = useApplyMutation(
   () => props.opportunity.id
@@ -43,6 +46,14 @@ function toEditable(field: FormField): FormAnswerValue {
   if (saved === undefined) return emptyFormAnswer(field);
   if (field.type === 'input' && field.inputType === 'phone') {
     return { number: String(saved), countryCode: DEFAULT_PHONE_COUNTRY_CODE };
+  }
+  if (field.type === 'input' && field.inputType === 'time') {
+    const [hours = 0, minutes = 0] = String(saved).split(':').map(Number);
+    return {
+      hour: String(hours % 12 || 12),
+      minute: String(minutes).padStart(2, '0'),
+      period: hours < 12 ? 'AM' : 'PM',
+    };
   }
   if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
     return { key: saved.key, name: saved.name };
@@ -99,7 +110,7 @@ function removeFile(field: FormField) {
 
 async function submit() {
   if (uploadingFieldIds.value.length) return;
-  fieldErrors.value = missingRequiredAnswers(fields.value, answers.value);
+  fieldErrors.value = formAnswerErrors(fields.value, answers.value);
   if (Object.keys(fieldErrors.value).length) return;
 
   const request = {
@@ -233,7 +244,7 @@ function reloadPage() {
           color="neutral"
           block
           :loading="isApplying || isUpdating"
-          :disabled="uploadingFieldIds.length > 0"
+          :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
           class="h-12 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
         />
         <p class="text-center text-xs text-subtle">
