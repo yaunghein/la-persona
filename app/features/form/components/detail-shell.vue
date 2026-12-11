@@ -55,7 +55,11 @@ const selectedTab = computed({
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col gap-4 pb-8 sm:gap-8">
+  <!-- Room for the floating actions button on mobile. -->
+  <div
+    class="flex flex-1 flex-col gap-4 sm:gap-8 sm:pb-8"
+    :class="$slots.actions ? 'pb-24' : 'pb-8'"
+  >
     <div class="flex flex-col gap-8 pt-2 sm:pt-0">
       <div class="flex min-w-0 items-start gap-3">
         <UTooltip text="Back to forms">
@@ -129,6 +133,7 @@ const selectedTab = computed({
         >
           <slot name="toolbar" />
         </div>
+        <slot name="actions" />
         <UDropdownMenu :items="formActions" :content="{ align: 'end' }">
           <UButton
             icon="i-mdi-dots-vertical"

@@ -18,7 +18,6 @@ type Draft = {
 const props = defineProps<{
   form: FormDetail;
   templates?: FormTemplate[];
-  saving?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -94,7 +93,7 @@ function save() {
   });
 }
 
-defineExpose({ isDirty });
+defineExpose({ isDirty, save, discard });
 </script>
 
 <template>
@@ -145,29 +144,6 @@ defineExpose({ isDirty });
           />
         </UFormField>
       </section>
-
-      <!-- Columns stack below xl, so this group shows only beside the questions; the one under them covers mobile. -->
-      <div
-        class="hidden flex-row items-center justify-end gap-2.5 pt-3 xl:flex"
-      >
-        <UButton
-          label="Discard"
-          color="neutral"
-          variant="ghost"
-          class="h-10 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
-          :disabled="!isDirty || saving"
-          @click="discard"
-        />
-        <UButton
-          label="Update Changes"
-          leading-icon="i-lucide-check"
-          color="neutral"
-          :disabled="!isDirty"
-          :loading="saving"
-          class="h-10 cursor-pointer justify-center rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-          @click="save"
-        />
-      </div>
     </aside>
 
     <div class="flex min-w-0 flex-col gap-3">
@@ -177,28 +153,6 @@ defineExpose({ isDirty });
         :templates="templates"
         allow-confirmation
       />
-
-      <div
-        class="flex flex-col-reverse items-stretch justify-end gap-2.5 pt-3 sm:flex-row sm:items-center xl:hidden"
-      >
-        <UButton
-          label="Discard"
-          color="neutral"
-          variant="ghost"
-          class="h-10 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
-          :disabled="!isDirty || saving"
-          @click="discard"
-        />
-        <UButton
-          label="Update Changes"
-          leading-icon="i-lucide-check"
-          color="neutral"
-          :disabled="!isDirty"
-          :loading="saving"
-          class="h-10 cursor-pointer justify-center rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-          @click="save"
-        />
-      </div>
     </div>
   </div>
 </template>

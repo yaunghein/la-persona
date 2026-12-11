@@ -125,6 +125,17 @@ function showError(title: string, error: unknown) {
 const { mutate: updateForm, isPending: isSaving } =
   useUpdateFormMutation(formId);
 
+type FormEditor = { isDirty: boolean; save: () => void; discard: () => void };
+const builder = useTemplateRef<FormEditor>('builder');
+const settings = useTemplateRef<FormEditor>('settings');
+// Questions and Settings each own their draft; the shell's Save button
+// saves whichever one is on screen.
+const activeEditor = computed<FormEditor | null>(() => {
+  if (activeTab.value === 'questions') return builder.value;
+  if (activeTab.value === 'settings') return settings.value;
+  return null;
+});
+
 function saveForm(
   changes: Omit<UpdateFormRequest, 'expectedUpdatedAt'>,
   successTitle = 'Changes saved',
@@ -492,6 +503,30 @@ function lastResponseText(source: FormSource) {
       </UTooltip>
     </template>
 
+    <template v-if="activeEditor" #actions>
+      <div
+        class="fixed bottom-6 left-1/2 z-10 flex shrink-0 -translate-x-1/2 items-center gap-1 rounded-full bg-surface p-1 shadow-lg sm:static sm:translate-x-0 sm:gap-2 sm:bg-transparent sm:p-0 sm:shadow-none"
+      >
+        <UButton
+          label="Discard"
+          color="neutral"
+          variant="ghost"
+          :disabled="!activeEditor.isDirty || isSaving"
+          class="h-11 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
+          @click="activeEditor.discard()"
+        />
+        <UButton
+          label="Save Changes"
+          leading-icon="i-lucide-check"
+          color="neutral"
+          :disabled="!activeEditor.isDirty"
+          :loading="isSaving"
+          class="h-11 cursor-pointer justify-center rounded-full bg-ink pr-6 pl-5 text-sm font-medium whitespace-nowrap text-ink-inverse hover:bg-ink/90"
+          @click="activeEditor.save()"
+        />
+      </div>
+    </template>
+
     <template v-if="activeTab === 'insights'">
       <FormDashboard v-if="stats" :stats="stats" />
       <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -552,16 +587,16 @@ function lastResponseText(source: FormSource) {
 
     <!-- Kept mounted so switching tabs doesn't drop unsaved edits. -->
     <FormBuilder
+      ref="builder"
       v-show="activeTab === 'questions'"
       :form="form"
       :templates="templates ?? []"
-      :saving="isSaving"
       @save="saveQuestions"
     />
     <FormSettings
+      ref="settings"
       v-show="activeTab === 'settings'"
       :form="form"
-      :saving="isSaving"
       @save="(changes) => saveForm(changes)"
       @archive="isArchiveFormOpen = true"
       @restore="saveForm({ archived: false }, 'Form restored')"
