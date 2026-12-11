@@ -281,6 +281,13 @@
       "when": 1796980225216,
       "tag": "0039_form_image",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796988023204,
+      "tag": "0040_form_notify_organizers",
+      "breakpoints": true
     }
   ]
 }

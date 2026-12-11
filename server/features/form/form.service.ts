@@ -14,6 +14,7 @@ import {
   insertFormSource,
   insertFormSubmission,
   insertFormWithDefaultSource,
+  listFormNotifyRecipients,
   listFormSources,
   listFormSubmissions,
   listOrganizationForms,
@@ -29,7 +30,7 @@ import {
   toFormSummary,
   toPublicForm,
 } from '~~/server/features/form/form.mapper';
-import { sendFormSubmissionReceipt } from '~~/server/features/form/form.notifications';
+import { sendFormResponseToOrganizer } from '~~/server/features/form/form.notifications';
 import {
   FILE_EXTENSIONS,
   fileKeysOf,
@@ -123,6 +124,17 @@ export async function updateForm(
       'form_has_no_fields'
     );
   }
+  if (
+    request.notifyUserIds?.length &&
+    (
+      await listFormNotifyRecipients(
+        record.organizationId,
+        request.notifyUserIds
+      )
+    ).length !== request.notifyUserIds.length
+  ) {
+    throw badRequest('Choose organizers of this workspace.', 'not_organizer');
+  }
 
   const updated = await updateFormIfUnchanged(
     record.id,
@@ -150,6 +162,7 @@ export async function updateForm(
             ? new Date(request.closesAt)
             : null,
       maxSubmissions: request.maxSubmissions,
+      notifyUserIds: request.notifyUserIds,
       archivedAt: request.archived === undefined ? undefined : archivedAt,
     }
   );
@@ -181,6 +194,7 @@ export async function duplicateForm(record: FormRecord, userId: string) {
     submitLabel: record.submitLabel,
     imageKey: record.imageKey,
     fields,
+    notifyUserIds: record.notifyUserIds,
     createdByUserId: userId,
   });
   return toFormDetail(copy, 0);
@@ -487,41 +501,36 @@ export async function submitForm(sourceId: string, request: SubmitFormRequest) {
     countSubmissionsWithFileKeys(form.id, keys)
   );
 
-  const confirmationField = fields.find(
-    (field) => field.sendsConfirmation && typeof answers[field.id] === 'string'
-  );
-  const confirmationEmail = confirmationField
-    ? String(answers[confirmationField.id])
-    : null;
-
-  const { submission, confirmationSkipped } = await insertFormSubmission({
+  const submission = await insertFormSubmission({
     formId: form.id,
     sourceId: source.id,
     answers,
     assertAccepting: (locked, count) => assertAccepting(source, locked, count),
-    confirmation:
-      confirmationField && confirmationEmail
-        ? { fieldId: confirmationField.id, email: confirmationEmail }
-        : undefined,
   });
 
-  const recipient = confirmationSkipped ? null : confirmationEmail;
-  const emails = recipient
-    ? sendFormSubmissionReceipt({
-        to: recipient,
+  // Checked again at send time: someone removed as organizer stops getting these.
+  const recipients = await listFormNotifyRecipients(
+    organization.id,
+    form.notifyUserIds
+  );
+  const emails = Promise.all(
+    recipients.map((recipient) =>
+      sendFormResponseToOrganizer(recipient, {
         form,
+        sourceName: source.name,
         fields,
         answers,
         organization,
-      }).then((result) => [result])
-    : Promise.resolve([]);
+      })
+    )
+  );
 
   return {
     submission,
     form,
     source,
     organization,
-    email: { recipient, skipped: confirmationSkipped },
+    recipients: recipients.map((recipient) => recipient.email),
     emails,
   };
 }

@@ -37,6 +37,8 @@ export const form = pgTable(
     isOpen: boolean().default(false).notNull(),
     closesAt: timestamp({ withTimezone: true }),
     maxSubmissions: integer(),
+    /** Organizers emailed about each new response; empty means off. */
+    notifyUserIds: text().array().default([]).notNull(),
     archivedAt: timestamp({ withTimezone: true }),
     createdByUserId: text().references(() => user.id, {
       onDelete: 'set null',

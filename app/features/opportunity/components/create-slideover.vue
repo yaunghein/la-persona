@@ -332,13 +332,7 @@ async function submit() {
     openings: wholeNumber(state.openings),
     deadline: state.deadline || null,
     maxApplications: wholeNumber(state.maxApplications),
-    // Applicants get their own emails, so no question sends a copy.
-    fields: isEdit.value
-      ? undefined
-      : toFieldInputs(state.fields).map((field) => ({
-          ...field,
-          sendsConfirmation: undefined,
-        })),
+    fields: isEdit.value ? undefined : toFieldInputs(state.fields),
   });
 }
 

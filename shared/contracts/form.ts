@@ -37,6 +37,8 @@ export const FORM_FIELDS_MAX = 50;
 export const FORM_OPTIONS_MAX = 50;
 /** Active QR codes per form; archived ones don't count, since they can't be deleted. */
 export const FORM_SOURCES_MAX = 50;
+/** Organizers one form can email about each new response. */
+export const FORM_NOTIFY_MAX = 3;
 export const FORM_TEXT_ANSWER_MAX = 500;
 export const FORM_TEXTAREA_ANSWER_MAX = 5000;
 
@@ -66,8 +68,6 @@ export type FormField = {
   placeholder: string;
   inputType?: FormInputType;
   options?: FormFieldOption[];
-  /** One email field per form can receive the visitor's confirmation copy. */
-  sendsConfirmation?: boolean;
   hiddenAt?: string | null;
 };
 
@@ -122,7 +122,9 @@ const FormTitle = z
   .string()
   .trim()
   .min(1, 'Enter a title.')
-  .max(FORM_TITLE_MAX, `Keep the title under ${FORM_TITLE_MAX} characters.`);
+  .max(FORM_TITLE_MAX, `Keep the title under ${FORM_TITLE_MAX} characters.`)
+  // It becomes part of email subjects.
+  .regex(/^[^\r\n]+$/, 'Keep the title on one line.');
 
 export const CreateFormRequest = z.object({ title: FormTitle });
 export type CreateFormRequest = z.infer<typeof CreateFormRequest>;
@@ -143,7 +145,6 @@ export const FormFieldInput = z
     placeholder: z.string().trim().max(200).default(''),
     inputType: z.enum(FORM_INPUT_TYPES).optional(),
     options: z.array(FieldOptionInput).max(FORM_OPTIONS_MAX).optional(),
-    sendsConfirmation: z.boolean().optional(),
   })
   .superRefine((field, context) => {
     if (field.type === 'input' && !field.inputType) {
@@ -158,16 +159,6 @@ export const FormFieldInput = z
         code: 'custom',
         path: ['options'],
         message: 'Add at least one option.',
-      });
-    }
-    if (
-      field.sendsConfirmation &&
-      !(field.type === 'input' && field.inputType === 'email')
-    ) {
-      context.addIssue({
-        code: 'custom',
-        path: ['sendsConfirmation'],
-        message: 'Only an email field can receive the confirmation.',
       });
     }
   });
@@ -191,11 +182,6 @@ export const UpdateFormRequest = z
     fields: z
       .array(FormFieldInput)
       .max(FORM_FIELDS_MAX, `A form can have up to ${FORM_FIELDS_MAX} fields.`)
-      .refine(
-        (fields) =>
-          fields.filter((field) => field.sendsConfirmation).length <= 1,
-        'Only one email field can receive the confirmation.'
-      )
       .optional(),
     isOpen: z.boolean().optional(),
     closesAt: z.iso.datetime().nullable().optional(),
@@ -207,6 +193,15 @@ export const UpdateFormRequest = z
       .nullable()
       .optional(),
     archived: z.boolean().optional(),
+    /** Organizers emailed about each new response; empty turns it off. */
+    notifyUserIds: z
+      .array(z.string().trim().min(1).max(64))
+      .max(FORM_NOTIFY_MAX, `Choose up to ${FORM_NOTIFY_MAX} organizers.`)
+      .refine(
+        (ids) => new Set(ids).size === ids.length,
+        'Choose each organizer once.'
+      )
+      .optional(),
     /** The `updatedAt` the editor loaded; a newer save by someone else is a 409. */
     expectedUpdatedAt: z.iso.datetime(),
   })
@@ -332,6 +327,7 @@ export type FormDetail = {
   isOpen: boolean;
   closesAt: string | null;
   maxSubmissions: number | null;
+  notifyUserIds: string[];
   archivedAt: string | null;
   closedReason: FormClosedReason | null;
   submissionCount: number;

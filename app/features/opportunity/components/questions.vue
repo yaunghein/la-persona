@@ -40,14 +40,6 @@ const isDirty = computed(
 );
 useLeaveGuard(isDirty);
 
-/** Applicants get their own emails, so no question sends a copy. */
-function toInputs() {
-  return toFieldInputs(fields.value).map((field) => ({
-    ...field,
-    sendsConfirmation: undefined,
-  }));
-}
-
 function discard() {
   fields.value = toQuestionDrafts(props.opportunity.fields);
 }
@@ -63,7 +55,7 @@ function save() {
     return;
   }
   isAwaitingOwnSave = true;
-  emit('save', toInputs());
+  emit('save', toFieldInputs(fields.value));
 }
 </script>
 
@@ -93,7 +85,7 @@ function save() {
           leading-icon="i-lucide-layout-template"
           color="neutral"
           class="h-10 w-fit cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
-          @click="emit('save-template', toInputs())"
+          @click="emit('save-template', toFieldInputs(fields))"
         />
       </section>
     </aside>

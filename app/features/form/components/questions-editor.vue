@@ -116,7 +116,6 @@ function addField(kind: FormFieldKind) {
           { key: newKey(), label: 'Option 2' },
         ]
       : [],
-    sendsConfirmation: false,
   });
   openQuestion(key);
 }
@@ -136,7 +135,7 @@ watch(questionsEl, (el) => {
   });
 });
 
-/** The copy is a new question; only one email question can send the visitor a copy. */
+/** The copy is a new question. */
 function duplicateField(index: number) {
   if (!hasRoomForQuestion()) return;
   const source = fields.value[index]!;
@@ -149,7 +148,6 @@ function duplicateField(index: number) {
       label: option.label,
       key: newKey(),
     })),
-    sendsConfirmation: false,
   });
   openQuestion(key);
 }
@@ -166,7 +164,6 @@ function changeKind(field: FormDraftField, kind: FormFieldKind) {
       { key: newKey(), label: 'Option 2' },
     ];
   }
-  if (kind !== 'input:email') field.sendsConfirmation = false;
 }
 
 /** A saved field with answers keeps its kind; text ↔ email would break old rows. */
@@ -190,11 +187,6 @@ function addOption(field: FormDraftField) {
 
 function removeOption(field: FormDraftField, index: number) {
   field.options.splice(index, 1);
-}
-
-function setConfirmation(field: FormDraftField, value: boolean) {
-  for (const item of fields.value) item.sendsConfirmation = false;
-  field.sendsConfirmation = value;
 }
 </script>
 
@@ -419,27 +411,6 @@ function setConfirmation(field: FormDraftField, value: boolean) {
           <div
             class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 pt-1"
           >
-            <div
-              v-if="field.kind === 'input:email'"
-              class="mr-auto flex items-center gap-1.5"
-            >
-              <USwitch
-                :model-value="field.sendsConfirmation"
-                color="neutral"
-                label="Email visitors a copy"
-                :ui="switchUi"
-                @update:model-value="setConfirmation(field, $event)"
-              />
-              <UTooltip
-                text="Visitors get their answers by email. One email question per form, at most one copy per address a day."
-              >
-                <UIcon
-                  name="i-material-symbols:info-outline"
-                  class="size-4 text-subtle"
-                  tabindex="0"
-                />
-              </UTooltip>
-            </div>
             <div class="ml-auto flex items-center gap-4">
               <UTooltip text="Duplicate question">
                 <UButton

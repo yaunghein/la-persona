@@ -59,6 +59,7 @@ export function toFormDetail(
     isOpen: form.isOpen,
     closesAt: iso(form.closesAt),
     maxSubmissions: form.maxSubmissions,
+    notifyUserIds: form.notifyUserIds,
     archivedAt: iso(form.archivedAt),
     closedReason: formClosedReason(form, submissionCount),
     submissionCount,

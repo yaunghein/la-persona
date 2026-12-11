@@ -392,6 +392,13 @@ export async function issueApplicationUploadTicket(
   userId: string,
   request: CreateFormUploadRequest
 ): Promise<FormUploadTicket> {
+  // Without a card the member can't apply, so the file would never be used.
+  if (!(await findCommunityCard(userId, record.organizationId))) {
+    throw conflict(
+      'You need your community card to apply.',
+      'community_card_required'
+    );
+  }
   const existing = await findUserApplication(record.id, userId);
   if (existing && existing.status !== 'applied') {
     throw conflict(
@@ -557,6 +564,12 @@ export async function changeApplicationStatus(
   request: UpdateApplicationStatusRequest
 ) {
   const { application, opportunity } = found;
+  if (application.userId === reviewerId) {
+    throw forbidden(
+      'You can’t review your own application.',
+      'own_application'
+    );
+  }
   // Opening an application marks it in review only the first time.
   if (request.status === 'in_review' && application.status !== 'applied') {
     return {

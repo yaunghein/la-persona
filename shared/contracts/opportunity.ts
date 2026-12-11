@@ -82,7 +82,7 @@ export const INTERVIEW_FORMAT_LABELS: Record<InterviewFormat, string> = {
   phone: 'Phone',
 };
 
-/** Closed by an organizer, or full. The deadline is only shown, never enforced. */
+/** Closed by an organizer, past the deadline, or full. */
 export type OpportunityClosedReason = 'closed' | 'expired' | 'full';
 
 export const OPPORTUNITY_TITLE_MAX = 120;
@@ -162,11 +162,7 @@ const OpportunityDetailsInput = z.object({
 
 const OpportunityFieldsInput = z
   .array(FormFieldInput)
-  .max(FORM_FIELDS_MAX, `Add up to ${FORM_FIELDS_MAX} questions.`)
-  .refine(
-    (fields) => fields.every((field) => !field.sendsConfirmation),
-    'Applicants get their own emails, so no question sends a copy.'
-  );
+  .max(FORM_FIELDS_MAX, `Add up to ${FORM_FIELDS_MAX} questions.`);
 
 export const CreateOpportunityRequest = OpportunityDetailsInput.extend({
   /** Copied from a template; edited later on the Questions tab. */

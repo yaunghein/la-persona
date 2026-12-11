@@ -7,33 +7,33 @@ import { headingStyle } from './components/email-styles';
 const props = withDefaults(
   defineProps<{
     formTitle?: string;
-    organizationName?: string;
+    /** The QR the visitor scanned. */
+    sourceName?: string;
     /** Answers as plain text; the template escapes them like any other value. */
     answers?: { label: string; value: string }[];
-    /** Community forms invite the visitor to the community's public page. */
-    communityUrl?: string | null;
+    responsesUrl?: string;
   }>(),
   {
     formTitle: 'Imagine First 2026 Booth',
-    organizationName: 'Yangon Founders Club',
+    sourceName: 'Default',
     answers: () => [
       { label: 'Name', value: 'Aung Pyae Kyaw' },
       { label: 'Email', value: 'aung@example.com' },
       { label: 'Interested in', value: 'Membership, Events' },
     ],
-    communityUrl: '#',
+    responsesUrl: '#',
   }
 );
 </script>
 
 <template>
-  <EmailLayout :preview="`Thanks for your response to ${props.formTitle}`">
-    <h4 :style="headingStyle">Thanks for your response</h4>
+  <EmailLayout :preview="`New response: ${props.formTitle}`">
+    <h4 :style="headingStyle">New response</h4>
     <EText style="margin: 12px 0 0; line-height: 1.5">
-      <strong style="font-weight: 700">{{ props.organizationName }}</strong>
-      received your response to
-      <strong style="font-weight: 700">{{ props.formTitle }}</strong
-      >. Here's a copy for your&nbsp;records.
+      Someone just filled in
+      <strong style="font-weight: 700">{{ props.formTitle }}</strong> through
+      the <strong style="font-weight: 700">{{ props.sourceName }}</strong
+      >&nbsp;QR.
     </EText>
 
     <!-- Questions can be long, so each answer sits under its question. -->
@@ -58,15 +58,6 @@ const props = withDefaults(
       </template>
     </EContainer>
 
-    <template v-if="props.communityUrl">
-      <EText style="margin: 0; line-height: 1.5; font-weight: 700">
-        Join {{ props.organizationName }} on LA&nbsp;PERSONA
-      </EText>
-      <EText style="margin: 8px 0 0; line-height: 1.5">
-        Meet the community, see upcoming events, and connect with members
-        through your own digital business&nbsp;card.
-      </EText>
-      <EmailButton :href="props.communityUrl" last>VIEW COMMUNITY</EmailButton>
-    </template>
+    <EmailButton :href="props.responsesUrl" last>VIEW RESPONSES</EmailButton>
   </EmailLayout>
 </template>

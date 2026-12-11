@@ -4,6 +4,7 @@ import {
   desc,
   eq,
   gte,
+  inArray,
   isNotNull,
   isNull,
   max,
@@ -16,7 +17,9 @@ import {
   formSource,
   formSubmission,
   formView,
+  member,
   organization,
+  user,
 } from '~~/server/db/schema';
 import type { FormAnswers, FormField } from '~~/shared/contracts/form';
 import type { TimezoneOffset } from '~~/shared/utils/datetime';
@@ -26,12 +29,6 @@ export type FormRecord = typeof form.$inferSelect;
 export type FormSourceRecord = typeof formSource.$inferSelect;
 
 export const DEFAULT_SOURCE_NAME = 'Default';
-
-/**
- * Confirmation copies one form may send per hour. Well above a busy booth, but
- * it stops a script from using the form to email strangers at scale.
- */
-const FORM_CONFIRMATIONS_PER_HOUR = 200;
 
 export async function findFormById(formId: string) {
   const rows = await db.select().from(form).where(eq(form.id, formId));
@@ -98,6 +95,7 @@ export async function insertFormWithDefaultSource(values: {
   submitLabel?: string | null;
   imageKey?: string | null;
   fields?: FormField[];
+  notifyUserIds?: string[];
   createdByUserId: string;
 }) {
   return db.transaction(async (tx) => {
@@ -129,6 +127,7 @@ export async function updateFormIfUnchanged(
       | 'isOpen'
       | 'closesAt'
       | 'maxSubmissions'
+      | 'notifyUserIds'
       | 'archivedAt'
     >
   >
@@ -340,17 +339,12 @@ export async function countSubmissionsWithFileKeys(
  * Locks the form row so concurrent submissions see each other's count, then
  * re-checks the form with `assertAccepting` before inserting. That keeps
  * `maxSubmissions` exact when the last spots are taken at the same moment.
- *
- * `confirmationSkipped` says why no copy should go out: the address already
- * got one from this form today, or the form hit its hourly cap.
  */
 export async function insertFormSubmission(params: {
   formId: string;
   sourceId: string;
   answers: FormAnswers;
   assertAccepting: (form: FormRecord, submissionCount: number) => void;
-  /** Email answer to look for among this form's last-24h submissions. */
-  confirmation?: { fieldId: string; email: string };
 }) {
   return db.transaction(async (tx) => {
     const [locked] = await tx
@@ -364,28 +358,6 @@ export async function insertFormSubmission(params: {
       .where(eq(formSubmission.formId, params.formId));
     params.assertAccepting(locked!, submissions?.value ?? 0);
 
-    let confirmationSkipped: 'daily_limit' | 'hourly_limit' | null = null;
-    if (params.confirmation) {
-      const { fieldId, email } = params.confirmation;
-      const [recent] = await tx
-        .select({
-          toAddressToday: sql<number>`count(*) filter (where lower(${formSubmission.answers} ->> ${fieldId}) = ${email.toLowerCase()})::int`,
-          lastHour: sql<number>`count(*) filter (where ${formSubmission.submittedAt} >= now() - interval '1 hour' and jsonb_exists(${formSubmission.answers}, ${fieldId}))::int`,
-        })
-        .from(formSubmission)
-        .where(
-          and(
-            eq(formSubmission.formId, params.formId),
-            gte(formSubmission.submittedAt, sql`now() - interval '24 hours'`)
-          )
-        );
-      confirmationSkipped = recent?.toAddressToday
-        ? 'daily_limit'
-        : (recent?.lastHour ?? 0) >= FORM_CONFIRMATIONS_PER_HOUR
-          ? 'hourly_limit'
-          : null;
-    }
-
     const [created] = await tx
       .insert(formSubmission)
       .values({
@@ -394,8 +366,27 @@ export async function insertFormSubmission(params: {
         answers: params.answers,
       })
       .returning();
-    return { submission: created!, confirmationSkipped };
+    return created!;
   });
+}
+
+/** Of these users, the ones who are still organizers (admins) of the organization. */
+export async function listFormNotifyRecipients(
+  organizationId: string,
+  userIds: string[]
+) {
+  if (!userIds.length) return [];
+  return db
+    .select({ userId: user.id, name: user.name, email: user.email })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(
+      and(
+        eq(member.organizationId, organizationId),
+        eq(member.role, 'admin'),
+        inArray(member.userId, userIds)
+      )
+    );
 }
 
 export async function insertFormView(formId: string, sourceId: string) {

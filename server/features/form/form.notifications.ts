@@ -11,51 +11,48 @@ import {
   type FormAnswers,
   type FormField,
 } from '~~/shared/contracts/form';
-import {
-  ORGANIZATION_TYPES,
-  type OrganizationType,
-} from '~~/shared/utils/constants';
+import type { OrganizationType } from '~~/shared/utils/constants';
 import { emailBrand } from '~~/shared/utils/email-brand';
 import { ROUTES } from '~~/shared/utils/routes';
 
-const TEMPLATE = 'form_submission_receipt';
+const TEMPLATE = 'form_response_new';
 
-/** The visitor's copy of their answers. File answers show the file name only. */
-export async function sendFormSubmissionReceipt(params: {
-  to: string;
-  form: FormRecord;
-  fields: FormField[];
-  answers: FormAnswers;
-  organization: {
-    name: string;
-    slug: string;
-    type: OrganizationType;
-    logo: string | null;
-    brandColor: string | null;
-  };
-}): Promise<EmailSendResult> {
-  const to = [params.to];
+/** Tells an organizer who turned on response emails about one new response. */
+export async function sendFormResponseToOrganizer(
+  organizer: { email: string },
+  params: {
+    form: FormRecord;
+    sourceName: string;
+    fields: FormField[];
+    answers: FormAnswers;
+    organization: {
+      name: string;
+      slug: string;
+      type: OrganizationType;
+      logo: string | null;
+      brandColor: string | null;
+    };
+  }
+): Promise<EmailSendResult> {
+  const to = [organizer.email];
   try {
-    const html = await renderEmailComponent('FormSubmissionReceipt', {
+    const html = await renderEmailComponent('FormResponseNotification', {
       formTitle: params.form.title,
-      organizationName: params.organization.name,
+      sourceName: params.sourceName,
       answers: params.fields
         .map((field) => ({
           label: field.label,
           value: formatFormAnswer(field, params.answers[field.id]),
         }))
         .filter((row) => row.value),
-      communityUrl:
-        params.organization.type === ORGANIZATION_TYPES.COMMUNITY
-          ? `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.COMMUNITY.PUBLIC(params.organization.slug)}`
-          : null,
+      responsesUrl: `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.FORMS.PLATFORM(params.organization.slug, params.form.id)}?tab=responses`,
       brand: emailBrand(params.organization),
-      reason: `You received this because you filled in ${params.form.title} with this email.`,
+      reason: `You received this because you're set to get response emails for ${params.form.title}.`,
     });
     await sendEmail({
       to,
       fromName: organizationSender(params.organization),
-      subject: `Thanks for your response to ${params.form.title}`,
+      subject: `New response: ${params.form.title}`,
       html,
     });
     return { ok: true, template: TEMPLATE, to };

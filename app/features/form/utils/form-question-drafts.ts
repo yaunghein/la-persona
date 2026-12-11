@@ -22,7 +22,6 @@ export type FormDraftField = {
   helpText: string;
   placeholder: string;
   options: FormDraftOption[];
-  sendsConfirmation: boolean;
 };
 
 export const FORM_FIELD_KINDS: {
@@ -80,7 +79,6 @@ export function toQuestionDrafts(
       key: options.asCopy ? crypto.randomUUID() : option.id,
       label: option.label,
     })),
-    sendsConfirmation: !!field.sendsConfirmation,
   }));
 }
 
@@ -108,8 +106,6 @@ export function toFieldInputs(drafts: FormDraftField[]): FormFieldInputs {
             .filter((option) => option.label.trim())
             .map((option) => ({ id: option.id, label: option.label.trim() }))
         : undefined,
-      sendsConfirmation:
-        field.kind === 'input:email' ? field.sendsConfirmation : undefined,
     };
   });
 }

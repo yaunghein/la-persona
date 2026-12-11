@@ -3,13 +3,17 @@ import { parseDate, type DateValue } from '@internationalized/date';
 import { format } from 'date-fns';
 import { eventTimeOptions } from '~~/shared/utils/event-datetime';
 import {
+  FORM_NOTIFY_MAX,
   visibleFormFields,
   type FormDetail,
   type UpdateFormRequest,
 } from '~~/shared/contracts/form';
+import type { OpportunityOrganizer } from '~~/shared/contracts/opportunity';
 
 const props = defineProps<{
   form: FormDetail;
+  organizers: OpportunityOrganizer[];
+  currentUserId: string;
 }>();
 
 const emit = defineEmits<{
@@ -26,6 +30,8 @@ type SettingsState = {
   closeTime: string;
   hasLimit: boolean;
   limit: string;
+  notifies: boolean;
+  notifyUserIds: string[];
 };
 
 function toState(form: FormDetail): SettingsState {
@@ -37,6 +43,8 @@ function toState(form: FormDetail): SettingsState {
     closeTime: closesAt ? format(closesAt, 'HH:mm') : '18:00',
     hasLimit: form.maxSubmissions !== null,
     limit: form.maxSubmissions ? String(form.maxSubmissions) : '',
+    notifies: form.notifyUserIds.length > 0,
+    notifyUserIds: [...form.notifyUserIds],
   };
 }
 
@@ -65,6 +73,28 @@ const closedExplanation = computed(() =>
   formClosedExplanation(props.form.closedReason, props.form.maxSubmissions)
 );
 const timeOptions = computed(() => eventTimeOptions([state.closeTime]));
+
+// Switching on starts with the person who did it, or the only organizer.
+watch(
+  () => state.notifies,
+  (notifies) => {
+    if (!notifies || state.notifyUserIds.length) return;
+    const only = props.organizers.length === 1 ? props.organizers[0] : null;
+    state.notifyUserIds = [only?.userId ?? props.currentUserId];
+  }
+);
+const organizerItems = computed(() =>
+  props.organizers.map((organizer) => ({
+    label:
+      organizer.userId === props.currentUserId
+        ? `${organizer.name} (you)`
+        : organizer.name,
+    value: organizer.userId,
+    disabled:
+      state.notifyUserIds.length >= FORM_NOTIFY_MAX &&
+      !state.notifyUserIds.includes(organizer.userId),
+  }))
+);
 
 const selectedDate = computed<DateValue | null>({
   get: () => (state.closeDate ? parseDate(state.closeDate) : null),
@@ -110,6 +140,14 @@ function save() {
     });
     return;
   }
+  if (state.notifies && !state.notifyUserIds.length) {
+    toast.add({
+      title: 'Please check your settings',
+      description: 'Choose who gets the response emails.',
+      color: 'warning',
+    });
+    return;
+  }
   isAwaitingOwnSave = true;
   emit('save', {
     isOpen: state.isOpen,
@@ -117,6 +155,7 @@ function save() {
       ? new Date(`${state.closeDate}T${state.closeTime}`).toISOString()
       : null,
     maxSubmissions: state.hasLimit ? limit : null,
+    notifyUserIds: state.notifies ? state.notifyUserIds : [],
   });
 }
 
@@ -248,6 +287,35 @@ defineExpose({ isDirty, save, discard });
             <span class="text-sm text-subtle">responses</span>
           </template>
         </UInput>
+      </div>
+
+      <div class="flex flex-col gap-4 border-t border-line pt-6">
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-1">
+            <p class="text-sm font-medium text-ink">Email new responses</p>
+            <p class="text-sm text-subtle">
+              Organizers get an email with the answers each time someone
+              submits. Up to {{ FORM_NOTIFY_MAX }}&nbsp;people.
+            </p>
+          </div>
+          <USwitch
+            v-model="state.notifies"
+            color="neutral"
+            aria-label="Email new responses"
+          />
+        </div>
+        <USelect
+          v-if="state.notifies && organizers.length > 1"
+          v-model="state.notifyUserIds"
+          :items="organizerItems"
+          value-key="value"
+          multiple
+          color="neutral"
+          placeholder="Choose organizers"
+          aria-label="Organizers to email"
+          class="w-full sm:w-96"
+          :ui="selectUi"
+        />
       </div>
     </section>
 

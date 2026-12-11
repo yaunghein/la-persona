@@ -28,7 +28,8 @@ Not set up yet, so load these only if the task introduces them: `vitest`, `vue-t
 - `bun run dev` / `build` / `format` (Prettier). `bun run typecheck` must stay at 0 errors.
 - Don't add or run tests (`bun run test:e2e`) unless the user asks.
 - `db:generate` / `db:migrate`: Drizzle migrations in `server/db/migrations`.
-- `db:seed`, `db:reset`, `db:backfill-subscriptions`, `db:backfill-media-keys`: CLI scripts in `server/scripts`. Run one against a Railway environment with `railway run -e <environment> -s <service> -- bun run <script>`.
+- `db:seed`, `db:reset`, `db:backfill-subscriptions`, `db:backfill-media-keys`, `db:purge-orphan-uploads`: CLI scripts in `server/scripts`. Run one against a Railway environment with `railway run -e <environment> -s <service> -- bun run <script>`.
+- `db:purge-orphan-uploads` lists form and opportunity files that no response or application uses (older than a day); add `-- --delete` to remove them.
 - Nitro tasks in `server/tasks`:
   - `subscriptions:expire` runs every 10 minutes.
   - `cards:backfill-community` is a one-off: `GET /_nitro/tasks/cards:backfill-community` in dev, `runTask` from a script in production.

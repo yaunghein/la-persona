@@ -23,6 +23,7 @@ const router = useRouter();
 const { organizationSlug } = useOrganizationSlug();
 const formId = computed(() => String(route.params.formId || ''));
 const { data: userOrgs } = useUserOrganizations();
+const { data: session } = await authClient.useSession(useFetch);
 const canManage = computed(() =>
   canManageForms(
     (userOrgs.value || []).find((org) => org.slug === organizationSlug.value)
@@ -78,6 +79,9 @@ const {
   refetch: refetchForm,
 } = useFormQuery(formId);
 const { data: templates } = useFormTemplatesQuery(organizationSlug);
+const { data: organizers } = useOrganizersQuery(organizationSlug, {
+  enabled: canManage,
+});
 const { data: sources } = useFormSourcesQuery(formId);
 const { data: stats } = useFormStatsQuery(formId, sourceFilter);
 const { data: submissions, isFetching: isFetchingSubmissions } =
@@ -613,6 +617,8 @@ function lastResponseText(source: FormSource) {
       ref="settings"
       v-show="activeTab === 'settings'"
       :form="form"
+      :organizers="organizers ?? []"
+      :current-user-id="session?.user.id ?? ''"
       @save="(changes) => saveForm(changes)"
       @archive="isArchiveFormOpen = true"
       @restore="saveForm({ archived: false }, 'Form restored')"

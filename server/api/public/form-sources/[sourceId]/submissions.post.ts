@@ -17,13 +17,11 @@ export default defineEventHandler(async (event) => {
     form_source: { name: result.source.name },
     form_submission: {
       id: result.submission.id,
-      confirmation: result.email.skipped
-        ? `skipped_${result.email.skipped}`
-        : undefined,
+      notified: result.recipients.length,
     },
     email: {
-      attempted: !!result.email.recipient,
-      to: result.email.recipient ? [result.email.recipient] : [],
+      attempted: result.recipients.length > 0,
+      to: result.recipients,
     },
   });
   trackEmailSends(event, result.emails);

@@ -98,9 +98,6 @@ export function mergeFields(
       placeholder: field.placeholder ?? '',
       ...(inputType ? { inputType } : {}),
       ...(options ? { options } : {}),
-      ...(inputType === 'email' && field.sendsConfirmation
-        ? { sendsConfirmation: true }
-        : {}),
       hiddenAt: null,
     };
   });
@@ -108,11 +105,7 @@ export function mergeFields(
   const hidden = hasSubmissions
     ? current
         .filter((field) => !keptIds.has(field.id))
-        .map((field) => ({
-          ...field,
-          sendsConfirmation: undefined,
-          hiddenAt: field.hiddenAt ?? now,
-        }))
+        .map((field) => ({ ...field, hiddenAt: field.hiddenAt ?? now }))
     : [];
   return [...next, ...hidden];
 }
