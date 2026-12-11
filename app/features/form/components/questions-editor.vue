@@ -345,6 +345,21 @@ function setConfirmation(field: FormDraftField, value: boolean) {
       <p class="text-sm text-subtle">
         No questions yet. Add one to start building your&nbsp;form.
       </p>
+      <UDropdownMenu
+        v-if="templates?.length"
+        :items="templateItems"
+        :content="{ align: 'center' }"
+      >
+        <UButton
+          label="Start from a template"
+          leading-icon="i-lucide-layout-template"
+          trailing-icon="i-lucide-chevron-down"
+          color="neutral"
+          variant="ghost"
+          class="mt-1 h-9 cursor-pointer rounded-full px-4 bg-ink/5 text-sm font-medium text-ink hover:bg-ink/10"
+          :ui="{ leadingIcon: 'size-4', trailingIcon: 'size-4' }"
+        />
+      </UDropdownMenu>
     </div>
 
     <UDropdownMenu :items="addItems" :content="{ align: 'start' }">
