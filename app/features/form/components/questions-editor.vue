@@ -19,6 +19,8 @@ const props = defineProps<{
   allowConfirmation?: boolean;
   /** Offered while there are no questions yet. */
   templates?: FormTemplate[];
+  /** Inside a slideover, which is already surface-colored: tint the cards so they stand apart. */
+  nested?: boolean;
 }>();
 
 const fields = defineModel<FormDraftField[]>({ required: true });
@@ -215,8 +217,11 @@ function setConfirmation(field: FormDraftField, value: boolean) {
       <section
         v-for="(field, index) in fields"
         :key="field.key"
-        class="sortable-question group relative rounded-lg bg-surface"
-        :class="activeKey === field.key && 'ring-1 ring-ink/15'"
+        class="sortable-question group relative rounded-lg"
+        :class="[
+          nested ? 'bg-ink/3' : 'bg-surface',
+          activeKey === field.key && 'ring-1 ring-ink/15',
+        ]"
       >
         <span
           v-if="activeKey === field.key"

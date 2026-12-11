@@ -83,7 +83,7 @@ export const INTERVIEW_FORMAT_LABELS: Record<InterviewFormat, string> = {
 };
 
 /** Closed by an organizer, or full. The deadline is only shown, never enforced. */
-export type OpportunityClosedReason = 'closed' | 'full';
+export type OpportunityClosedReason = 'closed' | 'expired' | 'full';
 
 export const OPPORTUNITY_TITLE_MAX = 120;
 export const OPPORTUNITY_NOTE_MAX = 1000;
@@ -399,11 +399,20 @@ export type OpportunityDetailTab = (typeof OPPORTUNITY_DETAIL_TABS)[number];
 
 // ── Shared rules ────────────────────────────────────────────────────────────
 
+/** `closesAt` is the start of the day after the deadline, so the deadline day still counts. */
 export function opportunityClosedReason(
-  opportunity: { isOpen: boolean; maxApplications: number | null },
-  applicationCount: number
+  opportunity: {
+    isOpen: boolean;
+    closesAt: Date | string | null;
+    maxApplications: number | null;
+  },
+  applicationCount: number,
+  now = new Date()
 ): OpportunityClosedReason | null {
   if (!opportunity.isOpen) return 'closed';
+  if (opportunity.closesAt && new Date(opportunity.closesAt) <= now) {
+    return 'expired';
+  }
   if (
     opportunity.maxApplications !== null &&
     applicationCount >= opportunity.maxApplications

@@ -220,7 +220,7 @@ function footerLabel({ opportunity, application }: Card) {
         <UButton
           v-if="canManage && (loading || opportunities.length)"
           label="Share an Opportunity"
-          leading-icon="i-lucide-plus"
+          leading-icon="i-lucide-megaphone"
           color="neutral"
           class="fixed bottom-6 left-1/2 z-10 h-10 w-fit -translate-x-1/2 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse shadow-lg hover:bg-ink/90 sm:static sm:translate-x-0 sm:shadow-none"
           @click="emit('create')"
@@ -274,11 +274,18 @@ function footerLabel({ opportunity, application }: Card) {
       v-else-if="!pagedCards.length"
       class="flex flex-1 flex-col items-center justify-center gap-4 pt-20 pb-44 text-center sm:pb-48"
     >
-      <UIcon :name="emptyState.icon" class="size-8 text-muted" />
+      <div
+        class="mb-2 flex size-16 items-center justify-center rounded-full bg-raised"
+      >
+        <UIcon :name="emptyState.icon" class="size-7 text-ink" />
+      </div>
       <h2 class="text-base font-medium tracking-widest text-ink uppercase">
         {{ emptyState.title }}
       </h2>
-      <p v-if="emptyState.description" class="max-w-[18rem] text-sm text-muted">
+      <p
+        v-if="emptyState.description"
+        class="max-w-md text-sm leading-relaxed text-muted"
+      >
         {{ emptyState.description }}
       </p>
       <div class="mt-2 flex items-center gap-2">
@@ -293,17 +300,17 @@ function footerLabel({ opportunity, application }: Card) {
         <UButton
           v-if="tab === 'mine' && !searchQuery.trim()"
           label="Explore Opportunities"
-          trailing-icon="i-lucide-arrow-right"
+          leading-icon="i-lucide-compass"
           color="neutral"
-          class="h-10 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          class="h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="exploreOpportunities"
         />
         <UButton
           v-if="canManage && tab === 'open'"
           label="Share an Opportunity"
-          leading-icon="i-lucide-plus"
+          leading-icon="i-lucide-megaphone"
           color="neutral"
-          class="h-10 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          class="h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="emit('create')"
         />
       </div>

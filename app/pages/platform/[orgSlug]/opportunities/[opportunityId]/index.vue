@@ -6,7 +6,6 @@ import { ROUTES } from '~~/shared/utils/routes';
 import {
   ANNOUNCEMENT_COOLDOWN_DAYS,
   APPLICATION_STATUS_LABELS,
-  deadlinePassed,
   nextAnnouncementAt,
   OPPORTUNITY_DETAIL_TABS,
   type ApplicationStatus,
@@ -38,11 +37,14 @@ const currentUserId = computed(() => session.value?.user.id ?? '');
 const {
   data: opportunity,
   isLoading,
+  error: opportunityError,
   refetch: refetchOpportunity,
 } = useOpportunityQuery(opportunityId);
 
+const listUrl = useState<string>('opportunities:list-url', () => '');
 function goBack() {
-  navigateTo(ROUTES.OPPORTUNITIES.PLATFORM_LIST(organizationSlug.value));
+  const list = ROUTES.OPPORTUNITIES.PLATFORM_LIST(organizationSlug.value);
+  navigateTo(listUrl.value.split('?')[0] === list ? listUrl.value : list);
 }
 
 function showError(title: string, error: unknown) {
@@ -69,12 +71,14 @@ const activeTab = computed<OpportunityDetailTab>({
         : 'details';
   },
   set: (tab) => {
-    router.replace({ query: { ...route.query, tab } });
+    router.push({ query: { ...route.query, tab } });
   },
 });
 
-const statusFilter = ref<ApplicationStatus | ''>('');
-const applicationsPage = ref(1);
+const statusFilter = useQueryState<ApplicationStatus | ''>('status', '', {
+  push: true,
+});
+const applicationsPage = useQueryPage();
 const { data: organizers } = useOrganizersQuery(organizationSlug, {
   enabled: canManage,
 });
@@ -121,11 +125,8 @@ function saveOpportunity(
 const isEditOpen = ref(false);
 const editSlideover = ref<{ clearDraft: () => void }>();
 
-function onEditDetails(
-  changes: Omit<CreateOpportunityRequest, 'fields'> & { templateId?: string }
-) {
-  const { templateId: _templateId, ...details } = changes;
-  saveOpportunity(details, 'Opportunity updated', () => {
+function onEditDetails(changes: Omit<CreateOpportunityRequest, 'fields'>) {
+  saveOpportunity(changes, 'Opportunity updated', () => {
     editSlideover.value?.clearDraft();
     isEditOpen.value = false;
   });
@@ -498,19 +499,17 @@ const statusLabel = computed(() =>
     </div>
   </div>
 
-  <div
+  <UiNotFoundState
     v-else-if="!opportunity"
-    class="flex flex-col items-center justify-center gap-6 py-20"
-  >
-    <p class="text-sm text-subtle">Opportunity not found.</p>
-    <UButton
-      label="Back to Opportunities"
-      leading-icon="i-lucide-chevron-left"
-      color="neutral"
-      class="h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
-      @click="goBack"
-    />
-  </div>
+    icon="i-lucide-telescope"
+    title="This opportunity has moved&nbsp;on"
+    description="It may have been taken down, or the link is out of date. New ones are shared all the time, so keep&nbsp;exploring."
+    back-label="Discover Other Opportunities"
+    back-icon="i-lucide-compass"
+    :error="opportunityError"
+    @back="goBack"
+    @retry="refetchOpportunity()"
+  />
 
   <template v-else-if="canManage">
     <OpportunityDetailShell
@@ -534,18 +533,20 @@ const statusLabel = computed(() =>
       @delete="isDeleteOpen = true"
     >
       <UAlert
-        v-if="!opportunity.closedReason && deadlinePassed(opportunity.deadline)"
+        v-if="opportunity.closedReason === 'expired' && opportunity.deadline"
         color="warning"
         variant="subtle"
         icon="i-lucide-calendar-x"
-        :title="`The deadline passed on ${format(parseISO(opportunity.deadline!), 'd MMM yyyy')}`"
-        description="Members can still apply. Close applications when you’re&nbsp;ready."
+        :title="`Applications closed on ${format(parseISO(opportunity.deadline), 'd MMM yyyy')}`"
+        description="The deadline passed. Move it to a later date to take more&nbsp;applications."
         :actions="[
           {
-            label: 'Close Applications',
+            label: 'Edit Details',
             color: 'neutral',
             variant: 'outline',
-            onClick: openClose,
+            onClick: () => {
+              isEditOpen = true;
+            },
           },
         ]"
         class="mb-4"
@@ -801,9 +802,9 @@ const statusLabel = computed(() =>
             </p>
             <UButton
               label="Explore More Opportunities"
-              trailing-icon="i-lucide-arrow-right"
+              leading-icon="i-lucide-compass"
               color="neutral"
-              class="h-10 w-fit cursor-pointer rounded-full bg-raised pr-5 pl-5 text-sm font-medium text-ink hover:bg-line"
+              class="h-10 w-fit cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
               @click="goBack"
             />
           </template>
@@ -836,7 +837,7 @@ const statusLabel = computed(() =>
             </p>
             <UButton
               label="Grab This Opportunity"
-              trailing-icon="i-lucide-arrow-right"
+              leading-icon="i-lucide-zap"
               color="neutral"
               class="h-12 cursor-pointer justify-center rounded-full bg-ink px-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
               @click="openApply"

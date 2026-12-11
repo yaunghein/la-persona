@@ -23,7 +23,10 @@ const emit = defineEmits<{
 type EventsTab = 'upcoming' | 'past' | 'registered';
 
 const searchQuery = ref('');
-const activeTab = ref<EventsTab>('upcoming');
+const activeTab = useQueryState<EventsTab>('tab', 'upcoming', {
+  push: true,
+  values: ['upcoming', 'past', 'registered'],
+});
 const page = useQueryPage();
 const itemsPerPage = 6;
 const { siblingCount, showEdges } = usePaginationWindow();

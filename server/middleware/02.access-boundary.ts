@@ -10,6 +10,7 @@ const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
  * | Prefix                     | Who                                       |
  * | -------------------------- | ----------------------------------------- |
  * | `/api/public/**`           | anyone                                    |
+ * | `/api/_nuxt_icon/**`       | anyone (public icon SVGs for @nuxt/icon)  |
  * | `/api/auth/organization/**`| nobody over HTTP (app uses its own API)   |
  * | `/api/auth/admin/**`       | platform admins (404 for everyone else)   |
  * | `/api/auth/**`             | anyone (better-auth enforces its own rules)|
@@ -25,6 +26,8 @@ export default defineEventHandler((event) => {
   assertSameOriginWrite(event, path);
 
   if (path.startsWith('/api/public/')) return;
+  // Icons missing from the client bundle load from here, on public pages too.
+  if (path.startsWith('/api/_nuxt_icon/') && event.method === 'GET') return;
 
   if (path.startsWith('/api/auth/')) {
     if (path.startsWith('/api/auth/organization/')) throw notFound();

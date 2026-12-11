@@ -850,18 +850,8 @@ async function main() {
           ]
         ),
       },
-      applications: [
-        {
-          who: seat('zaw.min.oo.demo@la-persona.test'),
-          status: 'applied',
-          submittedDaysAgo: 2,
-          answers: (fields) => ({
-            [fields[0]!.id]: 'https://instagram.com/zawminoo.photo',
-            [fields[1]!.id]: fields[1]!.options![0]!.id,
-            [fields[2]!.id]: 250000,
-          }),
-        },
-      ],
+      // No applicants yet: the organizer's empty state, and one the member can still apply to.
+      applications: [],
     },
     {
       id: ids.marketing,
@@ -876,7 +866,7 @@ async function main() {
         location: 'Yangon, Sanchaung',
         compensation: 'Negotiable',
         openings: 1,
-        // Past deadline but still open: shows organizers the "close it" warning.
+        // Past deadline: closed on its own, with the organizer's "move the deadline" alert.
         closesAt: closesAfter(-3),
         postedByUserId: kyaw.user.id,
         createdByUserId: kyaw.user.id,
@@ -1047,6 +1037,16 @@ async function main() {
         ),
       },
       applications: [
+        {
+          who: seat(memberEmail),
+          status: 'in_review',
+          submittedDaysAgo: 3,
+          answers: (fields) => ({
+            [fields[0]!.id]:
+              'https://medium.com/@demo-member/yangon-type, https://medium.com/@demo-member/tea-shops',
+            [fields[1]!.id]: fields[1]!.options![2]!.id,
+          }),
+        },
         {
           who: seat('ei.phyu.sin.demo@la-persona.test'),
           status: 'interview',

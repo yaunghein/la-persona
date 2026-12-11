@@ -105,7 +105,10 @@ const chartOptions = computed(() =>
   })
 );
 
-const holderTab = ref<'active' | 'offboarded'>('active');
+const holderTab = useQueryState<'active' | 'offboarded'>('holders', 'active', {
+  push: true,
+  values: ['active', 'offboarded'],
+});
 const holderTabs = [
   { label: 'Active', value: 'active' },
   { label: 'Offboarded', value: 'offboarded' },

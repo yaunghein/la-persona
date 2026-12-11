@@ -107,7 +107,7 @@ function save() {
             :ui="inputUi"
           />
         </UFormField>
-        <FormQuestionsEditor v-model="fields" />
+        <FormQuestionsEditor v-model="fields" nested />
         <p class="text-xs leading-relaxed text-subtle">
           Forms and opportunities copy a template's questions. Changing it later
           doesn't change what they already&nbsp;use.

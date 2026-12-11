@@ -8,6 +8,18 @@ definePageMeta({
 
 const toast = useToast();
 const route = useRoute();
+
+// The detail page's back button returns here with the same tab, page and search.
+const listUrl = useState<string>('opportunities:list-url', () => '');
+const listPath = route.path;
+watch(
+  () => route.fullPath,
+  (fullPath) => {
+    // Skip the detail URL this page can still see while it unmounts.
+    if (route.path === listPath) listUrl.value = fullPath;
+  },
+  { immediate: true }
+);
 const orgSlug = computed(() => String(route.params.orgSlug || ''));
 const { data: userOrgs } = useUserOrganizations();
 const { data: session } = await authClient.useSession(useFetch);
@@ -17,14 +29,25 @@ const currentOrg = computed(() =>
 const canManage = computed(() => isCommunityManager(currentOrg.value));
 const currentUserId = computed(() => session.value?.user.id ?? '');
 
-const tab = ref<'open' | 'closed' | 'browse' | 'mine'>('browse');
-watch(
-  canManage,
-  (manager) => {
-    tab.value = manager ? 'open' : 'browse';
+type ListTab = 'open' | 'closed' | 'browse' | 'mine';
+// Managers and members have different tabs; an unknown one reads as the first.
+const tabParam = useQueryState<ListTab | ''>('tab', '', {
+  push: true,
+  values: ['open', 'closed', 'browse', 'mine'],
+});
+const tab = computed<ListTab>({
+  get: () => {
+    const tabs: ListTab[] = canManage.value
+      ? ['open', 'closed']
+      : ['browse', 'mine'];
+    return tabs.includes(tabParam.value as ListTab)
+      ? (tabParam.value as ListTab)
+      : tabs[0]!;
   },
-  { immediate: true }
-);
+  set: (value) => {
+    tabParam.value = value === 'open' || value === 'browse' ? '' : value;
+  },
+});
 
 const ownerInfoItems = [
   {
@@ -98,30 +121,22 @@ const { mutate: createOpportunity, isPending: isCreating } =
   useCreateOpportunityMutation(orgSlug);
 
 function onCreate(
-  changes: Omit<CreateOpportunityRequest, 'fields'> & { templateId?: string }
+  changes: Omit<CreateOpportunityRequest, 'fields'> & {
+    fields?: CreateOpportunityRequest['fields'];
+  }
 ) {
-  const { templateId, ...details } = changes;
-  const template = templates.value?.find((item) => item.id === templateId);
   createOpportunity(
-    {
-      ...details,
-      fields: template
-        ? toFieldInputs(
-            toQuestionDrafts(template.fields, { asCopy: true })
-          ).map((field) => ({ ...field, sendsConfirmation: undefined }))
-        : [],
-    },
+    { ...changes, fields: changes.fields ?? [] },
     {
       onSuccess: (created) => {
         createSlideover.value?.clearDraft();
         isCreateOpen.value = false;
         toast.add({
           title: 'Your opportunity is live!',
-          description:
-            'Check its questions, then let your members know from the menu.',
+          description: 'Let your members know from the menu.',
           color: 'success',
         });
-        openOpportunity(created.id, 'questions');
+        openOpportunity(created.id);
       },
       onError: (error) =>
         toast.add({

@@ -33,7 +33,10 @@ const canManage = computed(() =>
   )
 );
 
-const activeTab = ref<CommunityEventDetailTab>('overview');
+const activeTab = useQueryState<CommunityEventDetailTab>('tab', 'overview', {
+  push: true,
+  values: ['overview', 'attendees', 'check-in', 'settings'],
+});
 const isProfileOpen = ref(false);
 const isScannerOpen = ref(false);
 const isWalkInOpen = ref(false);
@@ -46,6 +49,7 @@ const broadcastKind = ref<EventBroadcastKind>('reminder');
 const {
   data: event,
   isLoading,
+  error: eventError,
   refetch: refetchEvent,
 } = useEventQuery(eventId);
 const {
@@ -121,8 +125,10 @@ const canWalkIn = computed(() => checkInWindow.value === 'live');
 
 const walkInUrl = computed(() => publicWalkInAbsoluteUrl(eventId.value));
 
+const listUrl = useState<string>('events:list-url', () => '');
 function goBack() {
-  navigateTo(`/platform/${organizationSlug.value}/events`);
+  const list = `/platform/${organizationSlug.value}/events`;
+  navigateTo(listUrl.value.split('?')[0] === list ? listUrl.value : list);
 }
 
 function onSelectAttendee(attendee: EventAttendee) {
@@ -298,19 +304,17 @@ async function onCheckedIn() {
     </div>
   </div>
 
-  <div
+  <UiNotFoundState
     v-else-if="!eventDetail"
-    class="flex flex-col items-center justify-center gap-6 py-20"
-  >
-    <p class="text-sm text-subtle">Event not found.</p>
-    <UButton
-      label="Back to Events"
-      leading-icon="i-lucide-chevron-left"
-      color="neutral"
-      class="h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
-      @click="goBack"
-    />
-  </div>
+    icon="i-lucide-calendar-search"
+    title="We couldn’t find this&nbsp;event"
+    description="It may have been deleted, or the link is out of date. There’s always something new happening in your&nbsp;community."
+    back-label="See What’s Coming Up"
+    back-icon="i-lucide-calendar-heart"
+    :error="eventError"
+    @back="goBack"
+    @retry="refetchEvent()"
+  />
 
   <EventDetailShell
     v-else

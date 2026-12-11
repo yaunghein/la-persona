@@ -25,7 +25,10 @@ const emit = defineEmits<{
 }>();
 
 const searchQuery = ref('');
-const activeTab = ref<CommunityMembersTab>('all');
+const activeTab = useQueryState<CommunityMembersTab>('tab', 'all', {
+  push: true,
+  values: ['all', 'active', 'pending'],
+});
 const page = useQueryPage();
 const itemsPerPage = 10;
 const { siblingCount, showEdges } = usePaginationWindow();

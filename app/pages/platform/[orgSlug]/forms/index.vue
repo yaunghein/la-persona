@@ -9,6 +9,18 @@ definePageMeta({
 
 const toast = useToast();
 const route = useRoute();
+
+// The detail page's back button returns here with the same tab, page and search.
+const listUrl = useState<string>('forms:list-url', () => '');
+const listPath = route.path;
+watch(
+  () => route.fullPath,
+  (fullPath) => {
+    // Skip the detail URL this page can still see while it unmounts.
+    if (route.path === listPath) listUrl.value = fullPath;
+  },
+  { immediate: true }
+);
 const orgSlug = computed(() => String(route.params.orgSlug || ''));
 const { data: userOrgs } = useUserOrganizations();
 const currentOrg = computed(() =>
@@ -16,7 +28,14 @@ const currentOrg = computed(() =>
 );
 const canManage = computed(() => canManageForms(currentOrg.value));
 
-const tab = ref<'active' | 'archived' | 'templates'>('active');
+const tab = useQueryState<'active' | 'archived' | 'templates'>(
+  'tab',
+  'active',
+  {
+    push: true,
+    values: ['active', 'archived', 'templates'],
+  }
+);
 const archived = computed(() => tab.value === 'archived');
 const isCreateOpen = ref(false);
 

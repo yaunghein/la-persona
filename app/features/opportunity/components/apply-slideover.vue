@@ -241,6 +241,7 @@ function reloadPage() {
           type="submit"
           form="opportunity-apply-form"
           :label="isEdit ? 'Save My Answers' : 'Send My Application'"
+          :leading-icon="isEdit ? 'i-lucide-check' : 'i-lucide-send'"
           color="neutral"
           block
           :loading="isApplying || isUpdating"

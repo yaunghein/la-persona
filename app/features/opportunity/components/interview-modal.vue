@@ -321,9 +321,12 @@ function close() {
         />
         <UButton
           :label="interview ? 'Update Interview' : 'Send Invitation'"
+          :leading-icon="
+            interview ? 'i-lucide-check' : 'i-lucide-calendar-heart'
+          "
           color="neutral"
           :loading="pending"
-          class="h-10 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          class="h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="confirm"
         />
       </div>

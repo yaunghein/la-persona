@@ -32,7 +32,10 @@ function refreshCards() {
 }
 
 const searchQuery = ref('');
-const activeTab = ref<MemberTab>('all');
+const activeTab = useQueryState<MemberTab>('tab', 'all', {
+  push: true,
+  values: ['all', 'active', 'pending', 'vacant'],
+});
 const page = useQueryPage();
 const itemsPerPage = 10;
 const { siblingCount, showEdges } = usePaginationWindow();

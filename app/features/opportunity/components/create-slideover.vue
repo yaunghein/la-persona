@@ -2,6 +2,10 @@
 import { parseDate, type DateValue } from '@internationalized/date';
 import { format, parseISO } from 'date-fns';
 import type { FormTemplate } from '~~/shared/contracts/form';
+import type {
+  FormDraftField,
+  FormFieldInputs,
+} from '~/features/form/utils/form-question-drafts';
 import {
   EXPERIENCE_LEVEL_LABELS,
   EXPERIENCE_LEVELS,
@@ -24,15 +28,16 @@ import {
   EVENT_IMAGE_TYPES,
 } from '~~/shared/utils/event-media';
 
+/** Edits leave `fields` out; questions have their own tab. */
 type DetailsChanges = Omit<CreateOpportunityRequest, 'fields'> & {
-  templateId?: string;
+  fields?: FormFieldInputs;
 };
 
-// Creates an opportunity, or edits an existing one's details.
+// Creates an opportunity in two steps (details, then questions), or edits an existing one's details.
 const props = defineProps<{
   opportunity?: OpportunityDetail | null;
   organizers: OpportunityOrganizer[];
-  /** New opportunities can start from one; questions are edited later. */
+  /** Offered on the questions step of a new opportunity. */
   templates: FormTemplate[];
   currentUserId: string;
   saving?: boolean;
@@ -56,8 +61,10 @@ const logo = ref<{
   previewUrl: string;
 } | null>(null);
 const isUploading = ref(false);
+const step = ref<'details' | 'questions'>('details');
 
 type State = {
+  postingFor: 'community' | 'company';
   title: string;
   description: string;
   postedByUserId: string;
@@ -71,10 +78,8 @@ type State = {
   openings: string;
   deadline: string;
   maxApplications: string;
-  templateId: string;
+  fields: FormDraftField[];
 };
-
-const BLANK_TEMPLATE = 'blank';
 
 const {
   state,
@@ -88,6 +93,7 @@ const {
       ? `opportunity:${props.opportunity.id}:edit`
       : `opportunity:${organizationSlug.value}:create`,
   () => ({
+    postingFor: 'community',
     title: '',
     description: OPPORTUNITY_DESCRIPTION_OUTLINE,
     postedByUserId: props.currentUserId,
@@ -101,7 +107,7 @@ const {
     openings: '',
     deadline: '',
     maxApplications: '',
-    templateId: BLANK_TEMPLATE,
+    fields: [],
   })
 );
 
@@ -121,6 +127,7 @@ watch(open, (isOpen) => {
       }
     : null;
   hydrate({
+    postingFor: opportunity.companyName ? 'company' : 'community',
     title: opportunity.title,
     description: opportunity.description,
     postedByUserId: opportunity.postedBy?.userId ?? props.currentUserId,
@@ -136,7 +143,6 @@ watch(open, (isOpen) => {
     maxApplications: opportunity.maxApplications
       ? String(opportunity.maxApplications)
       : '',
-    templateId: BLANK_TEMPLATE,
   });
 });
 
@@ -163,13 +169,18 @@ const workModeItems = WORK_MODES.map((value) => ({
   label: WORK_MODE_LABELS[value],
   value,
 }));
-const templateItems = computed(() => [
-  { label: 'Build from scratch', value: BLANK_TEMPLATE },
-  ...props.templates.map((template) => ({
-    label: template.name,
-    value: template.id,
-  })),
-]);
+const postingForItems = [
+  {
+    label: 'My community',
+    description: 'Your community itself is\u00a0hiring.',
+    value: 'community',
+  },
+  {
+    label: 'A partner company',
+    description: 'You’re sharing a role from another\u00a0company.',
+    value: 'company',
+  },
+];
 
 // Past days can't be picked; the server rejects them too.
 const minDate = parseDate(yangonToday());
@@ -238,28 +249,55 @@ function discardChanges() {
     open.value = false;
   } else {
     logo.value = null;
+    step.value = 'details';
   }
 }
 
-async function submit() {
-  if (!state.title.trim()) {
-    toast.add({ title: 'Add a title', color: 'warning' });
-    return;
+function detailsError() {
+  if (!state.title.trim()) return 'Add a title';
+  if (state.postingFor === 'company' && !state.companyName.trim()) {
+    return 'Add the company name';
   }
   if (state.openings && !wholeNumber(state.openings)) {
-    toast.add({ title: 'Openings must be a whole number', color: 'warning' });
-    return;
+    return 'Openings must be a whole number';
   }
   if (state.maxApplications && !wholeNumber(state.maxApplications)) {
+    return 'The application limit must be a whole number';
+  }
+  return null;
+}
+
+function continueToQuestions() {
+  const error = detailsError();
+  if (error) {
+    toast.add({ title: error, color: 'warning' });
+    return;
+  }
+  step.value = 'questions';
+}
+
+async function submit() {
+  const error = detailsError();
+  if (error) {
+    step.value = 'details';
+    toast.add({ title: error, color: 'warning' });
+    return;
+  }
+  const questionsError = isEdit.value
+    ? null
+    : questionDraftsError(state.fields);
+  if (questionsError) {
     toast.add({
-      title: 'The application limit must be a whole number',
+      title: 'Please check your questions',
+      description: questionsError,
       color: 'warning',
     });
     return;
   }
 
-  let companyLogoUrl = logo.value?.key ?? null;
-  if (logo.value?.file) {
+  const isCompany = state.postingFor === 'company';
+  let companyLogoUrl = isCompany ? (logo.value?.key ?? null) : null;
+  if (isCompany && logo.value?.file) {
     isUploading.value = true;
     try {
       companyLogoUrl = await uploadImage(
@@ -283,9 +321,9 @@ async function submit() {
     title: state.title.trim(),
     description: state.description,
     postedByUserId: state.postedByUserId,
-    companyName: state.companyName,
+    companyName: isCompany ? state.companyName : '',
     companyLogoUrl,
-    companyAbout: state.companyAbout,
+    companyAbout: isCompany ? state.companyAbout : '',
     type: state.type,
     experienceLevel: state.experienceLevel,
     workMode: state.workMode,
@@ -294,12 +332,22 @@ async function submit() {
     openings: wholeNumber(state.openings),
     deadline: state.deadline || null,
     maxApplications: wholeNumber(state.maxApplications),
-    templateId:
-      state.templateId === BLANK_TEMPLATE ? undefined : state.templateId,
+    // Applicants get their own emails, so no question sends a copy.
+    fields: isEdit.value
+      ? undefined
+      : toFieldInputs(state.fields).map((field) => ({
+          ...field,
+          sendsConfirmation: undefined,
+        })),
   });
 }
 
-defineExpose({ clearDraft });
+function clearDraftAndStep() {
+  clearDraft();
+  step.value = 'details';
+}
+
+defineExpose({ clearDraft: clearDraftAndStep });
 </script>
 
 <template>
@@ -308,16 +356,129 @@ defineExpose({ clearDraft });
     side="right"
     inset
     :title="isEdit ? 'Edit opportunity' : 'New opportunity'"
+    :description="
+      isEdit
+        ? undefined
+        : step === 'details'
+          ? 'Step 1 of 2: Details'
+          : 'Step 2 of 2: Questions'
+    "
     close-icon="i-material-symbols:close-small"
     :ui="{
       content: 'bg-surface',
       header: 'border-b-2 border-raised px-6 py-6',
       title: 'text-sm font-medium tracking-[1.4px] text-ink uppercase',
+      description: 'mt-1 text-xs text-subtle',
       body: 'px-6',
     }"
   >
     <template #body>
-      <div class="flex flex-col gap-8 py-2 pb-4">
+      <div v-if="step === 'questions'" class="flex flex-col gap-6 py-2 pb-4">
+        <p class="text-sm leading-relaxed text-subtle">
+          Members apply with their community card, so ask only what it doesn’t
+          tell you, like a CV or portfolio. You can change these later on the
+          Questions&nbsp;tab.
+        </p>
+        <FormQuestionsEditor
+          v-model="state.fields"
+          :templates="templates"
+          nested
+        />
+      </div>
+
+      <div v-else class="flex flex-col gap-8 py-2 pb-4">
+        <section class="flex flex-col gap-6">
+          <UFormField
+            label="Posting for"
+            name="postingFor"
+            :class="formFieldClass"
+          >
+            <URadioGroup
+              v-model="state.postingFor"
+              :items="postingForItems"
+              value-key="value"
+              color="neutral"
+              variant="card"
+              :ui="{
+                fieldset: 'gap-2',
+                item: 'rounded-lg border-line bg-raised/40 has-data-[state=checked]:border-ink',
+                label: 'text-sm font-medium text-ink',
+                description: 'text-sm text-subtle',
+                base: 'ring-ink/40',
+              }"
+            />
+          </UFormField>
+          <template v-if="state.postingFor === 'company'">
+            <div class="flex items-center gap-4">
+              <UAvatar
+                :src="logo?.previewUrl || undefined"
+                icon="i-lucide-building-2"
+                alt="Company logo"
+                :ui="{
+                  root: 'size-16 shrink-0 rounded-md bg-raised',
+                  icon: 'size-6 text-subtle',
+                }"
+              />
+              <div class="flex flex-wrap gap-2">
+                <UButton
+                  :label="logo ? 'Change Logo' : 'Upload Logo'"
+                  leading-icon="i-lucide-upload"
+                  color="neutral"
+                  class="h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
+                  @click="triggerLogoUpload"
+                />
+                <UButton
+                  v-if="logo"
+                  label="Remove"
+                  color="neutral"
+                  variant="ghost"
+                  class="h-10 cursor-pointer rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
+                  @click="removeLogo"
+                />
+              </div>
+              <input
+                ref="logoInputRef"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="hidden"
+                @change="onLogoChange"
+              />
+            </div>
+
+            <UFormField
+              label="Company name"
+              name="companyName"
+              required
+              :class="formFieldClass"
+            >
+              <UInput
+                v-model="state.companyName"
+                placeholder="e.g. Rangoon Tea House"
+                :maxlength="120"
+                class="w-full"
+                :ui="inputUi"
+              />
+            </UFormField>
+
+            <UFormField
+              label="About the company"
+              name="companyAbout"
+              :class="formFieldClass"
+            >
+              <UTextarea
+                v-model="state.companyAbout"
+                :rows="3"
+                :maxlength="2000"
+                autoresize
+                class="w-full"
+                :ui="{
+                  base: 'rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
+                }"
+              />
+            </UFormField>
+          </template>
+        </section>
+
         <UFormField label="Title" name="title" required :class="formFieldClass">
           <UInput
             v-model="state.title"
@@ -419,83 +580,6 @@ defineExpose({ clearDraft });
 
         <section class="flex flex-col gap-6">
           <div class="space-y-2">
-            <p class="text-sm font-medium text-ink">Company</p>
-            <p class="text-sm text-subtle">
-              Optional. Leave it empty when your community itself
-              is&nbsp;hiring.
-            </p>
-          </div>
-
-          <div class="flex items-center gap-4">
-            <UAvatar
-              :src="logo?.previewUrl || undefined"
-              icon="i-lucide-building-2"
-              alt="Company logo"
-              :ui="{
-                root: 'size-16 shrink-0 rounded-md bg-raised',
-                icon: 'size-6 text-subtle',
-              }"
-            />
-            <div class="flex flex-wrap gap-2">
-              <UButton
-                :label="logo ? 'Change Logo' : 'Upload Logo'"
-                leading-icon="i-lucide-upload"
-                color="neutral"
-                class="h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
-                @click="triggerLogoUpload"
-              />
-              <UButton
-                v-if="logo"
-                label="Remove"
-                color="neutral"
-                variant="ghost"
-                class="h-10 cursor-pointer rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
-                @click="removeLogo"
-              />
-            </div>
-            <input
-              ref="logoInputRef"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              class="hidden"
-              @change="onLogoChange"
-            />
-          </div>
-
-          <UFormField
-            label="Company name"
-            name="companyName"
-            :class="formFieldClass"
-          >
-            <UInput
-              v-model="state.companyName"
-              placeholder="e.g. Rangoon Tea House"
-              :maxlength="120"
-              class="w-full"
-              :ui="inputUi"
-            />
-          </UFormField>
-
-          <UFormField
-            label="About the company"
-            name="companyAbout"
-            :class="formFieldClass"
-          >
-            <UTextarea
-              v-model="state.companyAbout"
-              :rows="3"
-              :maxlength="2000"
-              autoresize
-              class="w-full"
-              :ui="{
-                base: 'rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
-              }"
-            />
-          </UFormField>
-        </section>
-
-        <section class="flex flex-col gap-6">
-          <div class="space-y-2">
             <p class="text-sm font-medium text-ink">Applications</p>
             <p class="text-sm text-subtle">
               Applications close on their own at the deadline or the&nbsp;limit.
@@ -573,29 +657,24 @@ defineExpose({ clearDraft });
             </UFormField>
           </div>
         </section>
-
-        <UFormField
-          v-if="!isEdit"
-          label="Questions"
-          name="templateId"
-          help="Members answer these when they apply. You can change them on the Questions&nbsp;tab."
-          :class="formFieldClass"
-          :ui="formFieldUi"
-        >
-          <USelect
-            v-model="state.templateId"
-            :items="templateItems"
-            value-key="value"
-            color="neutral"
-            class="w-full"
-            :ui="selectUi"
-          />
-        </UFormField>
       </div>
     </template>
 
     <template #footer>
       <div class="flex w-full items-center justify-end gap-2">
+        <UButton
+          v-if="step === 'questions'"
+          label="Back"
+          leading-icon="i-lucide-arrow-left"
+          color="neutral"
+          :disabled="saving || isUploading"
+          class="mr-auto h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
+          @click="
+            () => {
+              step = 'details';
+            }
+          "
+        />
         <UButton
           v-if="hasUnsavedChanges"
           label="Discard changes"
@@ -606,8 +685,26 @@ defineExpose({ clearDraft });
           @click="discardChanges"
         />
         <UButton
-          :label="isEdit ? 'Update Changes' : 'Post Opportunity'"
+          v-if="isEdit"
+          label="Update Changes"
           leading-icon="i-lucide-check"
+          color="neutral"
+          :loading="saving || isUploading"
+          class="h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="submit"
+        />
+        <UButton
+          v-else-if="step === 'details'"
+          label="Continue"
+          trailing-icon="i-lucide-arrow-right"
+          color="neutral"
+          class="h-10 cursor-pointer rounded-full bg-ink pr-5 pl-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="continueToQuestions"
+        />
+        <UButton
+          v-else
+          label="Post Opportunity"
+          leading-icon="i-lucide-rocket"
           color="neutral"
           :loading="saving || isUploading"
           class="h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"

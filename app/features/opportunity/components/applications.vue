@@ -90,12 +90,12 @@ const STATUS_EMPTY_STATES: Record<
 > = {
   applied: {
     icon: 'i-lucide-mail',
-    title: 'No new applications',
-    description: 'Fresh applications wait here until you open\u00a0them.',
+    title: 'You’re all caught up',
+    description: 'New applications wait here until you open\u00a0them.',
   },
   in_review: {
     icon: 'i-lucide-eye',
-    title: 'Nothing in review',
+    title: 'Nothing in review right now',
     description: 'Applications you’ve opened but not moved yet show\u00a0here.',
   },
   shortlisted: {
@@ -117,7 +117,7 @@ const STATUS_EMPTY_STATES: Record<
   },
   not_selected: {
     icon: 'i-lucide-circle-x',
-    title: 'No one declined',
+    title: 'Everyone’s still in the running',
     description: 'Applicants you don’t move forward with show\u00a0here.',
   },
 };
@@ -141,11 +141,15 @@ function fileAnswer(row: OpportunityApplicationRow, field: FormField) {
     v-if="!loading && !allCount"
     class="flex flex-1 flex-col items-center justify-center gap-4 py-20 text-center"
   >
-    <UIcon name="i-lucide-inbox" class="size-8 text-muted" />
+    <div
+      class="mb-2 flex size-16 items-center justify-center rounded-full bg-raised"
+    >
+      <UIcon name="i-lucide-inbox" class="size-7 text-ink" />
+    </div>
     <h2 class="text-base font-medium tracking-widest text-ink uppercase">
       Applications will land here
     </h2>
-    <p class="max-w-[18rem] text-sm text-muted">
+    <p class="max-w-md text-sm leading-relaxed text-muted">
       Tell your members about this opportunity to welcome the first&nbsp;ones.
     </p>
   </div>
@@ -170,11 +174,15 @@ function fileAnswer(row: OpportunityApplicationRow, field: FormField) {
       v-if="statusEmptyState"
       class="flex flex-1 flex-col items-center justify-center gap-4 py-20 text-center"
     >
-      <UIcon :name="statusEmptyState.icon" class="size-8 text-muted" />
+      <div
+        class="mb-2 flex size-16 items-center justify-center rounded-full bg-raised"
+      >
+        <UIcon :name="statusEmptyState.icon" class="size-7 text-ink" />
+      </div>
       <h2 class="text-base font-medium tracking-widest text-ink uppercase">
         {{ statusEmptyState.title }}
       </h2>
-      <p class="max-w-[18rem] text-sm text-muted">
+      <p class="max-w-md text-sm leading-relaxed text-muted">
         {{ statusEmptyState.description }}
       </p>
     </div>

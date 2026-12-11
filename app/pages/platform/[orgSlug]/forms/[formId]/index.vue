@@ -39,7 +39,7 @@ const activeTab = computed<FormDetailTab>({
         : 'questions';
   },
   set: (tab) => {
-    router.replace({ query: { ...route.query, tab } });
+    router.push({ query: { ...route.query, tab } });
   },
 });
 
@@ -71,7 +71,12 @@ watch(sourceFilter, () => {
   responsesPage.value = 1;
 });
 
-const { data: form, isLoading, refetch: refetchForm } = useFormQuery(formId);
+const {
+  data: form,
+  isLoading,
+  error: formError,
+  refetch: refetchForm,
+} = useFormQuery(formId);
 const { data: templates } = useFormTemplatesQuery(organizationSlug);
 const { data: sources } = useFormSourcesQuery(formId);
 const { data: stats } = useFormStatsQuery(formId, sourceFilter);
@@ -87,8 +92,10 @@ const sourceOptions = computed(() =>
 const activeSourceCount = computed(
   () => (sources.value ?? []).filter((source) => !source.archivedAt).length
 );
+const listUrl = useState<string>('forms:list-url', () => '');
 function goBack() {
-  navigateTo(ROUTES.FORMS.PLATFORM_LIST(organizationSlug.value));
+  const list = ROUTES.FORMS.PLATFORM_LIST(organizationSlug.value);
+  navigateTo(listUrl.value.split('?')[0] === list ? listUrl.value : list);
 }
 
 async function copyLink(url: string, name?: string) {
@@ -443,12 +450,15 @@ function lastResponseText(source: FormSource) {
 </script>
 
 <template>
-  <div
+  <UiNotFoundState
     v-if="userOrgs && !canManage"
-    class="flex flex-col items-center justify-center gap-6 py-20"
-  >
-    <p class="text-sm text-subtle">Form not found.</p>
-  </div>
+    icon="i-lucide-file-search"
+    title="We couldn’t find this&nbsp;form"
+    description="It may have been deleted, or the link is out of date. Ask the organizer for a fresh&nbsp;link."
+    back-label="Visit Your Community"
+    back-icon="i-lucide-house-heart"
+    @back="navigateTo(`${ROUTES.PLATFORM.ROOT}/${organizationSlug}/about`)"
+  />
 
   <div v-else-if="isLoading" class="flex flex-col gap-6 py-2">
     <USkeleton class="h-8 w-80 rounded-md" />
@@ -458,19 +468,17 @@ function lastResponseText(source: FormSource) {
     </div>
   </div>
 
-  <div
+  <UiNotFoundState
     v-else-if="!form"
-    class="flex flex-col items-center justify-center gap-6 py-20"
-  >
-    <p class="text-sm text-subtle">Form not found.</p>
-    <UButton
-      label="Back to Forms"
-      leading-icon="i-lucide-chevron-left"
-      color="neutral"
-      class="h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
-      @click="goBack"
-    />
-  </div>
+    icon="i-lucide-file-search"
+    title="We couldn’t find this&nbsp;form"
+    description="It may have been deleted, or the link is out of date. Everything else you’ve built is right where you left&nbsp;it."
+    back-label="See All Your Forms"
+    back-icon="i-lucide-layout-list"
+    :error="formError"
+    @back="goBack"
+    @retry="refetchForm()"
+  />
 
   <FormDetailShell
     v-else

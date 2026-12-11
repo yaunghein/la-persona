@@ -56,7 +56,10 @@ const filterStatus = useQueryState<'all' | 'pending' | 'approved' | 'declined'>(
   'status',
   'pending'
 );
-const tab = useQueryState<'design' | 'updates'>('tab', 'design');
+const tab = useQueryState<'design' | 'updates'>('tab', 'design', {
+  push: true,
+  values: ['design', 'updates'],
+});
 const selectedRequest = ref<CardRequestRow | null>(null);
 const requestOpen = ref(false);
 

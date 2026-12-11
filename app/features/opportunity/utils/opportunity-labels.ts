@@ -22,6 +22,9 @@ export function opportunityClosedExplanation(
   if (opportunity.closedReason === 'full') {
     return 'This opportunity has all the applications it needs.';
   }
+  if (opportunity.closedReason === 'expired') {
+    return 'Applications closed when the deadline passed.';
+  }
   return opportunity.closeNote || 'This opportunity is closed.';
 }
 
@@ -46,7 +49,7 @@ export function postedAgoLabel(createdAt: string) {
   return `Posted ${formatDistanceToNowStrict(new Date(createdAt), { addSuffix: true })}`;
 }
 
-/** "Apply by 20 Dec 2026", or "Deadline passed" once that day is over (it stays open). */
+/** "Apply by 20 Dec 2026", or "Deadline passed" once that day is over (applications close then). */
 export function deadlineLabel(deadline: string | null) {
   if (!deadline) return null;
   return deadlinePassed(deadline)
