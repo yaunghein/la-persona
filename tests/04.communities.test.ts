@@ -456,13 +456,7 @@ test.describe('Part 4.3: Community cards', () => {
     );
   });
 
-  test("4.3.4 can't be deleted directly", async ({ world }) => {
-    const { community, M } = await yangonDevs(world);
-    const card = (await communityCard(community, M))!;
-    // Members lack `card:delete`, so they get the generic 403.
-    await expectError(await M.api.delete(`/api/cards/${card.slug}`), 403);
-    expect(await communityCard(community, M)).not.toBeNull();
-  });
+  // 4.3.4 is covered by 3.4.3.
 
   test('4.3.5 one card per member', async ({ world }) => {
     const T = await world.thakhin();

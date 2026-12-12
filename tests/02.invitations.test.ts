@@ -221,11 +221,7 @@ test.describe('Part 2.1: Organizer invites (Thakhin)', () => {
     await personalSpace(O);
   });
 
-  test('2.1.3 invite a second organizer later', async ({ world }) => {
-    const { community } = await createCommunity(world);
-    const O2 = await addOrganizer(world, community);
-    expect((await membership(community, O2))?.role).toBe('admin');
-  });
+  // 2.1.3: `addOrganizer` (support/communities.ts) runs this in every test with a second organizer.
 
   test('2.1.3a inviting the same organizer twice refreshes the invite', async ({
     world,
@@ -290,50 +286,9 @@ test.describe('Part 2.1: Organizer invites (Thakhin)', () => {
     await expectError(response, 409, 'Only communities have organizers.');
   });
 
-  test('2.1.6 expired organizer invite', async ({ world }) => {
-    const T = await world.thakhin();
-    const { community } = await createCommunity(world);
-    const email = uniqueEmail('new');
-    const invited = await (
-      await T.api.post(`/api/admin/organizations/${community.id}/invitations`, {
-        data: { email },
-      })
-    ).json();
-    await expireInvitation(invited.id);
-    const N = await world.person('new', email);
+  // 2.1.6 is covered by 2.2.12, which expires an organizer and a member invite.
 
-    const preview = await (
-      await N.api.get(`/api/invitations/${invited.id}`)
-    ).json();
-    expect(preview.expired).toBe(true);
-    await expectError(
-      await accept(N, invited.id),
-      409,
-      'expired or was already processed'
-    );
-  });
-
-  test('2.1.7 nobody else can accept an organizer invite', async ({
-    world,
-  }) => {
-    const T = await world.thakhin();
-    const { community, O } = await createCommunity(world);
-    const email = uniqueEmail('new');
-    const invited = await (
-      await T.api.post(`/api/admin/organizations/${community.id}/invitations`, {
-        data: { email },
-      })
-    ).json();
-    await expectError(
-      await accept(O, invited.id),
-      403,
-      'Only the invitee can accept this invitation.'
-    );
-    const [row] = await sql(`select status from invitation where id = $1`, [
-      invited.id,
-    ]);
-    expect(row?.status).toBe('pending');
-  });
+  // 2.1.7 is covered by 2.2.6, which tries every kind of invite.
 });
 
 test.describe('Part 2.2: Member and volunteer invites (Organizer)', () => {
@@ -407,40 +362,58 @@ test.describe('Part 2.2: Member and volunteer invites (Organizer)', () => {
     await personalSpace(N);
   });
 
-  test('2.2.5 volunteer accepts', async ({ world }) => {
-    const { community, O } = await createCommunity(world);
-    const VOL = await addMember(world, community, O, 'vol', 'volunteer');
-    expect((await membership(community, VOL))?.role).toBe('volunteer');
-    expect(
-      (
-        await VOL.api.get(`/api/organizations/${community.slug}/members`)
-      ).status()
-    ).toBe(403);
-    expect(
-      (
-        await VOL.api.get(`/api/organizations/${community.slug}/insights`)
-      ).status()
-    ).toBe(403);
-  });
+  // 2.2.5: `addMember` accepts as a volunteer; 4.9.2 and 4.7.6 check what volunteers can open.
 
-  test('2.2.6 wrong account sees a masked address', async ({ world }) => {
+  test("2.2.6 wrong account sees a masked address and can't accept", async ({
+    world,
+  }) => {
+    const T = await world.thakhin();
     const { community, O } = await createCommunity(world);
-    const email = uniqueEmail('member');
-    const id = await invite(O, community, email);
+    const company = await world.company();
+    const A = await world.person('admin');
+    await world.hire(company, A, { role: 'admin' });
     const X = await world.person('outsider');
 
-    const preview = await X.api.get(`/api/invitations/${id}`);
-    expect(preview.status()).toBe(403);
-    const message = await errorMessage(preview);
-    expect(message).toContain('@test.local');
-    expect(message).not.toContain(email);
-
-    await expectError(
-      await accept(X, id),
-      403,
-      'Only the invitee can accept this invitation.'
+    const organizerEmail = uniqueEmail('org2');
+    const organizerInvite = await T.api.post(
+      `/api/admin/organizations/${community.id}/invitations`,
+      { data: { email: organizerEmail } }
     );
+    expect(organizerInvite.status()).toBe(201);
+    const memberEmail = uniqueEmail('member');
+    const companyEmail = uniqueEmail('m1');
+    const companyInvite = await world.invite(company, draft(companyEmail));
+    const invites: [string, string, Person][] = [
+      [(await organizerInvite.json()).id, organizerEmail, O],
+      [await invite(O, community, memberEmail), memberEmail, O],
+      [companyInvite.invitationId, companyEmail, A],
+    ];
+
+    for (const [id, email, inviter] of invites) {
+      const preview = await X.api.get(`/api/invitations/${id}`);
+      expect(preview.status()).toBe(403);
+      const message = await errorMessage(preview);
+      expect(message).toContain('@test.local');
+      expect(message).not.toContain(email);
+      // Neither a stranger nor the person who sent it can accept for the invitee.
+      for (const person of [X, inviter]) {
+        await expectError(
+          await accept(person, id),
+          403,
+          'Only the invitee can accept this invitation.'
+        );
+      }
+    }
+    const rows = await sql(`select status from invitation where id = any($1)`, [
+      invites.map(([id]) => id),
+    ]);
+    expect(rows.map((row) => row.status)).toEqual([
+      'pending',
+      'pending',
+      'pending',
+    ]);
     expect(await membership(community, X)).toBeNull();
+    expect((await world.card(company, companyInvite.id)).state).toBe('pending');
   });
 
   test("2.2.7 email case doesn't matter", async ({ world }) => {
@@ -505,16 +478,42 @@ test.describe('Part 2.2: Member and volunteer invites (Organizer)', () => {
     await expectError(await accept(person, id), 409);
   });
 
-  test('2.2.12 expired member invite', async ({ world }) => {
+  test('2.2.12 expired invites', async ({ world }) => {
+    const T = await world.thakhin();
     const { community, O } = await createCommunity(world);
-    const email = uniqueEmail('late');
-    const id = await invite(O, community, email);
-    await expireInvitation(id);
-    const person = await world.person('late', email);
-    await expectError(await accept(person, id), 409);
+    const memberEmail = uniqueEmail('late');
+    const organizerEmail = uniqueEmail('lateorg');
+    const memberInvite = await invite(O, community, memberEmail);
+    const organizerInvite = (
+      await (
+        await T.api.post(
+          `/api/admin/organizations/${community.id}/invitations`,
+          { data: { email: organizerEmail } }
+        )
+      ).json()
+    ).id;
 
-    const fresh = await invite(O, community, email);
-    expect((await accept(person, fresh)).status()).toBe(200);
+    const people: Person[] = [];
+    for (const [id, email] of [
+      [memberInvite, memberEmail],
+      [organizerInvite, organizerEmail],
+    ] as const) {
+      await expireInvitation(id);
+      const person = await world.person('late', email);
+      people.push(person);
+      expect(
+        (await (await person.api.get(`/api/invitations/${id}`)).json()).expired
+      ).toBe(true);
+      await expectError(
+        await accept(person, id),
+        409,
+        'expired or was already processed'
+      );
+      expect(await membership(community, person)).toBeNull();
+    }
+
+    const fresh = await invite(O, community, memberEmail);
+    expect((await accept(people[0]!, fresh)).status()).toBe(200);
   });
 
   test('2.2.13 accept twice', async ({ world }) => {
@@ -571,42 +570,7 @@ test.describe('Part 2.3: Only the invitee joins', () => {
     expect(rows).toHaveLength(1);
   });
 
-  test("2.3.2 organizers can't accept for an existing user", async ({
-    world,
-  }) => {
-    const { community, O } = await createCommunity(world);
-    const X = await world.person('outsider');
-    const id = await invite(O, community, X.email);
-    await expectError(
-      await accept(O, id),
-      403,
-      'Only the invitee can accept this invitation.'
-    );
-    expect(await membership(community, X)).toBeNull();
-    expect(await communityCard(community, X)).toBeNull();
-  });
-
-  test('2.3.3 expired invite, resent', async ({ world }) => {
-    const { community, O } = await createCommunity(world);
-    const X = await world.person('outsider');
-    const id = await invite(O, community, X.email);
-    await expireInvitation(id);
-    await expectError(await accept(O, id), 403);
-    const fresh = await invite(O, community, X.email);
-    expect((await accept(X, fresh)).status()).toBe(200);
-  });
-
-  test('2.3.4 company invites', async ({ world }) => {
-    const company = await world.company();
-    const A = await world.person('admin');
-    await world.hire(company, A, { role: 'admin' });
-    const invited = await world.invite(company, draft(uniqueEmail('m1')));
-    await expectError(
-      await accept(A, invited.invitationId),
-      403,
-      'Only the invitee can accept this invitation.'
-    );
-  });
+  // 2.3.2–2.3.4 are covered by 2.2.6 (inviters can't accept) and 2.2.12 (expired, sent again).
 
   test('2.3.5 organizer invites have no resend here', async ({ world }) => {
     test.slow();
@@ -631,11 +595,7 @@ test.describe('Part 2.3: Only the invitee joins', () => {
 });
 
 test.describe('Part 2.4: Join links', () => {
-  test('2.4.1 copy the link', async ({ world }) => {
-    const { community, O } = await createCommunity(world);
-    const first = await joinToken(O, community);
-    expect(await joinToken(O, community)).toBe(first);
-  });
+  // 2.4.1 is covered by 4.11.8, which reads the link five times and gets one URL.
 
   test('2.4.2 preview signed out', async ({ world }) => {
     const { community, O } = await createCommunity(world);
@@ -899,6 +859,7 @@ test.describe('Part 2.5: Onboarding invites', () => {
     const T = await world.thakhin();
     const cardId = await unclaimedCard(world);
     for (const overrides of [
+      { freeMonths: 0 },
       { freeMonths: 121 },
       { freeMonths: -1 },
       { expirationMinutes: 0 },
@@ -917,19 +878,7 @@ test.describe('Part 2.5: Onboarding invites', () => {
     }
   });
 
-  test('2.5.10 zero free months', async ({ world }) => {
-    const T = await world.thakhin();
-    const response = await createOnboarding(
-      T,
-      uniqueEmail('v'),
-      await unclaimedCard(world),
-      {
-        freeMonths: 0,
-      }
-    );
-    await expectError(response, 400);
-    expect(JSON.stringify(await response.json())).toContain('freeMonths');
-  });
+  // 2.5.10 is part of 2.5.9.
 
   test('2.5.12 cancelled or expired invite for a new user', async ({
     world,
@@ -1188,15 +1137,7 @@ test.describe('Part 2.6: Company card invites', () => {
     expect((await world.card(company, companyInvite.id)).userId).toBe(M.userId);
   });
 
-  test('2.6.2 company invite link on another account', async ({ world }) => {
-    const company = await world.company();
-    const email = uniqueEmail('member');
-    const invited = await world.invite(company, draft(email));
-    const X = await world.person('outsider');
-    const preview = await X.api.get(`/api/invitations/${invited.invitationId}`);
-    expect(preview.status()).toBe(403);
-    expect(await errorMessage(preview)).not.toContain(email);
-  });
+  // 2.6.2 is covered by 2.2.6.
 });
 
 test.describe('Part 2.7: Access checks (API)', () => {
@@ -1267,28 +1208,16 @@ test.describe('Part 2.7: Access checks (API)', () => {
   });
 
   test("2.7.4 organizer can't escalate", async ({ world }) => {
+    // Changing a role to or from Organizer is 4.2.2; this is the better-auth side door.
     const { community, O } = await createCommunity(world);
-    const M = await addMember(world, community, O, 'member');
-    const O2 = await addOrganizer(world, community);
-    const m = (await membership(community, M))!;
-    const o2 = (await membership(community, O2))!;
-    await expectError(
-      await O.api.patch(`/api/members/${m.id}`, { data: { role: 'admin' } }),
-      400
-    );
-    await expectError(
-      await O.api.patch(`/api/members/${o2.id}`, { data: { role: 'member' } }),
-      403,
-      'The organizer role cannot be changed here.'
-    );
+    const email = uniqueEmail('x');
     const bypass = await O.api.post('/api/auth/organization/invite-member', {
-      data: {
-        email: uniqueEmail('x'),
-        role: 'admin',
-        organizationId: community.id,
-      },
+      data: { email, role: 'admin', organizationId: community.id },
     });
     expect(bypass.status()).toBe(404);
+    expect(
+      await sql(`select id from invitation where email = $1`, [email])
+    ).toHaveLength(0);
   });
 
   test('2.7.5 personal and company workspaces have no email invites', async ({
@@ -1343,6 +1272,12 @@ test.describe('Part 2.8: Reliability (API)', () => {
     for (const status of await statuses(results))
       expect([200, 409]).toContain(status);
     expect(results.some((result) => result.status() === 200)).toBe(true);
+    const [counts] = await sql(
+      `select (select count(*)::int from member where organization_id = $1 and user_id = $2) as members,
+              (select count(*)::int from card where organization_id = $1 and user_id = $2) as cards`,
+      [community.id, M.userId]
+    );
+    expect(counts).toEqual({ members: 1, cards: 1 });
   });
 
   test('2.8.2 join link double-click', async ({ world }) => {

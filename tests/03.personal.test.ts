@@ -226,22 +226,13 @@ test.describe('Part 3.1: The personal workspace', () => {
   });
 
   test('3.1.4 no members, no invites', async ({ world }) => {
+    // Email invites in a personal workspace are 2.7.5.
     const A = await world.person('alice');
     const own = await space(A);
-    const invited = await A.api.post(
-      `/api/organizations/${own.slug}/invitations`,
-      {
-        data: { email: uniqueEmail('x') },
-      }
-    );
-    await expectError(
-      invited,
-      403,
-      'This is only available for community organizations.'
-    );
     await expectError(
       await A.api.get(`/api/organizations/${own.slug}/join-link`),
-      403
+      403,
+      'This is only available for community organizations.'
     );
   });
 });
@@ -425,6 +416,8 @@ test.describe('Part 3.2: Requesting a card', () => {
     const T = await world.thakhin();
     const A = await world.person('alice');
     const created = await newDesignRequest(A);
+    // 3.2.9: a new card is live while it waits for approval.
+    expect(await availability(world, created.cardSlug)).toBe('ok');
     expect(
       (await reviewRequest(T, created.requestId, 'declined')).status()
     ).toBe(200);
@@ -456,16 +449,7 @@ test.describe('Part 3.2: Requesting a card', () => {
     );
   });
 
-  test('3.2.9 a new card is live while it waits for approval', async ({
-    world,
-  }) => {
-    const T = await world.thakhin();
-    const A = await world.person('alice');
-    const created = await newDesignRequest(A);
-    expect(await availability(world, created.cardSlug)).toBe('ok');
-    await reviewRequest(T, created.requestId, 'declined');
-    expect(await availability(world, created.cardSlug)).toBe('paused');
-  });
+  // 3.2.9 is part of 3.2.7.
 
   test('3.2.10 Thakhin sets the background theme', async ({ world }) => {
     const T = await world.thakhin();
@@ -560,33 +544,19 @@ test.describe('Part 3.3: Editing a card', () => {
   });
 
   test('3.3.4 photo', async ({ world }) => {
+    // The upload allowlist (type, size, server-made key) is 5.13.7.
     const A = await world.person('alice');
-    const own = await space(A);
     const card = await givePersonalCard(A);
-    const upload = (contentType: string, contentLength = 1000) =>
-      A.api.post(`/api/organizations/${own.slug}/uploads`, {
-        data: { contentType, contentLength },
-      });
-    for (const [type, ext] of [
-      ['image/png', 'png'],
-      ['image/jpeg', 'jpg'],
-      ['image/webp', 'webp'],
-    ]) {
-      const response = await upload(type!);
-      expect(response.status(), await response.text()).toBe(201);
-      expect((await response.json()).key).toMatch(
-        new RegExp(`^organizations/${own.id}/[\\w-]+\\.${ext}$`)
-      );
-    }
-    await expectError(await upload('image/svg+xml'), 400);
-    await expectError(await upload('image/gif'), 400);
-    await expectError(await upload('image/png', 6 * 1024 * 1024), 400);
     await expectError(
       await patchCard(A, card.slug, {
         avatarUrl: 'https://evil.example/a.png',
       }),
       400
     );
+    const [row] = await sql(`select avatar_url from card where id = $1`, [
+      card.id,
+    ]);
+    expect(row?.avatar_url).toBeNull();
   });
 
   test("3.3.5 fields the owner can't set", async ({ world }) => {
@@ -898,18 +868,7 @@ test.describe('Part 3.5: Renewal and premium upgrade', () => {
     expect((await subscription(card.id)).plan_code).toBe('premium');
   });
 
-  test("3.5.6 expired card, owner's view", async ({ world }) => {
-    const A = await world.person('alice');
-    const B = await world.person('bob');
-    const card = await activeCard(A);
-    await setPeriodEnd(card.id, new Date(Date.now() - DAY));
-    const anonymous = await (await publicCard(world, card.slug)).json();
-    expect(anonymous).toMatchObject({ slug: card.slug, isPaused: true });
-    const owner = await (await publicCard(world, card.slug, A)).json();
-    expect(owner.isPaused).toBe(true);
-    const other = await (await publicCard(world, card.slug, B)).json();
-    expect(other.isPaused).toBe(true);
-  });
+  // 3.5.6 is covered by 5.10.2, which opens the paused card as a visitor and as its owner.
 
   test("3.5.7 a receipt doesn't unpause an expired card", async ({ world }) => {
     const T = await world.thakhin();
@@ -979,49 +938,42 @@ test.describe('Part 3.5: Renewal and premium upgrade', () => {
     ).toBe(200);
   });
 
-  test('3.5.10 a premium renewal stays premium', async ({ world }) => {
-    const A = await world.person('alice');
-    const card = await activeCard(A, 200, 'premium');
-    const quote = await (
-      await A.api.get(`/api/cards/${card.slug}/payment-quote?kind=renewal`)
-    ).json();
-    expect(quote).toMatchObject({
-      planCode: 'premium',
-      totalAmountMinor: PREMIUM_PRICE,
-    });
-  });
-
-  test("3.5.11 a Founders' Club renewal stays Founders' Club", async ({
+  test("3.5.10–3.5.11 a renewal keeps a premium or Founders' Club plan", async ({
     world,
   }) => {
     const T = await world.thakhin();
     const A = await world.person('alice');
-    const card = await activeCard(A, 30, 'founder-club');
-    const quote = await (
-      await A.api.get(`/api/cards/${card.slug}/payment-quote?kind=renewal`)
-    ).json();
-    expect(quote).toMatchObject({
-      scenario: 'premium_renewal',
-      planCode: 'founder-club',
-      totalAmountMinor: FOUNDER_CLUB_PRICE,
-    });
+    for (const [planCode, price] of [
+      ['premium', PREMIUM_PRICE],
+      ['founder-club', FOUNDER_CLUB_PRICE],
+    ] as const) {
+      const card = await activeCard(A, 30, planCode);
+      const quote = await (
+        await A.api.get(`/api/cards/${card.slug}/payment-quote?kind=renewal`)
+      ).json();
+      expect(quote).toMatchObject({
+        scenario: 'premium_renewal',
+        planCode,
+        totalAmountMinor: price,
+      });
 
-    const submitted = await submitRenewal(A, card.slug);
-    expect(submitted.status(), await submitted.text()).toBe(201);
-    const { paymentId } = await submitted.json();
-    const [item] = await sql(
-      `select plan_code, amount_minor from subscription_payment_item where payment_id = $1`,
-      [paymentId]
-    );
-    expect(item).toEqual({
-      plan_code: 'founder-club',
-      amount_minor: FOUNDER_CLUB_PRICE,
-    });
+      const submitted = await submitRenewal(A, card.slug);
+      expect(submitted.status(), await submitted.text()).toBe(201);
+      const { paymentId } = await submitted.json();
+      const [item] = await sql(
+        `select plan_code, amount_minor from subscription_payment_item where payment_id = $1`,
+        [paymentId]
+      );
+      expect(item).toEqual({ plan_code: planCode, amount_minor: price });
 
-    expect((await reviewPayment(T, paymentId, 'approved')).status()).toBe(200);
-    const after = await subscription(card.id);
-    expect(after.status).toBe('active');
-    expect(after.plan_code).toBe('founder-club');
+      expect((await reviewPayment(T, paymentId, 'approved')).status()).toBe(
+        200
+      );
+      expect(await subscription(card.id)).toMatchObject({
+        status: 'active',
+        plan_code: planCode,
+      });
+    }
   });
 });
 
@@ -1145,23 +1097,7 @@ test.describe('Part 3.6: The public card and contacts', () => {
     ).toBe(404);
   });
 
-  test('3.6.8 contacts list and export', async ({ world }) => {
-    const A = await world.person('alice');
-    const kept = await givePersonalCard(A);
-    const removed = await givePersonalCard(A);
-    await exchangeByForm(world, kept.slug, 'Kept Contact');
-    await exchangeByForm(world, removed.slug, 'Removed Contact');
-    await A.api.delete(`/api/cards/${removed.slug}`);
-    const contacts = await myContacts(A);
-    expect(contacts.map((item) => item.name)).toEqual(
-      expect.arrayContaining(['Kept Contact', 'Removed Contact'])
-    );
-    for (const contact of contacts)
-      expect(new Date(contact.createdAt).toISOString()).toBe(contact.createdAt);
-
-    const B = await world.person('bob');
-    expect(await myContacts(B)).toHaveLength(0);
-  });
+  // 3.6.8 is covered by 3.4.2 (contacts and CSV after a delete) and 3.6.7 (private to the owner).
 
   test('3.6.9 manual contact needs only first name and phone', async ({
     world,
