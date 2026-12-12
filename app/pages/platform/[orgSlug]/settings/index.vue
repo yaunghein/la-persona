@@ -4,6 +4,7 @@ import { LOGO_CONTENT_TYPES } from '~~/shared/contracts/media';
 import { UpdateCommunitySettingsRequest } from '~~/shared/contracts/organization';
 import type { CommunitySettingsFormValues } from '~~/shared/contracts/organization';
 import { organizationQueryKeys } from '~/features/organization/composables/use-user-organizations';
+import { PLATFORM_TIME_ZONE } from '~~/shared/utils/time-zone';
 
 definePageMeta({
   layout: 'platform',
@@ -25,6 +26,7 @@ const companyForm = reactive({
   logoUrl: '',
   coverImageUrl: '',
   brandColor: '',
+  timeZone: PLATFORM_TIME_ZONE,
 });
 const isSavingCompany = ref(false);
 const selectedLogoFile = ref<File | null>(null);
@@ -55,6 +57,7 @@ watch(
     companyForm.logoUrl = settings.logoUrl ?? '';
     companyForm.coverImageUrl = settings.coverImageUrl ?? '';
     companyForm.brandColor = settings.brandColor ?? '';
+    companyForm.timeZone = settings.timeZone;
   },
   { immediate: true }
 );
@@ -206,6 +209,7 @@ async function saveCompany() {
           ...(companyForm.brandColor !== (loaded?.brandColor ?? '') && {
             brandColor: companyForm.brandColor || null,
           }),
+          timeZone: companyForm.timeZone,
         },
       }
     );
@@ -240,6 +244,7 @@ const emptyForm = (): CommunitySettingsFormValues => ({
   cardBackUrl: '',
   organizerMemberId: '',
   foundedYear: new Date().getFullYear(),
+  timeZone: PLATFORM_TIME_ZONE,
 });
 
 const {
@@ -302,6 +307,7 @@ function saveSettings(values: CommunitySettingsFormValues) {
       whyJoin: values.whyJoin,
       organizerMemberId: values.organizerMemberId || null,
       foundedYear: values.foundedYear,
+      timeZone: values.timeZone,
       ...(values.logoUrl !== loaded?.logoUrl && { logoUrl: values.logoUrl }),
       ...(values.coverImageUrl !== loaded?.coverImageUrl && {
         coverImageUrl: values.coverImageUrl,
@@ -481,6 +487,15 @@ function retry() {
         :ui="{ description: 'mb-2 max-w-lg text-sm text-subtle' }"
       >
         <UiBrandColorField v-model="companyForm.brandColor" />
+      </UFormField>
+
+      <UFormField
+        label="Time Zone"
+        description="Form close times are set and shown in this&nbsp;zone."
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        :ui="{ description: 'mb-2 max-w-lg text-sm text-subtle' }"
+      >
+        <UiTimeZoneField v-model="companyForm.timeZone" />
       </UFormField>
 
       <div

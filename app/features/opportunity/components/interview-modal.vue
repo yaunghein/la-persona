@@ -10,8 +10,13 @@ import {
   type InterviewDetailsInput,
   type InterviewFormat,
   type OpportunityOrganizer,
-  yangonToday,
 } from '~~/shared/contracts/opportunity';
+import {
+  timeZoneName,
+  zonedDateTime,
+  zonedDateValue,
+  zonedTimeValue,
+} from '~~/shared/utils/time-zone';
 
 // Interview details asked before an application moves to Interview, or to reschedule.
 const props = defineProps<{
@@ -21,6 +26,8 @@ const props = defineProps<{
   note: string | null;
   organizers: OpportunityOrganizer[];
   defaultContactId: string;
+  /** The community's zone, which the time is typed and emailed in. */
+  timeZone: string;
   pending?: boolean;
 }>();
 
@@ -47,12 +54,12 @@ const isDatePickerOpen = ref(false);
 watch(open, (isOpen) => {
   if (!isOpen) return;
   const interview = props.interview;
-  const at = interview?.at ? new Date(interview.at) : null;
+  const at = interview?.at ?? null;
   Object.assign(state, {
     format: interview?.format ?? 'online',
     hasTime: interview ? !!at : true,
-    date: at ? format(at, 'yyyy-MM-dd') : '',
-    time: at ? format(at, 'HH:mm') : '10:00',
+    date: at ? zonedDateValue(at, props.timeZone) : '',
+    time: at ? zonedTimeValue(at, props.timeZone) : '10:00',
     meetingUrl: interview?.meetingUrl ?? '',
     address: interview?.address ?? '',
     mapUrl: interview?.mapUrl ?? '',
@@ -75,7 +82,9 @@ const contactItems = computed(() =>
 const timeOptions = computed(() => eventTimeOptions([state.time]));
 
 // Past days can't be picked; the server rejects them too.
-const minDate = parseDate(yangonToday());
+const minDate = computed(() =>
+  parseDate(zonedDateValue(new Date(), props.timeZone))
+);
 const selectedDate = computed<DateValue | null>({
   get: () => (state.date ? parseDate(state.date) : null),
   set(value) {
@@ -121,7 +130,7 @@ function confirm() {
     interview: {
       format: state.format,
       at: state.hasTime
-        ? new Date(`${state.date}T${state.time}`).toISOString()
+        ? zonedDateTime(state.date, state.time, props.timeZone).toISOString()
         : null,
       meetingUrl:
         state.format === 'online' ? state.meetingUrl.trim() || null : null,
@@ -181,46 +190,51 @@ function close() {
           />
         </div>
 
-        <div v-if="state.hasTime" class="grid grid-cols-2 gap-3">
-          <UFormField
-            label="Date"
-            name="date"
-            :error="errors.date"
-            :class="formFieldClass"
-          >
-            <UPopover
-              v-model:open="isDatePickerOpen"
-              :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
-              :ui="{ content: 'border border-line bg-surface' }"
+        <div v-if="state.hasTime" class="flex flex-col gap-2">
+          <div class="grid grid-cols-2 gap-3">
+            <UFormField
+              label="Date"
+              name="date"
+              :error="errors.date"
+              :class="formFieldClass"
             >
-              <button
-                type="button"
-                class="flex h-11.75 w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
-                :class="state.date ? 'text-ink' : 'text-ink/50'"
+              <UPopover
+                v-model:open="isDatePickerOpen"
+                :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
+                :ui="{ content: 'border border-line bg-surface' }"
               >
-                <span>{{ dateLabel }}</span>
-                <UIcon name="i-lucide-calendar" class="size-5 text-subtle" />
-              </button>
-              <template #content="{ close: closePicker }">
-                <UCalendar
-                  v-model="selectedDate"
-                  :min-value="minDate"
-                  class="p-2"
-                  @update:model-value="() => closePicker()"
-                />
-              </template>
-            </UPopover>
-          </UFormField>
-          <UFormField label="Time" name="time" :class="formFieldClass">
-            <USelect
-              v-model="state.time"
-              :items="timeOptions"
-              value-key="value"
-              color="neutral"
-              class="w-full"
-              :ui="selectUi"
-            />
-          </UFormField>
+                <button
+                  type="button"
+                  class="flex h-11.75 w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
+                  :class="state.date ? 'text-ink' : 'text-ink/50'"
+                >
+                  <span>{{ dateLabel }}</span>
+                  <UIcon name="i-lucide-calendar" class="size-5 text-subtle" />
+                </button>
+                <template #content="{ close: closePicker }">
+                  <UCalendar
+                    v-model="selectedDate"
+                    :min-value="minDate"
+                    class="p-2"
+                    @update:model-value="() => closePicker()"
+                  />
+                </template>
+              </UPopover>
+            </UFormField>
+            <UFormField label="Time" name="time" :class="formFieldClass">
+              <USelect
+                v-model="state.time"
+                :items="timeOptions"
+                value-key="value"
+                color="neutral"
+                class="w-full"
+                :ui="selectUi"
+              />
+            </UFormField>
+          </div>
+          <p class="text-xs text-subtle">
+            Times are in {{ timeZoneName(timeZone) }}.
+          </p>
         </div>
 
         <UFormField

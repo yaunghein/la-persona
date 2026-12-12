@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   );
   if (!prefersCsv(event)) return listCommunityMembers(organization.id);
 
-  const { csv, rows } = await exportCommunityMembersCsv(organization.id);
+  const { csv, rows } = await exportCommunityMembersCsv(organization);
   enrichLog(event, { export: { kind: 'members', rows } });
   return respondCsv(event, `members-${orgSlug}.csv`, csv);
 });

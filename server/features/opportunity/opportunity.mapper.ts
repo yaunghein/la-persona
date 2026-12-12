@@ -1,4 +1,3 @@
-import { yangonDay } from '~~/server/lib/yangon-time';
 import type {
   ApplicationRecord,
   OpportunityRecord,
@@ -17,12 +16,15 @@ import {
 } from '~~/shared/contracts/opportunity';
 import { resolveObjectStorageUrl } from '~~/shared/utils/object-storage';
 import { internationalPhone } from '~~/shared/utils/phone';
+import { zonedDateValue } from '~~/shared/utils/time-zone';
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null);
 
-/** `closesAt` is the start of the day after the deadline. */
-export function deadlineOf(closesAt: Date | null) {
-  return closesAt ? yangonDay(new Date(closesAt.getTime() - 1)) : null;
+/** `closesAt` is the start of the day after the deadline, in the organization's zone. */
+export function deadlineOf(closesAt: Date | null, timeZone: string) {
+  return closesAt
+    ? zonedDateValue(new Date(closesAt.getTime() - 1), timeZone)
+    : null;
 }
 
 export function toPerson(row: PersonRow | undefined): OpportunityPerson | null {
@@ -127,6 +129,7 @@ export function toOpportunitySummary(
     applicationCount: number;
     stats: OpportunitySummary['stats'];
     myApplication: OpportunitySummary['myApplication'];
+    timeZone: string;
   }
 ): OpportunitySummary {
   return {
@@ -139,7 +142,7 @@ export function toOpportunitySummary(
     workMode: record.workMode,
     location: record.location,
     compensation: record.compensation,
-    deadline: deadlineOf(record.closesAt),
+    deadline: deadlineOf(record.closesAt, options.timeZone),
     closedReason: opportunityClosedReason(record, options.applicationCount),
     closeNote: record.isOpen ? null : record.closeNote,
     createdAt: record.createdAt.toISOString(),

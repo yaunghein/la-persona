@@ -12,11 +12,13 @@ export default defineEventHandler(async (event) => {
   );
   const request = await parseRequestBody(event, CreateEventRequest);
 
-  const created = await createEvent(
-    organization.id,
-    principal.user.id,
-    request
-  );
-  enrichLog(event, { event: { id: created.id, title: created.title } });
+  const created = await createEvent(organization, principal.user.id, request);
+  enrichLog(event, {
+    event: {
+      id: created.id,
+      title: created.title,
+      time_zone: created.timeZone,
+    },
+  });
   return respondCreated(event, `/api/events/${created.id}`, created);
 });

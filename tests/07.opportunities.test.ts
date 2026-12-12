@@ -174,6 +174,26 @@ async function endCooldown(opportunity: Opportunity) {
   );
 }
 
+async function setTimeZone(
+  organizer: Person,
+  community: Community,
+  timeZone: string
+) {
+  const response = await organizer.api.patch(
+    `/api/organizations/${community.slug}`,
+    {
+      data: {
+        name: community.name,
+        description: '',
+        guidelines: '',
+        whyJoin: '',
+        timeZone,
+      },
+    }
+  );
+  expect(response.status(), await response.text()).toBe(200);
+}
+
 function statuses(responses: { status(): number }[]) {
   return responses.map((response) => response.status()).sort();
 }
@@ -337,6 +357,39 @@ test.describe('Part 7.1: Post and manage', () => {
       'People have applied to this opportunity, so it can only be closed.'
     );
     expect((await detail(O, opportunity.id)).id).toBe(opportunity.id);
+  });
+
+  test('7.1.7 deadline in the community time zone', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    await setTimeZone(O, community, 'Pacific/Honolulu');
+    const day = new Date(Date.now() + 10 * 86_400_000);
+    const deadline = day.toISOString().slice(0, 10);
+    const nextMidnightUtc = Date.UTC(
+      day.getUTCFullYear(),
+      day.getUTCMonth(),
+      day.getUTCDate() + 1
+    );
+    const opportunity = await post(O, community, { deadline });
+    const closesAt = async () =>
+      (
+        await sql<{ closes_at: Date }>(
+          `select closes_at from opportunity where id = $1`,
+          [opportunity.id]
+        )
+      )[0]!.closes_at.toISOString();
+
+    // Midnight after the deadline day in Honolulu (UTC-10).
+    expect(await closesAt()).toBe(
+      new Date(nextMidnightUtc + 10 * 3_600_000).toISOString()
+    );
+    expect((await detail(M, opportunity.id)).deadline).toBe(deadline);
+
+    // Same day, now ending at midnight in Tokyo (UTC+9).
+    await setTimeZone(O, community, 'Asia/Tokyo');
+    expect(await closesAt()).toBe(
+      new Date(nextMidnightUtc - 9 * 3_600_000).toISOString()
+    );
+    expect((await detail(M, opportunity.id)).deadline).toBe(deadline);
   });
 });
 
@@ -631,6 +684,40 @@ test.describe('Part 7.3: Review', () => {
     );
     const mRow = rows.find((row) => row.includes(M.email));
     expect(mRow).toContain(`"'=cmd|calc"`);
+  });
+
+  test('7.3.5 interview time in the community time zone', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    await setTimeZone(O, community, 'Asia/Bangkok');
+    const opportunity = await post(O, community);
+    const applicationId = await applied(M, opportunity);
+    // 10:00 AM in Bangkok (UTC+7), three days out.
+    const day = new Date(Date.now() + 3 * 86_400_000);
+    const at = new Date(
+      Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 3)
+    );
+    const response = await move(O, applicationId, {
+      status: 'interview',
+      interview: {
+        format: 'online',
+        at: at.toISOString(),
+        meetingUrl: 'https://meet.example.com/abc',
+        address: null,
+        mapUrl: null,
+        contactUserId: O.userId,
+      },
+    });
+    expect(response.status(), await response.text()).toBe(200);
+    await waitForEmail(M.email, `Interview invitation: ${opportunity.title}`);
+    const date = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Bangkok',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(at);
+    expect(await latestEmailHtml(M.email)).toContain(
+      `10:00 AM, ${date} (Indochina Time)`
+    );
   });
 });
 

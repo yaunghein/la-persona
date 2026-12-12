@@ -17,6 +17,14 @@ export default defineEventHandler(async (event) => {
   );
   enrichLog(event, { organization: { id: organization.id } });
   const changes = await parseRequestBody(event, UpdateCommunitySettingsRequest);
+  if (changes.timeZone && changes.timeZone !== organization.timeZone) {
+    enrichLog(event, {
+      organization: {
+        time_zone: changes.timeZone,
+        previous_time_zone: organization.timeZone,
+      },
+    });
+  }
   await updateCommunitySettings(organization.id, changes);
   return describeCommunityAbout(organization.id);
 });

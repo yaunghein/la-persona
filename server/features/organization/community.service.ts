@@ -26,6 +26,7 @@ import {
   listMembersWithUsers,
   listUserOrganizations,
   updateOrganizationProfile,
+  updateOrganizationTimeZone,
 } from '~~/server/features/organization/community.repository';
 import {
   ensureCommunitySetting,
@@ -325,11 +326,13 @@ export async function listCommunityMembers(
 }
 
 /** The members list, including pending invitations, as a spreadsheet. */
-export async function exportCommunityMembersCsv(organizationId: string) {
-  const { items } = await listCommunityMembers(organizationId);
-  // No venue zone on a membership, so the joined time is Yangon local time.
+export async function exportCommunityMembersCsv(organization: {
+  id: string;
+  timeZone: string;
+}) {
+  const { items } = await listCommunityMembers(organization.id);
   const when = (value: string) =>
-    formatEventDateTime(new Date(value), 'Asia/Yangon');
+    formatEventDateTime(new Date(value), organization.timeZone);
   return {
     rows: items.length,
     csv: toCsv([
@@ -432,6 +435,7 @@ export async function describeCommunitySettings(
     name: organization.name,
     logo: organization.logo,
     brandColor: organization.brandColor,
+    timeZone: organization.timeZone,
   });
 }
 
@@ -453,6 +457,9 @@ export async function updateCommunitySettings(
     }
   }
 
+  if (changes.timeZone) {
+    await updateOrganizationTimeZone(organizationId, changes.timeZone);
+  }
   const organization = await updateOrganizationProfile(organizationId, {
     name: changes.name,
     logo: changes.logoUrl,
@@ -474,6 +481,7 @@ export async function updateCommunitySettings(
     name: organization.name,
     logo: organization.logo,
     brandColor: organization.brandColor,
+    timeZone: organization.timeZone,
   });
 }
 

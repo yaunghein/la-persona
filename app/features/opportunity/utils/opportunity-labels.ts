@@ -8,6 +8,11 @@ import {
   type OpportunityClosedReason,
   type OpportunitySummary,
 } from '~~/shared/contracts/opportunity';
+import {
+  formatZonedTime,
+  formatZonedWeekdayDate,
+  viewerTimeZoneSuffix,
+} from '~~/shared/utils/time-zone';
 
 export function opportunityStatusLabel(reason: OpportunityClosedReason | null) {
   if (reason === 'full') return 'Full';
@@ -49,16 +54,17 @@ export function postedAgoLabel(createdAt: string) {
   return `Posted ${formatDistanceToNowStrict(new Date(createdAt), { addSuffix: true })}`;
 }
 
-/** "Apply by 20 Dec 2026", or "Deadline passed" once that day is over (applications close then). */
-export function deadlineLabel(deadline: string | null) {
+/** "Apply by 20 Dec 2026", or "Deadline passed" once that day is over in the community's zone (applications close then). */
+export function deadlineLabel(deadline: string | null, timeZone: string) {
   if (!deadline) return null;
-  return deadlinePassed(deadline)
+  return deadlinePassed(deadline, timeZone)
     ? 'Deadline passed'
     : `Apply by ${format(parseISO(deadline), 'd MMM yyyy')}`;
 }
 
-export function interviewTimeLabel(at: string | null) {
+/** In the community's zone, named when the viewer's clock differs. */
+export function interviewTimeLabel(at: string | null, timeZone: string) {
   return at
-    ? format(new Date(at), "EEE, d MMM yyyy 'at' h:mm a")
+    ? `${formatZonedWeekdayDate(at, timeZone)} at ${formatZonedTime(at, timeZone)}${viewerTimeZoneSuffix(at, timeZone)}`
     : 'Time to be arranged';
 }

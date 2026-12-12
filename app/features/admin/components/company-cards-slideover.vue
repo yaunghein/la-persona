@@ -7,6 +7,7 @@ import {
   type AdminPillTone,
 } from '~/features/admin/utils/admin-ui';
 import type { CompanyCard } from '~~/shared/contracts/company';
+import { PLATFORM_TIME_ZONE, zonedDateTime } from '~~/shared/utils/time-zone';
 
 const open = defineModel<boolean>('open', { required: true });
 const props = defineProps<{ organizationId: string | null }>();
@@ -232,7 +233,12 @@ async function recordPayment() {
           ...(renewMode.value === 'years'
             ? { termYears: renewYears.value }
             : {
-                endAt: new Date(`${renewEndAt.value}T23:59:59`).toISOString(),
+                // The end of that day in the platform zone, whatever the admin's device says.
+                endAt: zonedDateTime(
+                  renewEndAt.value,
+                  '23:59:59',
+                  PLATFORM_TIME_ZONE
+                ).toISOString(),
               }),
         },
       }

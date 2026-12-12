@@ -288,6 +288,13 @@
       "when": 1796988023204,
       "tag": "0040_form_notify_organizers",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797059360814,
+      "tag": "0041_organization_time_zone",
+      "breakpoints": true
     }
   ]
 }

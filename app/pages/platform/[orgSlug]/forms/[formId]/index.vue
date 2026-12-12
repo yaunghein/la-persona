@@ -11,6 +11,7 @@ import {
 } from '~~/shared/contracts/form';
 import { slugify } from '~~/shared/utils/slugify';
 import { ROUTES } from '~~/shared/utils/routes';
+import { PLATFORM_TIME_ZONE } from '~~/shared/utils/time-zone';
 import type { QrArtworkLayout } from '~/features/form/utils/qr-artwork';
 
 definePageMeta({
@@ -24,11 +25,10 @@ const { organizationSlug } = useOrganizationSlug();
 const formId = computed(() => String(route.params.formId || ''));
 const { data: userOrgs } = useUserOrganizations();
 const { data: session } = await authClient.useSession(useFetch);
-const canManage = computed(() =>
-  canManageForms(
-    (userOrgs.value || []).find((org) => org.slug === organizationSlug.value)
-  )
+const currentOrg = computed(() =>
+  (userOrgs.value || []).find((org) => org.slug === organizationSlug.value)
 );
+const canManage = computed(() => canManageForms(currentOrg.value));
 
 const activeTab = computed<FormDetailTab>({
   get: () => {
@@ -619,6 +619,7 @@ function lastResponseText(source: FormSource) {
       :form="form"
       :organizers="organizers ?? []"
       :current-user-id="session?.user.id ?? ''"
+      :time-zone="currentOrg?.timeZone ?? PLATFORM_TIME_ZONE"
       @save="(changes) => saveForm(changes)"
       @archive="isArchiveFormOpen = true"
       @restore="saveForm({ archived: false }, 'Form restored')"

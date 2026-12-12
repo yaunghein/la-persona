@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
     event,
     OpportunityRouteParams
   );
-  const { record, principal } = await authorizeOpportunityAccess(
+  const { record, principal, organization } = await authorizeOpportunityAccess(
     event,
     opportunityId,
     'opportunity:update'
@@ -24,5 +24,10 @@ export default defineEventHandler(async (event) => {
       is_open: request.isOpen,
     },
   });
-  return updateOpportunity(record, request, principal.user.id);
+  return updateOpportunity(
+    record,
+    request,
+    principal.user.id,
+    organization.timeZone
+  );
 });

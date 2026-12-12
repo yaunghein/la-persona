@@ -9,6 +9,7 @@ import {
   type BackgroundTheme,
   type OrganizationType,
 } from '~~/shared/utils/constants';
+import { isTimeZone } from '~~/shared/utils/time-zone';
 
 export const OrganizationRouteParams = z.object({
   orgSlug: z.string().trim().min(1),
@@ -30,6 +31,13 @@ export const BrandColor = z
   .transform((value) => value.toLowerCase())
   .nullable();
 
+/** An IANA zone, e.g. "Asia/Yangon": an organization's or an event's. */
+export const TimeZoneName = z
+  .string()
+  .trim()
+  .max(64)
+  .refine(isTimeZone, 'Choose a time zone from the list');
+
 export const JoinLinkRouteParams = z.object({
   token: z.string().trim().min(1).max(64),
 });
@@ -42,6 +50,8 @@ export type UserOrganization = {
   logo: string | null;
   type: OrganizationType;
   role: OrganizationMemberRole;
+  /** IANA zone the organization's dates and times are read and shown in. */
+  timeZone: string;
 };
 
 // ── Members ─────────────────────────────────────────────────────────────────
@@ -157,6 +167,7 @@ export type CommunitySettingsFormValues = {
   /** Member id of the organizer "Contact Organizer" opens; '' hides the button. */
   organizerMemberId: string;
   foundedYear: number;
+  timeZone: string;
 };
 
 /** Community-branded email artwork; only Thakhin edits these. */
@@ -183,6 +194,7 @@ export const UpdateCommunitySettingsRequest = z.object({
   logoUrl: StoredImageReference.optional(),
   coverImageUrl: StoredImageReference.optional(),
   brandColor: BrandColor.optional(),
+  timeZone: TimeZoneName.optional(),
   /** null clears the choice; omitted keeps it. */
   organizerMemberId: z.string().trim().min(1).nullable().optional(),
   foundedYear: z
@@ -237,6 +249,7 @@ export function toCommunitySettings(params: {
   emailAfterEventUrl?: string | null;
   organizerMemberId?: string | null;
   foundedYear?: number | null;
+  timeZone: string;
 }): CommunitySettings {
   return {
     name: params.name,
@@ -255,6 +268,7 @@ export function toCommunitySettings(params: {
     emailAfterEventUrl: params.emailAfterEventUrl?.trim() || '',
     organizerMemberId: params.organizerMemberId ?? '',
     foundedYear: params.foundedYear ?? new Date().getFullYear(),
+    timeZone: params.timeZone,
   };
 }
 

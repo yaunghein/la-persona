@@ -8,18 +8,19 @@ import {
   type Label,
   type LabelSummary,
 } from '~~/shared/contracts/label';
+import { TimeZoneName } from '~~/shared/contracts/organization';
 import { formatTimeLabel } from '~~/shared/utils/datetime';
+import { eventStatus } from '~~/shared/utils/event-datetime';
 import {
-  eventStatus,
-  formatEventDateLabel,
-  formatEventDateValue,
-  formatEventTimeValue,
-} from '~~/shared/utils/event-datetime';
+  formatZonedDate,
+  zonedDateValue,
+  zonedTimeValue,
+} from '~~/shared/utils/time-zone';
 import {
   EVENT_MAX_EXTRA_PHOTOS,
   isAllowedEventImageUrl,
 } from '~~/shared/utils/event-media';
-import { eventScheduleError, isTimeZone } from '~~/shared/utils/event-datetime';
+import { eventScheduleError } from '~~/shared/utils/event-datetime';
 import {
   objectStorageKey,
   resolveObjectStorageUrl,
@@ -148,6 +149,8 @@ const eventBodyFields = {
   photoUrls: z.array(eventImageUrlSchema).max(EVENT_MAX_EXTRA_PHOTOS),
   registrationMode: z.enum(EVENT_REGISTRATION_MODES).default('open'),
   approvalMode: z.enum(EVENT_APPROVAL_MODES).default('everyone'),
+  /** Omitted: a new event takes its organization's zone, an edit keeps its own. */
+  timeZone: TimeZoneName.optional(),
 };
 
 function withSchedule<
@@ -168,20 +171,14 @@ function withSchedule<
   });
 }
 
-/** The zone is set once, from the organizer's device; edits keep it. */
 export const CreateEventRequest = withSchedule(
-  z.object({
-    ...eventBodyFields,
-    timeZone: z
-      .string()
-      .refine(isTimeZone, { message: 'Enter a valid time zone' }),
-  }),
+  z.object(eventBodyFields),
   false
 );
 
 export type CreateEventRequest = z.infer<typeof CreateEventRequest>;
 
-/** Same fields as create minus the zone; past dates are allowed when editing an existing event. */
+/** Same fields as create; past dates are allowed when editing an existing event. */
 export const UpdateEventRequest = withSchedule(z.object(eventBodyFields), true);
 
 export type UpdateEventRequest = z.infer<typeof UpdateEventRequest>;
@@ -460,16 +457,16 @@ export function toCommunityEvent(event: EventListItemDTO): CommunityEvent {
   return {
     id: event.id,
     title: event.title,
-    dateLabel: formatEventDateLabel(event.startsAt),
+    dateLabel: formatZonedDate(event.startsAt, event.timeZone),
     location: event.location,
     imageUrl: resolveObjectStorageUrl(event.coverUrl),
     status: eventStatus(event.endsAt),
     description: event.description ?? '',
     startsAt: event.startsAt,
     endsAt: event.endsAt,
-    date: formatEventDateValue(event.startsAt),
-    startTime: formatEventTimeValue(event.startsAt),
-    endTime: formatEventTimeValue(event.endsAt),
+    date: zonedDateValue(event.startsAt, event.timeZone),
+    startTime: zonedTimeValue(event.startsAt, event.timeZone),
+    endTime: zonedTimeValue(event.endsAt, event.timeZone),
     capacity: event.capacity,
     coverUrl: event.coverUrl,
     photoUrls: event.photoUrls ?? [],

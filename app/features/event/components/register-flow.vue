@@ -7,11 +7,14 @@ import type {
 } from '~~/shared/contracts/event';
 import { useQueryClient } from '@tanstack/vue-query';
 import {
-  formatEventTimeLabel,
-  formatEventWeekdayDateLabel,
   registrationBlockReason,
   spotsRemaining,
 } from '~~/shared/utils/event-datetime';
+import {
+  formatZonedTime,
+  formatZonedWeekdayDate,
+  viewerTimeZoneSuffix,
+} from '~~/shared/utils/time-zone';
 import { resolveObjectStorageUrl } from '~~/shared/utils/object-storage';
 import { communityCardPath, ROUTES } from '~~/shared/utils/routes';
 import type { RegistrationIntent } from '~~/shared/utils/event-flow';
@@ -133,15 +136,12 @@ const details = computed(() => {
   const rows: { label: string; value: string; href?: string }[] = [
     {
       label: 'Date',
-      value: isMounted.value
-        ? formatEventWeekdayDateLabel(props.event.startsAt)
-        : '',
+      value: formatZonedWeekdayDate(props.event.startsAt, props.event.timeZone),
     },
     {
       label: 'Time',
-      value: isMounted.value
-        ? `${formatEventTimeLabel(props.event.startsAt)} – ${formatEventTimeLabel(props.event.endsAt)}`
-        : '',
+      // The zone name depends on the viewer's clock, which the server can't see.
+      value: `${formatZonedTime(props.event.startsAt, props.event.timeZone)} – ${formatZonedTime(props.event.endsAt, props.event.timeZone)}${isMounted.value ? viewerTimeZoneSuffix(props.event.startsAt, props.event.timeZone) : ''}`,
     },
     {
       label: 'Location',

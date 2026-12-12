@@ -8,15 +8,17 @@ import { z } from 'zod';
 import type { EventDTO } from '~~/shared/contracts/event';
 import { publicEventAbsoluteUrl } from '~~/shared/utils/routes';
 import {
-  deviceTimeZone,
   eventScheduleError,
   eventTimeOptions,
-  formatEventDateValue,
-  formatEventTimeValue,
   isEventDateValue,
   isEventTimeValue,
-  localDateTime,
 } from '~~/shared/utils/event-datetime';
+import {
+  PLATFORM_TIME_ZONE,
+  zonedDateTime,
+  zonedDateValue,
+  zonedTimeValue,
+} from '~~/shared/utils/time-zone';
 import {
   EVENT_IMAGE_MAX_BYTES,
   EVENT_IMAGE_TYPES,
@@ -31,6 +33,8 @@ type DraftEventMedia = EventMediaItem & {
 
 const props = defineProps<{
   event?: EventDTO | null;
+  /** The organization's zone, which a new event takes. */
+  timeZone?: string;
 }>();
 
 const open = defineModel<boolean>('open', { default: false });
@@ -73,6 +77,7 @@ function buildEventFormSchema(allowPast: boolean) {
       capacity: z.number().int().positive().nullable(),
       registrationMode: z.enum(['open', 'closed', 'invite_only']),
       approvalMode: z.enum(['everyone', 'manual']),
+      timeZone: z.string().min(1, 'Time zone is required'),
     })
     .superRefine((value, ctx) => {
       if (
@@ -83,8 +88,8 @@ function buildEventFormSchema(allowPast: boolean) {
         return;
       }
       const message = eventScheduleError(
-        localDateTime(value.date, value.startTime),
-        localDateTime(value.date, value.endTime),
+        zonedDateTime(value.date, value.startTime, value.timeZone),
+        zonedDateTime(value.date, value.endTime, value.timeZone),
         { allowPast }
       );
       if (!message) return;
@@ -96,12 +101,16 @@ function buildEventFormSchema(allowPast: boolean) {
     });
 }
 
+/**
+ * Times are read in the chosen zone, whatever the organizer's device says.
+ * Changing the zone keeps the typed times (6 PM stays 6 PM in the new zone).
+ */
 function toEventBody({ date, startTime, endTime, ...rest }: FormState) {
   return {
     ...rest,
     description: rest.description || '',
-    startsAt: localDateTime(date, startTime).toISOString(),
-    endsAt: localDateTime(date, endTime).toISOString(),
+    startsAt: zonedDateTime(date, startTime, rest.timeZone).toISOString(),
+    endsAt: zonedDateTime(date, endTime, rest.timeZone).toISOString(),
   };
 }
 
@@ -143,6 +152,7 @@ const {
     capacity: null,
     registrationMode: 'open',
     approvalMode: 'everyone',
+    timeZone: props.timeZone ?? PLATFORM_TIME_ZONE,
   })
 );
 const hydratedMediaEventId = ref<string | null>(null);
@@ -277,12 +287,13 @@ function hydrateFromEvent(event: EventDTO) {
     description: event.description ?? '',
     location: event.location,
     mapUrl: event.mapUrl ?? '',
-    date: formatEventDateValue(event.startsAt),
-    startTime: formatEventTimeValue(event.startsAt),
-    endTime: formatEventTimeValue(event.endsAt),
+    date: zonedDateValue(event.startsAt, event.timeZone),
+    startTime: zonedTimeValue(event.startsAt, event.timeZone),
+    endTime: zonedTimeValue(event.endsAt, event.timeZone),
     capacity: event.capacity,
     registrationMode: event.registrationMode || 'open',
     approvalMode: event.approvalMode || 'everyone',
+    timeZone: event.timeZone,
   });
   resetTransientUi();
 }
@@ -438,7 +449,6 @@ const { mutate: createEvent, isPending: isCreating } = useMutation({
         body: {
           ...toEventBody(payload),
           ...images,
-          timeZone: deviceTimeZone(),
         },
       }
     );
@@ -840,6 +850,19 @@ async function copyEventLink() {
             />
           </UFormField>
         </div>
+
+        <UFormField
+          label="Time Zone"
+          name="timeZone"
+          :help="
+            event
+              ? undefined
+              : 'Starts as your community’s zone. Change it for an event held\u00A0elsewhere.'
+          "
+          :class="formFieldClass"
+        >
+          <UiTimeZoneField v-model="state.timeZone" />
+        </UFormField>
 
         <UFormField label="Location" name="location" :class="formFieldClass">
           <UInput

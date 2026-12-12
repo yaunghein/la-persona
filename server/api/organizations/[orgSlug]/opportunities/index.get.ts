@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     orgSlug,
     'opportunity:read'
   );
-  return listOpportunities(access.organization.id, {
+  return listOpportunities(access.organization, {
     userId: access.principal.user.id,
     canManage: canAccessOrganization(access, 'opportunity:update'),
   });

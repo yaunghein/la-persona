@@ -10,6 +10,8 @@ import {
 const props = defineProps<{
   opportunity: OpportunityDetail;
   communityName: string;
+  /** The community's zone, which the deadline day is counted in. */
+  timeZone: string;
 }>();
 
 const facts = computed(() => [
@@ -40,7 +42,7 @@ const facts = computed(() => [
 const meta = computed(() =>
   [
     postedAgoLabel(props.opportunity.createdAt),
-    deadlineLabel(props.opportunity.deadline),
+    deadlineLabel(props.opportunity.deadline, props.timeZone),
     props.opportunity.openings
       ? `${props.opportunity.openings} ${props.opportunity.openings === 1 ? 'opening' : 'openings'}`
       : null,

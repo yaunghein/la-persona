@@ -7,6 +7,7 @@ import { emailBrand } from '~~/shared/utils/email-brand';
 import { event as eventTable } from '~~/server/db/schema';
 import { env } from '~~/env';
 import { ROUTES } from '~~/shared/utils/routes';
+import { timeZoneName } from '~~/shared/utils/time-zone';
 
 function formatDate(date: Date, timeZone: string) {
   return new Intl.DateTimeFormat('en-GB', {
@@ -66,7 +67,8 @@ export async function loadEventEmailContent(params: {
     timeZone: eventRow.timeZone,
     details: {
       eventDate: formatDate(eventRow.startsAt, eventRow.timeZone),
-      eventTime: `${formatTime(eventRow.startsAt, eventRow.timeZone)} - ${formatTime(eventRow.endsAt, eventRow.timeZone)}`,
+      // Named, because a recipient's own clock may differ from the event's.
+      eventTime: `${formatTime(eventRow.startsAt, eventRow.timeZone)} - ${formatTime(eventRow.endsAt, eventRow.timeZone)} (${timeZoneName(eventRow.timeZone, eventRow.startsAt)})`,
       eventLocation: eventRow.location,
       directionsUrl:
         eventRow.mapUrl ||

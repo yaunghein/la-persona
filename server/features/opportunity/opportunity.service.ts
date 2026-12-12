@@ -62,7 +62,6 @@ import {
   deleteObjects,
   listObjectsUnder,
 } from '~~/server/lib/object-storage';
-import { addYangonDays, yangonDayStart } from '~~/server/lib/yangon-time';
 import {
   formatFormAnswer,
   isChoiceField,
@@ -92,6 +91,11 @@ import { formatEventDateTime } from '~~/server/features/event/event-email-conten
 import type { AddToGoogleCalendarResult } from '~~/shared/contracts/event';
 import { opportunityAbsoluteUrl } from '~~/shared/utils/routes';
 import {
+  nextDateValue,
+  timeZoneName,
+  zonedDateTime,
+} from '~~/shared/utils/time-zone';
+import {
   viewerDaysBetween,
   type TimezoneOffset,
 } from '~~/shared/utils/datetime';
@@ -102,6 +106,7 @@ type Organization = {
   slug: string;
   logo: string | null;
   brandColor: string | null;
+  timeZone: string;
 };
 
 const TREND_MAX_DAYS = 90;
@@ -123,9 +128,10 @@ function emailContext(record: OpportunityRecord, organization: Organization) {
 /** A new or changed deadline can't be a day that's already over. */
 function assertDeadlineAhead(
   deadline: string | null | undefined,
+  timeZone: string,
   current: string | null = null
 ) {
-  if (deadline && deadline !== current && deadlinePassed(deadline)) {
+  if (deadline && deadline !== current && deadlinePassed(deadline, timeZone)) {
     throw badRequest('Pick today or a later date.', 'deadline_passed');
   }
 }
@@ -136,18 +142,20 @@ async function assertOrganizer(userId: string, organizationId: string) {
   }
 }
 
-/** The deadline day ends at the next Yangon midnight. */
-function closesAtFrom(deadline: string | null | undefined) {
+/** The deadline day ends at the next midnight in the organization's zone. */
+function closesAtFrom(deadline: string | null | undefined, timeZone: string) {
   if (deadline === undefined) return undefined;
-  return deadline ? yangonDayStart(addYangonDays(deadline, 1)) : null;
+  return deadline
+    ? zonedDateTime(nextDateValue(deadline), '00:00', timeZone)
+    : null;
 }
 
 export async function listOpportunities(
-  organizationId: string,
+  organization: { id: string; timeZone: string },
   viewer: { userId: string; canManage: boolean }
 ) {
   const rows = await listOrganizationOpportunities(
-    organizationId,
+    organization.id,
     viewer.userId
   );
   return {
@@ -160,6 +168,7 @@ export async function listOpportunities(
         myApplication: row.myApplication?.id
           ? { id: row.myApplication.id, status: row.myApplication.status }
           : null,
+        timeZone: organization.timeZone,
       })
     ),
   };
@@ -167,7 +176,8 @@ export async function listOpportunities(
 
 export async function getOpportunityDetail(
   record: OpportunityRecord,
-  viewer: { userId: string; canManage: boolean }
+  viewer: { userId: string; canManage: boolean },
+  timeZone: string
 ): Promise<OpportunityDetail> {
   const [applicationCount, myApplication, card] = await Promise.all([
     countApplications(record.id),
@@ -190,6 +200,7 @@ export async function getOpportunityDetail(
     applicationCount,
     stats: null,
     myApplication: null,
+    timeZone,
   });
   return {
     ...summary,
@@ -229,7 +240,8 @@ export async function getOpportunityDetail(
 }
 
 function detailsValues(
-  request: Partial<CreateOpportunityRequest>
+  request: Partial<CreateOpportunityRequest>,
+  timeZone: string
 ): Partial<OpportunityInsert> {
   return {
     title: request.title,
@@ -247,20 +259,21 @@ function detailsValues(
     location: request.location,
     compensation: request.compensation,
     openings: request.openings,
-    closesAt: closesAtFrom(request.deadline),
+    closesAt: closesAtFrom(request.deadline, timeZone),
     maxApplications: request.maxApplications,
   };
 }
 
 export async function createOpportunity(
-  organizationId: string,
+  organization: { id: string; timeZone: string },
   userId: string,
   request: CreateOpportunityRequest
 ) {
+  const organizationId = organization.id;
   await assertOrganizer(request.postedByUserId, organizationId);
-  assertDeadlineAhead(request.deadline);
+  assertDeadlineAhead(request.deadline, organization.timeZone);
   const created = await insertOpportunity({
-    ...detailsValues(request),
+    ...detailsValues(request, organization.timeZone),
     title: request.title,
     type: request.type,
     experienceLevel: request.experienceLevel,
@@ -269,18 +282,27 @@ export async function createOpportunity(
     createdByUserId: userId,
     fields: mergeFields([], request.fields, false),
   });
-  return getOpportunityDetail(created, { userId, canManage: true });
+  return getOpportunityDetail(
+    created,
+    { userId, canManage: true },
+    organization.timeZone
+  );
 }
 
 export async function updateOpportunity(
   record: OpportunityRecord,
   request: UpdateOpportunityRequest,
-  userId: string
+  userId: string,
+  timeZone: string
 ) {
   if (request.postedByUserId) {
     await assertOrganizer(request.postedByUserId, record.organizationId);
   }
-  assertDeadlineAhead(request.deadline, deadlineOf(record.closesAt));
+  assertDeadlineAhead(
+    request.deadline,
+    timeZone,
+    deadlineOf(record.closesAt, timeZone)
+  );
   const applicationCount = await countApplications(record.id);
   const updated = await updateOpportunityIfUnchanged(
     record.id,
@@ -289,7 +311,7 @@ export async function updateOpportunity(
       hasApplications: applicationCount > 0,
     },
     {
-      ...detailsValues(request),
+      ...detailsValues(request, timeZone),
       fields: request.fields
         ? mergeFields(record.fields, request.fields, applicationCount > 0)
         : undefined,
@@ -308,7 +330,7 @@ export async function updateOpportunity(
       'opportunity_changed'
     );
   }
-  return getOpportunityDetail(updated, { userId, canManage: true });
+  return getOpportunityDetail(updated, { userId, canManage: true }, timeZone);
 }
 
 export async function deleteOpportunityForever(record: OpportunityRecord) {
@@ -341,7 +363,7 @@ export async function announceOpportunity(
     const next = nextAnnouncementAt(record.announcedAt);
     throw conflict(
       next
-        ? `Members were emailed recently. You can remind them from ${formatEventDateTime(next, 'Asia/Yangon')}.`
+        ? `Members were emailed recently. You can remind them from ${formatEventDateTime(next, organization.timeZone)} (${timeZoneName(organization.timeZone, next)}).`
         : 'Members were emailed recently. Try again later.',
       'announcement_cooldown'
     );
@@ -353,7 +375,10 @@ export async function announceOpportunity(
     emails: sendOpportunityAnnouncement(
       recipients,
       emailContext(record, organization),
-      { isReminder, deadline: deadlineOf(record.closesAt) }
+      {
+        isReminder,
+        deadline: deadlineOf(record.closesAt, organization.timeZone),
+      }
     ),
   };
 }
@@ -702,7 +727,10 @@ export async function listApplicationsPage(
   };
 }
 
-export async function exportApplicationsCsv(record: OpportunityRecord) {
+export async function exportApplicationsCsv(
+  record: OpportunityRecord,
+  timeZone: string
+) {
   const { items } = await listApplications(record.id, {});
   const fields = [
     ...visibleFormFields(record.fields),
@@ -727,7 +755,7 @@ export async function exportApplicationsCsv(record: OpportunityRecord) {
       ...items.map((item) => {
         const person = toPerson(item.applicant)!;
         return [
-          formatEventDateTime(item.application.submittedAt, 'Asia/Yangon'),
+          formatEventDateTime(item.application.submittedAt, timeZone),
           APPLICATION_STATUS_LABELS[item.application.status],
           person.name,
           person.email,
@@ -800,6 +828,7 @@ export async function listMyApplications(
           id: row.application.id,
           status: row.application.status,
         },
+        timeZone: row.organizationTimeZone,
       }),
     })),
   };

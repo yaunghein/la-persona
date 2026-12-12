@@ -14,6 +14,8 @@ const props = defineProps<{
   applications: MyApplicationSummary[];
   /** Shown when an opportunity has no company of its own. */
   communityName: string;
+  /** The community's zone, which deadlines and interview times are shown in. */
+  timeZone: string;
   infoItems: { icon: string; title: string; description: string }[];
   canManage?: boolean;
   loading?: boolean;
@@ -180,12 +182,13 @@ function managerStats(opportunity: OpportunitySummary) {
 
 function footerLabel({ opportunity, application }: Card) {
   if (application?.status === 'interview' && application.interview) {
-    return `Interview • ${interviewTimeLabel(application.interview.at)}`;
+    return `Interview • ${interviewTimeLabel(application.interview.at, props.timeZone)}`;
   }
   if (opportunity.closedReason)
     return opportunityClosedExplanation(opportunity);
   return (
-    deadlineLabel(opportunity.deadline) ?? postedAgoLabel(opportunity.createdAt)
+    deadlineLabel(opportunity.deadline, props.timeZone) ??
+    postedAgoLabel(opportunity.createdAt)
   );
 }
 </script>

@@ -483,6 +483,7 @@ export function listUserApplications(userId: string) {
       opportunity,
       applicationCount,
       organizationSlug: organization.slug,
+      organizationTimeZone: organization.timeZone,
     })
     .from(opportunityApplication)
     .innerJoin(

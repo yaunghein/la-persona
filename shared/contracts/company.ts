@@ -7,6 +7,7 @@ import {
 import {
   BrandColor,
   OrganizationRouteParams,
+  TimeZoneName,
 } from '~~/shared/contracts/organization';
 
 const personName = z.string().trim().min(1).max(80);
@@ -104,6 +105,7 @@ export const UpdateCompanySettingsRequest = z.object({
   logoUrl: StoredImageReference.optional(),
   coverImageUrl: StoredImageReference.optional(),
   brandColor: BrandColor.optional(),
+  timeZone: TimeZoneName.optional(),
 });
 
 export type UpdateCompanySettingsRequest = z.infer<
@@ -140,6 +142,7 @@ export type CompanySettings = {
   logoUrl: string | null;
   brandColor: string | null;
   coverImageUrl: string | null;
+  timeZone: string;
   departments: Department[];
 };
 

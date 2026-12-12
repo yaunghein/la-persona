@@ -231,6 +231,7 @@ export async function describeOrganization(
           name: organization.name,
           logo: organization.logo,
           brandColor: organization.brandColor,
+          timeZone: organization.timeZone,
         })
       : null,
     company: isCompany

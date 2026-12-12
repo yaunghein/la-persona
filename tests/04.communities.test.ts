@@ -4,8 +4,10 @@ import {
   emailsTo,
   expectError,
   givePersonalCard,
+  latestEmailHtml,
   setEmailDown,
   sql,
+  waitForEmail,
   type Person,
   type World,
 } from './support/companies';
@@ -543,6 +545,36 @@ test.describe('Part 4.4: Settings and About', () => {
       (await visitor.get(`/api/public/communities/${company.slug}`)).status()
     ).toBe(404);
   });
+
+  test('4.4.5 time zone', async ({ world }) => {
+    const { community, O } = await createCommunity(world);
+    const zoneOf = async () =>
+      (
+        await sql<{ time_zone: string }>(
+          `select time_zone from organization where id = $1`,
+          [community.id]
+        )
+      )[0]!.time_zone;
+    expect(await zoneOf()).toBe('Asia/Yangon');
+
+    const saved = await O.api.patch(`/api/organizations/${community.slug}`, {
+      data: settings(community.name, { timeZone: 'Asia/Bangkok' }),
+    });
+    expect(saved.status(), await saved.text()).toBe(200);
+    expect((await saved.json()).timeZone).toBe('Asia/Bangkok');
+    const mine = await (await O.api.get('/api/me/organizations')).json();
+    expect(
+      mine.items.find((org: { id: string }) => org.id === community.id).timeZone
+    ).toBe('Asia/Bangkok');
+
+    await expectError(
+      await O.api.patch(`/api/organizations/${community.slug}`, {
+        data: settings(community.name, { timeZone: 'Mars/Olympus' }),
+      }),
+      400
+    );
+    expect(await zoneOf()).toBe('Asia/Bangkok');
+  });
 });
 
 test.describe('Part 4.5: Events', () => {
@@ -639,6 +671,77 @@ test.describe('Part 4.5: Events', () => {
         (await person.api.delete(`/api/events/${event.id}`)).status()
       ).toBe(expected);
     }
+  });
+
+  test('4.5.5 time zone', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    const saved = await O.api.patch(`/api/organizations/${community.slug}`, {
+      data: {
+        name: community.name,
+        description: '',
+        guidelines: '',
+        whyJoin: '',
+        timeZone: 'Asia/Bangkok',
+      },
+    });
+    expect(saved.status(), await saved.text()).toBe(200);
+    const zoneOf = async (eventId: string) =>
+      (
+        await sql<{ time_zone: string }>(
+          `select time_zone from event where id = $1`,
+          [eventId]
+        )
+      )[0]!.time_zone;
+
+    const inherits = await createEvent(O, community);
+    expect(await zoneOf(inherits.id)).toBe('Asia/Bangkok');
+
+    // 10 AM to 12 PM in Singapore (UTC+8), five days out.
+    const day = new Date(Date.now() + 5 * 86_400_000);
+    const startsAt = new Date(
+      Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 2)
+    );
+    const body = {
+      title: `Meetup ${crypto.randomUUID().slice(0, 6)}`,
+      location: 'Singapore',
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 2 * 3_600_000).toISOString(),
+      capacity: null,
+      coverUrl: 'events/cover.jpg',
+      photoUrls: [],
+    };
+    const created = await O.api.post(
+      `/api/organizations/${community.slug}/events`,
+      { data: { ...body, timeZone: 'Asia/Singapore' } }
+    );
+    expect(created.status(), await created.text()).toBe(201);
+    const event = await created.json();
+    expect(await zoneOf(event.id)).toBe('Asia/Singapore');
+
+    expect((await register(M, event.id)).status()).toBe(201);
+    await waitForEmail(M.email, `You're registered for ${event.title}`);
+    // The email keeps AM/PM on the same line as the hour.
+    expect(await latestEmailHtml(M.email)).toContain(
+      '10\u00A0AM - 12\u00A0PM (Singapore Standard Time)'
+    );
+
+    await expectError(
+      await O.api.patch(`/api/events/${event.id}`, {
+        data: { ...body, timeZone: 'Mars/Olympus' },
+      }),
+      400
+    );
+    expect(await zoneOf(event.id)).toBe('Asia/Singapore');
+    const kept = await O.api.patch(`/api/events/${event.id}`, {
+      data: { ...body, title: 'Renamed' },
+    });
+    expect(kept.status(), await kept.text()).toBe(200);
+    expect(await zoneOf(event.id)).toBe('Asia/Singapore');
+    const moved = await O.api.patch(`/api/events/${event.id}`, {
+      data: { ...body, timeZone: 'Asia/Tokyo' },
+    });
+    expect(moved.status(), await moved.text()).toBe(200);
+    expect(await zoneOf(event.id)).toBe('Asia/Tokyo');
   });
 });
 

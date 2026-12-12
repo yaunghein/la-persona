@@ -8,6 +8,7 @@ import {
   type FormField,
   type FormStats,
 } from '~~/shared/contracts/form';
+import { zonedDateValue } from '~~/shared/utils/time-zone';
 
 export const OPPORTUNITY_TYPES = [
   'full_time',
@@ -418,19 +419,13 @@ export function opportunityClosedReason(
   return null;
 }
 
-/** Today in Yangon as YYYY-MM-DD, the calendar deadlines are written in. */
-export function yangonToday(now = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Yangon',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
-}
-
-/** True once the whole deadline day (Yangon) is over. */
-export function deadlinePassed(deadline: string | null, now = new Date()) {
-  return !!deadline && deadline < yangonToday(now);
+/** True once the whole deadline day is over in the organization's zone. */
+export function deadlinePassed(
+  deadline: string | null,
+  timeZone: string,
+  now = new Date()
+) {
+  return !!deadline && deadline < zonedDateValue(now, timeZone);
 }
 
 /** When members can next be emailed about this opportunity; null means now. */

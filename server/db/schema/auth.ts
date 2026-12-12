@@ -108,6 +108,8 @@ export const organization = pgTable(
     logo: text('logo'),
     /** `#rrggbb` for email buttons; null falls back to the platform dark. */
     brandColor: varchar('brand_color', { length: 7 }),
+    /** IANA zone that deadlines, interview and form-close times are read and emailed in. */
+    timeZone: text('time_zone').default('Asia/Yangon').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     metadata: text('metadata'),
     type: text('type')

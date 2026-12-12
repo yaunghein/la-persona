@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { parseDate, type DateValue } from '@internationalized/date';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { eventTimeOptions } from '~~/shared/utils/event-datetime';
+import {
+  timeZoneName,
+  zonedDateTime,
+  zonedDateValue,
+  zonedTimeValue,
+} from '~~/shared/utils/time-zone';
 import {
   FORM_NOTIFY_MAX,
   visibleFormFields,
@@ -14,6 +20,8 @@ const props = defineProps<{
   form: FormDetail;
   organizers: OpportunityOrganizer[];
   currentUserId: string;
+  /** The organization's zone, which the close time is typed in. */
+  timeZone: string;
 }>();
 
 const emit = defineEmits<{
@@ -35,12 +43,12 @@ type SettingsState = {
 };
 
 function toState(form: FormDetail): SettingsState {
-  const closesAt = form.closesAt ? new Date(form.closesAt) : null;
+  const closesAt = form.closesAt;
   return {
     isOpen: form.isOpen,
     hasCloseDate: !!closesAt,
-    closeDate: closesAt ? format(closesAt, 'yyyy-MM-dd') : '',
-    closeTime: closesAt ? format(closesAt, 'HH:mm') : '18:00',
+    closeDate: closesAt ? zonedDateValue(closesAt, props.timeZone) : '',
+    closeTime: closesAt ? zonedTimeValue(closesAt, props.timeZone) : '18:00',
     hasLimit: form.maxSubmissions !== null,
     limit: form.maxSubmissions ? String(form.maxSubmissions) : '',
     notifies: form.notifyUserIds.length > 0,
@@ -105,7 +113,7 @@ const selectedDate = computed<DateValue | null>({
 });
 const dateLabel = computed(() =>
   state.closeDate
-    ? format(new Date(`${state.closeDate}T00:00`), 'd MMM yyyy')
+    ? format(parseISO(state.closeDate), 'd MMM yyyy')
     : 'Select a date'
 );
 
@@ -152,7 +160,11 @@ function save() {
   emit('save', {
     isOpen: state.isOpen,
     closesAt: state.hasCloseDate
-      ? new Date(`${state.closeDate}T${state.closeTime}`).toISOString()
+      ? zonedDateTime(
+          state.closeDate,
+          state.closeTime,
+          props.timeZone
+        ).toISOString()
       : null,
     maxSubmissions: state.hasLimit ? limit : null,
     notifyUserIds: state.notifies ? state.notifyUserIds : [],
@@ -254,6 +266,9 @@ defineExpose({ isDirty, save, discard });
             class="w-full"
             :ui="selectUi"
           />
+          <p class="text-xs text-subtle sm:col-span-2">
+            Times are in {{ timeZoneName(timeZone) }}.
+          </p>
         </div>
       </div>
 

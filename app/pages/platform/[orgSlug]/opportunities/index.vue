@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CreateOpportunityRequest } from '~~/shared/contracts/opportunity';
 import { ROUTES } from '~~/shared/utils/routes';
+import { PLATFORM_TIME_ZONE } from '~~/shared/utils/time-zone';
 
 definePageMeta({
   layout: 'platform',
@@ -27,6 +28,9 @@ const currentOrg = computed(() =>
   (userOrgs.value || []).find((org) => org.slug === orgSlug.value)
 );
 const canManage = computed(() => isCommunityManager(currentOrg.value));
+const timeZone = computed(
+  () => currentOrg.value?.timeZone ?? PLATFORM_TIME_ZONE
+);
 const currentUserId = computed(() => session.value?.user.id ?? '');
 
 type ListTab = 'open' | 'closed' | 'browse' | 'mine';
@@ -155,6 +159,7 @@ function onCreate(
     :opportunities="opportunities ?? []"
     :applications="applicationsHere"
     :community-name="currentOrg?.name ?? ''"
+    :time-zone="timeZone"
     :info-items="canManage ? ownerInfoItems : memberInfoItems"
     :can-manage="canManage"
     :loading="isLoading || (!canManage && isLoadingMine)"
@@ -169,6 +174,7 @@ function onCreate(
     :organizers="organizers ?? []"
     :templates="templates ?? []"
     :current-user-id="currentUserId"
+    :time-zone="timeZone"
     :saving="isCreating"
     @save="onCreate"
   />

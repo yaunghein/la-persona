@@ -21,8 +21,8 @@ import {
   type OpportunityOrganizer,
   type OpportunityType,
   type WorkMode,
-  yangonToday,
 } from '~~/shared/contracts/opportunity';
+import { timeZoneName, zonedDateValue } from '~~/shared/utils/time-zone';
 import {
   EVENT_IMAGE_MAX_BYTES,
   EVENT_IMAGE_TYPES,
@@ -40,6 +40,8 @@ const props = defineProps<{
   /** Offered on the questions step of a new opportunity. */
   templates: FormTemplate[];
   currentUserId: string;
+  /** The community's zone, which the deadline day is counted in. */
+  timeZone: string;
   saving?: boolean;
 }>();
 
@@ -183,7 +185,9 @@ const postingForItems = [
 ];
 
 // Past days can't be picked; the server rejects them too.
-const minDate = parseDate(yangonToday());
+const minDate = computed(() =>
+  parseDate(zonedDateValue(new Date(), props.timeZone))
+);
 const selectedDate = computed<DateValue | null>({
   get: () => (state.deadline ? parseDate(state.deadline) : null),
   set(value) {
@@ -580,7 +584,12 @@ defineExpose({ clearDraft: clearDraftAndStep });
             </p>
           </div>
 
-          <UFormField label="Deadline" name="deadline" :class="formFieldClass">
+          <UFormField
+            label="Deadline"
+            name="deadline"
+            :help="`Closes at the end of that day, ${timeZoneName(timeZone)}.`"
+            :class="formFieldClass"
+          >
             <UPopover
               v-model:open="isDatePickerOpen"
               :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"

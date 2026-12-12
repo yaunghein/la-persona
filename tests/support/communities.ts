@@ -145,7 +145,6 @@ export async function createEvent(
         location: 'Yangon',
         startsAt: startsAt.toISOString(),
         endsAt: new Date(startsAt.getTime() + 2 * 60 * 60 * 1000).toISOString(),
-        timeZone: 'Asia/Yangon',
         capacity: options.capacity ?? null,
         coverUrl: 'events/cover.jpg',
         photoUrls: [],

@@ -3,6 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui';
 import { format, parseISO } from 'date-fns';
 import { slugify } from '~~/shared/utils/slugify';
 import { ROUTES } from '~~/shared/utils/routes';
+import { PLATFORM_TIME_ZONE } from '~~/shared/utils/time-zone';
 import {
   ANNOUNCEMENT_COOLDOWN_DAYS,
   APPLICATION_STATUS_LABELS,
@@ -32,6 +33,9 @@ const currentOrg = computed(() =>
   (userOrgs.value || []).find((org) => org.slug === organizationSlug.value)
 );
 const canManage = computed(() => isCommunityManager(currentOrg.value));
+const timeZone = computed(
+  () => currentOrg.value?.timeZone ?? PLATFORM_TIME_ZONE
+);
 const currentUserId = computed(() => session.value?.user.id ?? '');
 
 const {
@@ -558,6 +562,7 @@ const statusLabel = computed(() =>
         <OpportunityView
           :opportunity="opportunity"
           :community-name="currentOrg?.name ?? ''"
+          :time-zone="timeZone"
         />
         <div class="flex flex-col gap-4 lg:sticky lg:top-6">
           <OpportunityPersonCard
@@ -625,6 +630,7 @@ const statusLabel = computed(() =>
       :organizers="organizers ?? []"
       :templates="[]"
       :current-user-id="currentUserId"
+      :time-zone="timeZone"
       :saving="isSaving"
       @save="onEditDetails"
     />
@@ -633,6 +639,7 @@ const statusLabel = computed(() =>
       v-model:open="isApplicationOpen"
       :application="selectedApplication"
       :fields="opportunity.fields"
+      :time-zone="timeZone"
       :pending="isUpdatingStatus"
       @decide="askDecision"
       @interview="isInterviewOpen = true"
@@ -656,6 +663,7 @@ const statusLabel = computed(() =>
         :note="selectedApplication?.statusNote ?? null"
         :organizers="organizers ?? []"
         :default-contact-id="opportunity.postedBy?.userId ?? currentUserId"
+        :time-zone="timeZone"
         :pending="isUpdatingStatus"
         @confirm="scheduleInterview"
       />
@@ -775,6 +783,7 @@ const statusLabel = computed(() =>
       <OpportunityView
         :opportunity="opportunity"
         :community-name="currentOrg?.name ?? ''"
+        :time-zone="timeZone"
       />
 
       <div class="flex flex-col gap-4 lg:sticky lg:top-6">
@@ -782,6 +791,7 @@ const statusLabel = computed(() =>
           v-if="myApplication"
           :application="myApplication"
           :fields="opportunity.fields"
+          :time-zone="timeZone"
           :can-add-to-calendar="isCalendarEnabled"
           :adding-to-calendar="isAddingToCalendar"
           @edit="isApplyOpen = true"

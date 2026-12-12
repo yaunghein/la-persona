@@ -366,6 +366,18 @@ onUnmounted(() => {
           />
         </UFormField>
 
+        <UFormField
+          label="Time Zone"
+          :description="'Interview, deadline and form times use this zone, and new events start in it. Each event can pick its\u00A0own.'"
+          :class="formFieldClass"
+          :ui="{ description: 'mb-2 max-w-lg text-sm text-subtle' }"
+        >
+          <UiTimeZoneField
+            :model-value="form.timeZone"
+            @update:model-value="patch('timeZone', $event)"
+          />
+        </UFormField>
+
         <UFormField label="Founded In" :class="formFieldClass">
           <UInputNumber
             :model-value="form.foundedYear"

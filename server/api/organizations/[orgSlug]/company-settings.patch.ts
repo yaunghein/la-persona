@@ -17,6 +17,14 @@ export default defineEventHandler(async (event) => {
     throw notFound('Company');
   }
   const body = await parseRequestBody(event, UpdateCompanySettingsRequest);
+  if (body.timeZone && body.timeZone !== access.organization.timeZone) {
+    enrichLog(event, {
+      organization: {
+        time_zone: body.timeZone,
+        previous_time_zone: access.organization.timeZone,
+      },
+    });
+  }
   await updateCompanySettings(access.organization.id, body);
   return describeCompanySettings(access.organization.id);
 });

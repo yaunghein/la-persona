@@ -12,8 +12,12 @@ export default defineEventHandler(async (event) => {
     opportunityId,
     'opportunity:read'
   );
-  return getOpportunityDetail(access.record, {
-    userId: access.principal.user.id,
-    canManage: canAccessOrganization(access, 'opportunity:update'),
-  });
+  return getOpportunityDetail(
+    access.record,
+    {
+      userId: access.principal.user.id,
+      canManage: canAccessOrganization(access, 'opportunity:update'),
+    },
+    access.organization.timeZone
+  );
 });

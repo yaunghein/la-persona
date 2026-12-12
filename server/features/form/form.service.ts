@@ -302,6 +302,7 @@ export async function listSubmissions(
 /** Every response, including answers to questions removed since. */
 export async function exportSubmissionsCsv(
   record: FormRecord,
+  timeZone: string,
   sourceId?: string
 ) {
   const { items } = await listFormSubmissions(record.id, { sourceId });
@@ -320,7 +321,7 @@ export async function exportSubmissionsCsv(
         ),
       ],
       ...items.map((item) => [
-        formatEventDateTime(item.submittedAt, 'Asia/Yangon'),
+        formatEventDateTime(item.submittedAt, timeZone),
         item.sourceName,
         ...fields.map((field) =>
           formatFormAnswer(field, item.answers[field.id])

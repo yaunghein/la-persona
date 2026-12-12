@@ -275,6 +275,7 @@ function onRegister(event: { id: string }) {
   <EventCreateSlideover
     v-if="canManageEvents"
     v-model:open="isCreateOpen"
+    :time-zone="currentOrg?.timeZone"
     @created="() => refetch()"
   />
   <EventCreateSlideover

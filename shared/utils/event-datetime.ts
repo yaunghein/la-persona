@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { formatZonedDate, formatZonedTime, startOfZonedDay } from './time-zone';
 
 const TIME_VALUE_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_VALUE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,40 +15,13 @@ function asDate(value: Date | string) {
   return typeof value === 'string' ? new Date(value) : value;
 }
 
-/** Form date + time on the runtime's clock (the organizer's device) as a UTC instant. */
-export function localDateTime(date: string, time: string) {
-  const [year = 0, month = 1, day = 1] = date.split('-').map(Number);
-  const [hours = 0, minutes = 0] = time.split(':').map(Number);
-  return new Date(year, month - 1, day, hours, minutes, 0, 0);
-}
-
-// Formatters below use the runtime's timezone; call them in the browser.
-
-export function formatEventDateLabel(startsAt: Date | string) {
-  return format(asDate(startsAt), 'd MMM yyyy');
-}
-
-export function formatEventWeekdayDateLabel(startsAt: Date | string) {
-  return format(asDate(startsAt), 'EEE, d MMM yyyy');
-}
-
-export function formatEventTimeValue(startsAt: Date | string) {
-  return format(asDate(startsAt), 'HH:mm');
-}
-
-export function formatEventTimeLabel(startsAt: Date | string) {
-  return format(asDate(startsAt), 'h:mm a');
-}
-
+/** "12 Dec 2026\n6:00 PM - 9:00 PM" in the event's zone. */
 export function formatEventDateTimeRange(
   startsAt: Date | string,
-  endsAt: Date | string
+  endsAt: Date | string,
+  timeZone: string
 ) {
-  return `${formatEventDateLabel(startsAt)}\n${formatEventTimeLabel(startsAt)} - ${formatEventTimeLabel(endsAt)}`;
-}
-
-export function formatEventDateValue(startsAt: Date | string) {
-  return format(asDate(startsAt), 'yyyy-MM-dd');
+  return `${formatZonedDate(startsAt, timeZone)}\n${formatZonedTime(startsAt, timeZone)} - ${formatZonedTime(endsAt, timeZone)}`;
 }
 
 export type EventPhase = 'before' | 'live' | 'past';
@@ -66,62 +39,6 @@ export function eventPhase(
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** True for an IANA zone name the runtime knows, e.g. "Asia/Yangon". */
-export function isTimeZone(value: string) {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * The organizer's device zone, which is how the event form reads its times.
- * TODO: add a time zone picker for events outside the organizer's zone. That
- * needs the form to parse and prefill times in the chosen zone (e.g.
- * @date-fns/tz), timeZone on UpdateEventRequest, and event pages to show
- * times in the event's zone instead of the viewer's.
- */
-export function deviceTimeZone() {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
-
-/** Milliseconds `timeZone` is ahead of UTC at `date`. */
-function timeZoneOffsetMs(date: Date, timeZone: string) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })
-      .formatToParts(date)
-      .map((part) => [part.type, Number(part.value)])
-  );
-  const wallClock = Date.UTC(
-    parts.year!,
-    parts.month! - 1,
-    parts.day!,
-    parts.hour!,
-    parts.minute!,
-    parts.second!
-  );
-  return wallClock - Math.floor(date.getTime() / 1000) * 1000;
-}
-
-/** Midnight at the start of `date`'s calendar day in `timeZone`. */
-function startOfZonedDay(date: Date, timeZone: string) {
-  const offset = timeZoneOffsetMs(date, timeZone);
-  return new Date(
-    Math.floor((date.getTime() + offset) / DAY_MS) * DAY_MS - offset
-  );
-}
 
 /** Check-in opens at midnight in the event's zone on the start day and closes when the event ends. */
 export function checkInPhase(

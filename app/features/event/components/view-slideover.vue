@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { EventListItemDTO } from '~~/shared/contracts/event';
+import { registrationBlockReason } from '~~/shared/utils/event-datetime';
 import {
-  formatEventTimeLabel,
-  formatEventWeekdayDateLabel,
-  registrationBlockReason,
-} from '~~/shared/utils/event-datetime';
+  formatZonedTime,
+  formatZonedWeekdayDate,
+  viewerTimeZoneSuffix,
+} from '~~/shared/utils/time-zone';
 import { eventGalleryImages } from '~~/shared/utils/event-media';
 
 const props = defineProps<{
@@ -24,15 +25,16 @@ const galleryImages = computed(() => {
 
 const details = computed(() => {
   if (!props.event) return [];
+  const { startsAt, endsAt, timeZone } = props.event;
 
   return [
     {
       label: 'Date',
-      value: formatEventWeekdayDateLabel(props.event.startsAt),
+      value: formatZonedWeekdayDate(startsAt, timeZone),
     },
     {
       label: 'Time',
-      value: `${formatEventTimeLabel(props.event.startsAt)} – ${formatEventTimeLabel(props.event.endsAt)}`,
+      value: `${formatZonedTime(startsAt, timeZone)} – ${formatZonedTime(endsAt, timeZone)}${viewerTimeZoneSuffix(startsAt, timeZone)}`,
     },
     {
       label: 'Location',

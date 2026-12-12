@@ -15,8 +15,11 @@ import {
   checkInPhase,
   eventPhase,
   formatEventDateTimeRange,
-  formatEventDateValue,
 } from '~~/shared/utils/event-datetime';
+import {
+  viewerTimeZoneSuffix,
+  zonedDateValue,
+} from '~~/shared/utils/time-zone';
 
 definePageMeta({
   layout: 'platform',
@@ -83,10 +86,11 @@ const eventDetail = computed<CommunityEventDetailData | null>(() => {
         ? 'past'
         : 'upcoming',
     overview: {
-      dateTime: formatEventDateTimeRange(
+      dateTime: `${formatEventDateTimeRange(
         event.value.startsAt,
-        event.value.endsAt
-      ),
+        event.value.endsAt,
+        event.value.timeZone
+      )}${viewerTimeZoneSuffix(event.value.startsAt, event.value.timeZone)}`,
       place: event.value.location,
       registrationStatus: event.value.registrationMode,
       registrations: event.value.overview.registrations,
@@ -99,7 +103,7 @@ const eventDetail = computed<CommunityEventDetailData | null>(() => {
     attendees: attendees.value ?? [],
     settings: {
       title: event.value.title,
-      date: formatEventDateValue(event.value.startsAt),
+      date: zonedDateValue(event.value.startsAt, event.value.timeZone),
       location: event.value.location,
       registration: event.value.registrationMode,
       approval: event.value.approvalMode,

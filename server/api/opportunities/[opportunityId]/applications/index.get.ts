@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     event,
     OpportunityRouteParams
   );
-  const { record } = await authorizeOpportunityAccess(
+  const { record, organization } = await authorizeOpportunityAccess(
     event,
     opportunityId,
     'opportunityApplication:read'
@@ -28,7 +28,10 @@ export default defineEventHandler(async (event) => {
     return listApplicationsPage(record, query);
   }
 
-  const { csv, rows } = await exportApplicationsCsv(record);
+  const { csv, rows } = await exportApplicationsCsv(
+    record,
+    organization.timeZone
+  );
   enrichLog(event, {
     audit: 'opportunity_applications_export',
     export: { kind: 'opportunity_applications', rows },

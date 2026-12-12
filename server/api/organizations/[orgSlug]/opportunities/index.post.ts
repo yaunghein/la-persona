@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   );
   const request = await parseRequestBody(event, CreateOpportunityRequest);
   const created = await createOpportunity(
-    organization.id,
+    organization,
     principal.user.id,
     request
   );

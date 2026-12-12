@@ -8,6 +8,7 @@ import {
   event as eventTable,
   invitation,
   member,
+  opportunity,
   organization,
   session,
   user,
@@ -53,8 +54,43 @@ export async function updateOrganizationProfile(
       name: organization.name,
       logo: organization.logo,
       brandColor: organization.brandColor,
+      timeZone: organization.timeZone,
     });
   return row ?? null;
+}
+
+/**
+ * Saves a new zone and keeps every opportunity deadline on its calendar day:
+ * `closesAt` (midnight after the deadline in the old zone) moves to midnight
+ * after the same day in the new zone.
+ */
+export async function updateOrganizationTimeZone(
+  organizationId: string,
+  timeZone: string
+) {
+  await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ timeZone: organization.timeZone })
+      .from(organization)
+      .where(eq(organization.id, organizationId))
+      .for('update');
+    if (!current || current.timeZone === timeZone) return;
+    await tx
+      .update(organization)
+      .set({ timeZone })
+      .where(eq(organization.id, organizationId));
+    await tx
+      .update(opportunity)
+      .set({
+        closesAt: sql`(((${opportunity.closesAt} - interval '1 millisecond') at time zone ${current.timeZone})::date + 1)::timestamp at time zone ${timeZone}`,
+      })
+      .where(
+        and(
+          eq(opportunity.organizationId, organizationId),
+          sql`${opportunity.closesAt} is not null`
+        )
+      );
+  });
 }
 
 /** Every organization the user belongs to, with their role. */
@@ -66,6 +102,7 @@ export function listUserOrganizations(userId: string) {
       slug: organization.slug,
       logo: organization.logo,
       type: organization.type,
+      timeZone: organization.timeZone,
       role: member.role,
     })
     .from(organization)

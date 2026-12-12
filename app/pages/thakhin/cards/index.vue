@@ -14,6 +14,7 @@ import {
 } from '~~/shared/contracts/media';
 import { cardImageSlug, isCardImageKeyFor } from '~~/shared/utils/card-image';
 import { resolvedPhoneFields } from '~~/shared/utils/phone';
+import { PLATFORM_TIME_ZONE, zonedDateTime } from '~~/shared/utils/time-zone';
 import {
   matchesBillingFilter,
   matchesSubscriptionFilter,
@@ -626,7 +627,12 @@ async function onExtend() {
           ? { kind: 'trial' as const, months: extendMonths.value }
           : {
               kind: 'trial' as const,
-              endAt: new Date(`${extendEndDate.value}T23:59:59`).toISOString(),
+              // The end of that day in the platform zone, whatever the admin's device says.
+              endAt: zonedDateTime(
+                extendEndDate.value,
+                '23:59:59',
+                PLATFORM_TIME_ZONE
+              ).toISOString(),
             };
     await adminApi.addCardPeriod(card.id, body);
     await invalidateAdmin();

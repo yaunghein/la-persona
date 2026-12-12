@@ -11,7 +11,11 @@ import {
 /** Responses page by page, or all of them as CSV (`Accept: text/csv`). */
 export default defineEventHandler(async (event) => {
   const { formId } = await parseRouteParams(event, FormRouteParams);
-  const { record } = await authorizeFormAccess(event, formId, 'form:read');
+  const { record, organization } = await authorizeFormAccess(
+    event,
+    formId,
+    'form:read'
+  );
   const query = await parseRequestQuery(event, FormSubmissionsQuery);
   if (!prefersCsv(event)) {
     enrichLog(event, {
@@ -21,7 +25,11 @@ export default defineEventHandler(async (event) => {
     return listSubmissions(record, query);
   }
 
-  const { csv, rows } = await exportSubmissionsCsv(record, query.sourceId);
+  const { csv, rows } = await exportSubmissionsCsv(
+    record,
+    organization.timeZone,
+    query.sourceId
+  );
   enrichLog(event, {
     audit: 'form_submissions_export',
     export: { kind: 'form_submissions', rows, source_id: query.sourceId },

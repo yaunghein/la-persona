@@ -17,6 +17,8 @@ import {
 const props = defineProps<{
   application: MyApplication;
   fields: FormField[];
+  /** The community's zone, which the interview time is shown in. */
+  timeZone: string;
   canAddToCalendar?: boolean;
   addingToCalendar?: boolean;
 }>();
@@ -211,7 +213,7 @@ const interview = computed(() => props.application.interview);
           >
             <span class="text-sm text-subtle">When</span>
             <span class="text-right text-sm font-bold text-ink">{{
-              interviewTimeLabel(interview.at)
+              interviewTimeLabel(interview.at, timeZone)
             }}</span>
           </div>
           <div

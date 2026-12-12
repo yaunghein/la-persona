@@ -23,6 +23,8 @@ type Decision = Exclude<
 const props = defineProps<{
   application: OpportunityApplicationRow | null;
   fields: FormField[];
+  /** The community's zone, which the interview time is shown in. */
+  timeZone: string;
   pending?: boolean;
 }>();
 
@@ -182,7 +184,7 @@ function fileAnswer(field: FormField) {
           >
             <span class="text-sm text-subtle">When</span>
             <span class="text-sm font-bold text-ink">{{
-              interviewTimeLabel(application.interview.at)
+              interviewTimeLabel(application.interview.at, timeZone)
             }}</span>
           </div>
           <div

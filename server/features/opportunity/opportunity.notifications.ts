@@ -17,6 +17,7 @@ import {
 } from '~~/shared/contracts/opportunity';
 import { emailBrand } from '~~/shared/utils/email-brand';
 import { opportunityAbsoluteUrl } from '~~/shared/utils/routes';
+import { timeZoneName } from '~~/shared/utils/time-zone';
 
 type EmailContent = {
   subject: string;
@@ -40,6 +41,7 @@ type OpportunityContext = {
     slug: string;
     logo: string | null;
     brandColor: string | null;
+    timeZone: string;
   };
 };
 
@@ -126,13 +128,14 @@ type InterviewEmailDetails = {
   contact: { name: string; email: string; phone: string | null } | null;
 };
 
-function interviewRows(interview: InterviewEmailDetails) {
+function interviewRows(interview: InterviewEmailDetails, timeZone: string) {
   const rows = [
     { label: 'Format', value: INTERVIEW_FORMAT_LABELS[interview.format] },
     {
       label: 'When',
+      // Named, because the applicant's own clock may differ from the community's.
       value: interview.at
-        ? formatEventDateTime(interview.at, 'Asia/Yangon')
+        ? `${formatEventDateTime(interview.at, timeZone)} (${timeZoneName(timeZone, interview.at)})`
         : 'To be arranged. The organizer will contact you.',
     },
   ];
@@ -208,7 +211,7 @@ export function sendApplicationStatusUpdate(
       bodyText: update.isInterviewUpdate
         ? `${context.organization.name} updated your interview for ${at(context)}. Here are the latest details.`
         : `Exciting news! ${context.organization.name} invited you to interview for ${at(context)}. Here's everything you need. We're rooting for you.`,
-      details: interviewRows(update.interview),
+      details: interviewRows(update.interview, context.organization.timeZone),
       note: update.note,
       buttonLabel: 'VIEW YOUR APPLICATION',
       reason: applicantReason(context),

@@ -87,6 +87,7 @@ function toEventValues(request: UpdateEventRequest) {
     photoUrls: request.photoUrls,
     registrationMode: request.registrationMode,
     approvalMode: request.approvalMode,
+    timeZone: request.timeZone,
   };
 }
 
@@ -135,16 +136,17 @@ export async function describeEvent(
   };
 }
 
+/** Without a chosen zone, a new event takes its organization's. */
 export async function createEvent(
-  organizationId: string,
+  organization: { id: string; timeZone: string },
   creatorUserId: string,
   request: CreateEventRequest
 ) {
   const inserted = await insertEvent({
-    organizationId,
+    organizationId: organization.id,
     userId: creatorUserId,
     ...toEventValues(request),
-    timeZone: request.timeZone,
+    timeZone: request.timeZone ?? organization.timeZone,
   });
   if (!inserted) throw new Error('Event insert returned no row.');
   return toEventDTO(inserted);
