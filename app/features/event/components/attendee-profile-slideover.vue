@@ -227,7 +227,7 @@ function onViewPersona() {
             </h2>
             <p
               v-if="attendee.role || attendee.company"
-              class="flex items-center justify-center gap-x-2 text-xs text-subtle"
+              class="flex items-center justify-center gap-x-2 text-[0.8125rem] text-subtle"
             >
               <span v-if="attendee.role">{{ attendee.role }}</span>
               <span v-if="attendee.role && attendee.company" aria-hidden="true"
@@ -235,7 +235,7 @@ function onViewPersona() {
               >
               <span v-if="attendee.company">{{ attendee.company }}</span>
             </p>
-            <p v-if="attendee.email" class="text-xs text-subtle">
+            <p v-if="attendee.email" class="text-[0.8125rem] text-subtle">
               {{ attendee.email }}
             </p>
             <div

@@ -51,7 +51,7 @@ defineProps<{
         </p>
         <p
           v-if="person.position || person.company"
-          class="flex flex-wrap items-center gap-x-2 text-xs text-subtle"
+          class="flex flex-wrap items-center gap-x-2 text-[0.8125rem] text-subtle"
         >
           <span v-if="person.position">{{ person.position }}</span>
           <span v-if="person.position && person.company" aria-hidden="true"

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { StoredImageReference } from '~~/shared/contracts/card';
+import type { ImageDimensions } from '~~/shared/contracts/event';
 import type { OrganizationType } from '~~/shared/utils/constants';
 
 export const FORM_FIELD_TYPES = [
@@ -382,6 +383,8 @@ export type PublicForm = {
   description: string;
   submitLabel: string | null;
   imageUrl: string | null;
+  /** Lets the page reserve the banner's height before the file loads. */
+  imageSize: ImageDimensions | null;
   fields: FormField[];
   closedReason: FormClosedReason | null;
   /** Sent back on submit so a form edited mid-visit asks for a refresh. */

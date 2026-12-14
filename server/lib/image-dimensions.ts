@@ -56,17 +56,21 @@ async function loadImageSize(stored: string): Promise<ImageDimensions | null> {
     if (key.startsWith('/')) {
       const file = localImageFile(key);
       if (!file) return null;
-      return await sizeFromRanges((start, end) => readFileRange(file, start, end));
+      return await sizeFromRanges((start, end) =>
+        readFileRange(file, start, end)
+      );
     }
     if (/^https?:/i.test(key)) return null;
-    return await sizeFromRanges((start, end) => readObjectRange(key, start, end));
+    return await sizeFromRanges((start, end) =>
+      readObjectRange(key, start, end)
+    );
   } catch {
     return null;
   }
 }
 
-/** Intrinsic display size for each stored event image, keyed by the stored value. */
-export async function readEventImageSizes(keys: string[]) {
+/** Intrinsic display size for each stored image, keyed by the stored value. */
+export async function readImageSizes(keys: string[]) {
   const unique = [...new Set(keys.map((key) => key.trim()).filter(Boolean))];
   const pairs = await Promise.all(
     unique.map(async (key) => {

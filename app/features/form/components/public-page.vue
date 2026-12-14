@@ -326,11 +326,16 @@ function reloadPage() {
             </div>
 
             <header class="flex flex-col gap-4 border-b border-line pb-8">
-              <img
+              <UiSkeletonImage
                 v-if="form.imageUrl"
                 :src="form.imageUrl"
                 alt=""
-                class="mb-2 aspect-[1/0.25] w-full rounded-lg bg-raised object-cover"
+                class="mb-2 h-auto max-h-96 min-h-32 w-full rounded-lg object-cover"
+                :style="
+                  form.imageSize && {
+                    aspectRatio: `${form.imageSize.width} / ${form.imageSize.height}`,
+                  }
+                "
               />
               <div class="flex flex-col gap-2">
                 <h1
@@ -353,14 +358,14 @@ function reloadPage() {
                     ? ROUTES.COMMUNITY.PUBLIC(form.organization.slug)
                     : undefined
                 "
-                class="mt-1 flex w-fit max-w-full items-center gap-2 text-xs text-subtle"
+                class="mt-1 flex w-fit max-w-full items-center gap-3 text-sm text-subtle"
                 :class="isCommunity && 'group cursor-pointer'"
               >
                 <UAvatar
                   :src="form.organization.logoUrl || undefined"
                   :alt="form.organization.name"
                   icon="i-lucide-users"
-                  :ui="{ root: 'size-5 bg-raised', icon: 'size-3 text-subtle' }"
+                  :ui="{ root: 'size-8 bg-raised', icon: 'size-4 text-subtle' }"
                 />
                 <span class="min-w-0 truncate">
                   By
@@ -402,10 +407,6 @@ function reloadPage() {
               :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
               class="h-13 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
             />
-            <p class="text-center text-xs text-subtle">
-              Your answers are shared with
-              {{ form.organization.name }}.
-            </p>
             <UiPoweredByLaPersona v-if="!isCompany" />
           </div>
         </div>

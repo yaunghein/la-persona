@@ -100,6 +100,7 @@ export function toPublicForm(context: {
   };
   submissionCount: number;
   isViewerMember: boolean;
+  imageSize: PublicForm['imageSize'];
 }): PublicForm {
   const { source, form, organization } = context;
   const closedReason = source.archivedAt
@@ -115,6 +116,7 @@ export function toPublicForm(context: {
     description: form.description,
     submitLabel: form.submitLabel,
     imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
+    imageSize: context.imageSize,
     fields: closedReason ? [] : fields,
     closedReason,
     version: form.updatedAt.toISOString(),

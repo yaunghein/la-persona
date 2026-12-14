@@ -179,13 +179,14 @@ defineExpose({ isDirty, isUploadingImage, save, discard });
           <p class="text-sm font-medium text-ink">Image</p>
           <!-- Same frame and centered controls as the community cover image. -->
           <div
-            class="group relative aspect-[1/0.25] w-full overflow-hidden rounded-lg border border-raised bg-canvas"
+            class="group relative w-full overflow-hidden rounded-lg border border-raised bg-canvas"
+            :class="!image && 'aspect-[1/0.4]'"
           >
-            <img
+            <UiSkeletonImage
               v-if="image"
               :src="image.previewUrl"
               alt=""
-              class="size-full object-cover"
+              class="block h-auto max-h-96 min-h-32 w-full object-cover"
             />
             <!-- 4px in from an 8px corner, so a 4px corner of its own. Over an
                  image, controls show on hover with a mouse and always on touch. -->

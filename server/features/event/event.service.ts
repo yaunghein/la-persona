@@ -64,7 +64,7 @@ import { verifyTurnstileToken } from '~~/server/lib/turnstile';
 import type { EventRegistrationSource } from '~~/server/db/schema';
 import { toCsv } from '~~/server/lib/csv';
 import { sanitizeRichText } from '~~/server/lib/html-sanitizer';
-import { readEventImageSizes } from '~~/server/lib/image-dimensions';
+import { readImageSizes } from '~~/server/lib/image-dimensions';
 import {
   compareCheckedInDesc,
   type AddToGoogleCalendarResult,
@@ -842,7 +842,7 @@ export async function describePublicEvent(
     countCountedRegistrations(eventId),
     // The page shows up to 7 faces, then a plus.
     listRecentAttendees(eventId, row.event.organizationId, 7),
-    readEventImageSizes([row.event.coverUrl, ...(row.event.photoUrls ?? [])]),
+    readImageSizes([row.event.coverUrl, ...(row.event.photoUrls ?? [])]),
   ]);
   return {
     ...toEventDTO(row.event),

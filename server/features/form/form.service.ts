@@ -31,6 +31,7 @@ import {
   toPublicForm,
 } from '~~/server/features/form/form.mapper';
 import { sendFormResponseToOrganizer } from '~~/server/features/form/form.notifications';
+import { readImageSizes } from '~~/server/lib/image-dimensions';
 import {
   FILE_EXTENSIONS,
   fileKeysOf,
@@ -430,10 +431,18 @@ export async function getPublicForm(
   viewerUserId: string | null
 ) {
   const context = await loadPublicSource(sourceId);
-  const isViewerMember = viewerUserId
-    ? !!(await findMembership(viewerUserId, context.form.organizationId))
-    : false;
-  return toPublicForm({ ...context, isViewerMember });
+  const imageKey = context.form.imageKey;
+  const [membership, imageSizes] = await Promise.all([
+    viewerUserId
+      ? findMembership(viewerUserId, context.form.organizationId)
+      : null,
+    readImageSizes(imageKey ? [imageKey] : []),
+  ]);
+  return toPublicForm({
+    ...context,
+    isViewerMember: !!membership,
+    imageSize: (imageKey && imageSizes[imageKey]) || null,
+  });
 }
 
 function assertAccepting(
