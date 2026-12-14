@@ -319,17 +319,28 @@ function closeInfo() {
         @select="(_event, row) => openProfile(row.original)"
       >
         <template #name-cell="{ row }">
-          <div class="flex flex-col gap-0.5">
-            <!-- Lowercase first: CSS capitalize alone leaves ALL-CAPS text untouched -->
-            <span
-              class="font-medium text-ink"
-              :class="{ capitalize: !row.original.name.includes('@') }"
-            >
-              {{ row.original.name.toLowerCase() }}
-            </span>
-            <span class="text-sm text-subtle capitalize">{{
-              row.original.role.toLowerCase()
-            }}</span>
+          <div class="flex items-center gap-3">
+            <UAvatar
+              :src="
+                resolveObjectStorageUrl(row.original.avatarUrl) || undefined
+              "
+              :alt="row.original.name"
+              icon="i-lucide-user"
+              class="shrink-0"
+              :ui="{ root: 'size-9 bg-raised', icon: 'size-4 text-subtle' }"
+            />
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <!-- Lowercase first: CSS capitalize alone leaves ALL-CAPS text untouched -->
+              <span
+                class="font-medium text-ink"
+                :class="{ capitalize: !row.original.name.includes('@') }"
+              >
+                {{ row.original.name.toLowerCase() }}
+              </span>
+              <span class="text-sm text-subtle capitalize">{{
+                row.original.role.toLowerCase()
+              }}</span>
+            </div>
           </div>
         </template>
         <template #memberRole-cell="{ row }">
