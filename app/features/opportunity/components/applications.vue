@@ -130,7 +130,7 @@ const statusEmptyState = computed(() =>
 
 function fileAnswer(row: OpportunityApplicationRow, field: FormField) {
   const answer = row.answers[field.id];
-  return answer && typeof answer === 'object' && !Array.isArray(answer)
+  return field.type === 'file' && answer
     ? (answer as FormFileAnswerSummary)
     : null;
 }

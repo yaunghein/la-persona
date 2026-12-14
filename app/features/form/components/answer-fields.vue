@@ -117,6 +117,12 @@ function pickGridColumn(
   answers.value[field.id] = picks;
 }
 
+function clearGridRow(field: FormField, row: FormFieldOption) {
+  const picks = { ...(answers.value[field.id] as FormGridAnswer) };
+  delete picks[row.id];
+  answers.value[field.id] = picks;
+}
+
 function onFileChange(field: FormField, event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -279,12 +285,30 @@ function onFileChange(field: FormField, event: Event) {
             :aria-labelledby="`grid-row-${field.id}-${row.id}`"
             class="grid grid-cols-(--grid-template) items-stretch border-t border-line"
           >
-            <span
-              :id="`grid-row-${field.id}-${row.id}`"
-              class="sticky left-0 z-1 flex items-center border-r border-line bg-surface py-3 pr-3 text-sm break-words text-ink"
+            <div
+              class="sticky left-0 z-1 flex flex-col items-start justify-center gap-0.5 border-r border-line bg-surface py-3 pr-3"
             >
-              {{ row.label }}
-            </span>
+              <span
+                :id="`grid-row-${field.id}-${row.id}`"
+                class="text-sm break-words text-ink"
+              >
+                {{ row.label }}
+              </span>
+              <!-- A picked radio can't be unpicked, so optional rows get a way back. -->
+              <button
+                v-if="
+                  field.type === 'radio_grid' &&
+                  !field.required &&
+                  gridPicks(field, row).length
+                "
+                type="button"
+                class="cursor-pointer text-xs text-subtle underline-offset-2 hover:text-ink hover:underline"
+                :aria-label="`Clear ${row.label}`"
+                @click="clearGridRow(field, row)"
+              >
+                Clear
+              </button>
+            </div>
             <label
               v-for="column in field.options"
               :key="column.id"

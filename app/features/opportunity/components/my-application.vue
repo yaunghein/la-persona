@@ -91,7 +91,7 @@ const answeredFields = computed(() =>
 
 function fileAnswer(field: FormField) {
   const answer = props.application.answers[field.id];
-  return answer && typeof answer === 'object' && !Array.isArray(answer)
+  return field.type === 'file' && answer
     ? (answer as FormFileAnswerSummary)
     : null;
 }
