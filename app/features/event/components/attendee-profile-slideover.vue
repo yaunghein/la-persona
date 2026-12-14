@@ -1,5 +1,10 @@
 <script setup lang="ts">
 import type { EventAttendee } from '~~/shared/contracts/event';
+import {
+  formatFormAnswer,
+  visibleFormFields,
+  type FormField,
+} from '~~/shared/contracts/form';
 import { formatDateLabel, formatTimeLabel } from '~~/shared/utils/datetime';
 import { internationalPhone } from '~~/shared/utils/phone';
 
@@ -7,9 +12,110 @@ defineOptions({ name: 'CommunityEventAttendeeProfileSlideover' });
 
 const props = defineProps<{
   attendee: EventAttendee | null;
+  /** The event's registration questions. */
+  fields: FormField[];
   /** Organizers attach labels; volunteers only see them. */
   canEditLabels?: boolean;
+  /** Organizers approve or decline a pending registration from here. */
+  canReview?: boolean;
+  reviewing?: boolean;
 }>();
+
+const emit = defineEmits<{
+  approve: [attendee: EventAttendee];
+  decline: [attendee: EventAttendee];
+}>();
+
+const isReviewable = computed(
+  () => !!props.canReview && props.attendee?.status === 'pending'
+);
+
+type ProfileRow = {
+  label: string;
+  value: string;
+  /** Long text reads better under its label than squeezed to the right. */
+  stacked?: boolean;
+};
+
+const STATUS_LABELS: Record<EventAttendee['status'], string> = {
+  pending: 'Pending approval',
+  registered: 'Registered',
+  checked_in: 'Checked in',
+  declined: 'Declined',
+};
+
+const sections = computed(() => {
+  const attendee = props.attendee;
+  if (!attendee) return [];
+
+  const registration: ProfileRow[] = [
+    { label: 'Status', value: STATUS_LABELS[attendee.status] },
+    {
+      label: 'Registered',
+      value: attendee.registeredAt
+        ? formatDateLabel(attendee.registeredAt)
+        : '—',
+    },
+    {
+      label: 'Checked In',
+      value: attendee.checkedInAt ? formatTimeLabel(attendee.checkedInAt) : '—',
+    },
+  ];
+  if (attendee.status === 'declined') {
+    registration.push({
+      label: 'Declined because',
+      value: attendee.declineReason || '—',
+      stacked: true,
+    });
+  }
+
+  const answers: ProfileRow[] = visibleFormFields(props.fields).map(
+    (field) => ({
+      label: field.label,
+      value: formatFormAnswer(field, attendee.answers[field.id]) || '—',
+      stacked: true,
+    })
+  );
+
+  const person: { title: string; rows: ProfileRow[] } = attendee.hasEmail
+    ? {
+        title: 'Community',
+        rows: [
+          { label: 'Membership', value: attendee.membershipStatus },
+          {
+            label: 'Joined',
+            value: attendee.joinedAt ? formatDateLabel(attendee.joinedAt) : '—',
+          },
+          { label: 'Events Attended', value: String(attendee.eventsAttended) },
+          {
+            label: 'Connections Made',
+            value: String(attendee.connectionsMade),
+          },
+        ],
+      }
+    : {
+        title: 'Walk-in Details',
+        rows: [
+          {
+            label: 'Phone',
+            value: attendee.phone
+              ? internationalPhone(attendee.phone, attendee.phoneCountryCode)
+              : '—',
+          },
+          { label: 'Job Title', value: attendee.role || '—' },
+          { label: 'Company', value: attendee.company || '—' },
+          { label: 'Note', value: attendee.note || '—', stacked: true },
+        ],
+      };
+
+  return [
+    { title: 'Event Registration', rows: registration },
+    ...(answers.length
+      ? [{ title: 'Registration Answers', rows: answers }]
+      : []),
+    person,
+  ];
+});
 
 const open = defineModel<boolean>('open', { default: false });
 
@@ -21,6 +127,8 @@ const { data: labels, isLoading: isLabelsLoading } = useAttendeeLabelsQuery(
 const { mutateAsync: replaceLabels } = useReplaceRegistrationLabelsMutation();
 const { mutateAsync: createLabel } =
   useCreateAttendeeLabelMutation(organizationSlug);
+
+const isLabelsOpen = ref(false);
 
 const labelIds = computed(
   () => props.attendee?.labels.map((label) => label.id) ?? []
@@ -140,70 +248,31 @@ function onViewPersona() {
           </div>
         </div>
 
-        <section v-if="!attendee.hasEmail">
-          <h3 class="pb-3 text-sm font-medium text-ink">Walk-in Details</h3>
-          <div
-            class="flex items-center justify-between border-b border-line px-4 py-3"
-          >
-            <span class="text-sm text-subtle">Phone</span>
-            <span class="text-sm font-bold text-ink">{{
-              attendee.phone
-                ? internationalPhone(attendee.phone, attendee.phoneCountryCode)
-                : '—'
-            }}</span>
-          </div>
-          <div class="flex flex-col gap-1 px-4 py-3">
-            <span class="text-sm text-subtle">Note</span>
-            <p class="text-sm whitespace-pre-line text-ink">
-              {{ attendee.note || '—' }}
-            </p>
-          </div>
-        </section>
-
-        <div v-else>
-          <div
-            class="flex items-center justify-between border-b border-line px-4 py-3"
-          >
-            <span class="text-sm text-subtle">Membership Status</span>
-            <span class="text-sm font-bold text-ink">{{
-              attendee.membershipStatus
-            }}</span>
-          </div>
-          <div class="flex items-center justify-between px-4 py-3">
-            <span class="text-sm text-subtle">Joined</span>
-            <span class="text-sm font-bold text-ink">{{
-              attendee.joinedAt ? formatDateLabel(attendee.joinedAt) : '—'
-            }}</span>
-          </div>
-        </div>
-
-        <section>
-          <h3 class="pb-3 text-sm font-medium text-ink">Event Registration</h3>
-          <div
-            class="flex items-center justify-between border-b border-line px-4 py-3"
-          >
-            <span class="text-sm text-subtle">Registered</span>
-            <span class="text-sm font-bold text-ink">{{
-              attendee.registeredAt
-                ? formatDateLabel(attendee.registeredAt)
-                : '—'
-            }}</span>
-          </div>
-          <div class="flex items-center justify-between px-4 py-3">
-            <span class="text-sm text-subtle">Checked In</span>
-            <span class="text-sm font-bold text-ink">
-              {{
-                attendee.checkedInAt
-                  ? formatTimeLabel(attendee.checkedInAt)
-                  : '—'
-              }}
-            </span>
-          </div>
+        <section v-for="section in sections" :key="section.title">
+          <h3 class="pb-3 text-sm font-medium text-ink">
+            {{ section.title }}
+          </h3>
+          <dl class="flex flex-col divide-y divide-line">
+            <div
+              v-for="row in section.rows"
+              :key="row.label"
+              class="flex gap-x-4 gap-y-1 px-4 py-3"
+              :class="row.stacked ? 'flex-col' : 'items-start justify-between'"
+            >
+              <dt class="min-w-0 text-sm text-subtle">{{ row.label }}</dt>
+              <dd
+                class="min-w-0 text-sm font-bold wrap-break-word whitespace-pre-line text-ink"
+                :class="!row.stacked && 'max-w-3/5 text-right'"
+              >
+                {{ row.value }}
+              </dd>
+            </div>
+          </dl>
         </section>
 
         <section v-if="canEditLabels || attendee.labels.length">
           <h3 class="pb-3 text-sm font-medium text-ink">Labels</h3>
-          <div class="flex flex-col gap-3 px-4">
+          <div class="flex flex-col gap-3">
             <UiLabelSelect
               v-if="canEditLabels"
               :model-value="labelIds"
@@ -211,12 +280,14 @@ function onViewPersona() {
               :loading="isLabelsLoading"
               placeholder="Add labels"
               creatable
+              manageable
               class="w-full"
               :ui="{
                 base: 'h-10 rounded-[4px] border-line bg-raised text-sm text-ink',
               }"
               @update:model-value="saveLabels"
               @create="addNewLabel"
+              @manage="isLabelsOpen = true"
             />
             <div v-if="attendee.labels.length" class="flex flex-wrap gap-1.5">
               <UiLabelChip
@@ -225,34 +296,46 @@ function onViewPersona() {
                 :label="label"
               />
             </div>
-            <p class="text-xs leading-relaxed text-subtle">
-              For this event only. Organizers and volunteers see labels;
-              attendees never&nbsp;do.
-            </p>
-          </div>
-        </section>
-
-        <section v-if="attendee.hasEmail">
-          <h3 class="pb-3 text-sm font-medium text-ink">Community Activity</h3>
-          <div
-            class="flex items-center justify-between border-b border-line px-4 py-3"
-          >
-            <span class="text-sm text-subtle">Events Attended</span>
-            <span class="text-sm font-bold text-ink">{{
-              attendee.eventsAttended
-            }}</span>
-          </div>
-          <div class="flex items-center justify-between px-4 py-3">
-            <span class="text-sm text-subtle">Connections Made</span>
-            <span class="text-sm font-bold text-ink">{{
-              attendee.connectionsMade
-            }}</span>
           </div>
         </section>
       </div>
     </template>
 
-    <template v-if="attendee?.hasEmail" #footer>
+    <template v-if="attendee && isReviewable" #footer>
+      <div class="flex w-full items-center justify-between gap-3">
+        <UTooltip v-if="attendee.hasEmail" text="View Persona Card">
+          <UButton
+            icon="i-lucide-eye"
+            color="neutral"
+            variant="ghost"
+            size="xl"
+            class="cursor-pointer rounded-full text-muted"
+            aria-label="View Persona Card"
+            :to="personaCardUrl"
+            :target="personaCardUrl ? '_blank' : undefined"
+            @click="onViewPersona"
+          />
+        </UTooltip>
+        <div class="ml-auto flex items-center gap-2">
+          <UButton
+            label="Decline"
+            color="neutral"
+            class="h-10 cursor-pointer rounded-full bg-raised px-6 text-sm font-medium text-ink hover:bg-line"
+            :disabled="reviewing"
+            @click="emit('decline', attendee)"
+          />
+          <UButton
+            label="Approve"
+            color="neutral"
+            class="h-10 cursor-pointer justify-center rounded-full bg-ink px-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+            :loading="reviewing"
+            @click="emit('approve', attendee)"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-else-if="attendee?.hasEmail" #footer>
       <div class="flex w-full justify-end">
         <UButton
           label="View Persona Card"
@@ -266,4 +349,10 @@ function onViewPersona() {
       </div>
     </template>
   </USlideover>
+
+  <EventAttendeeLabelsSlideover
+    v-if="canEditLabels"
+    v-model:open="isLabelsOpen"
+    :organization-slug="organizationSlug"
+  />
 </template>

@@ -77,6 +77,11 @@ function displayAvatar(attendee: EventAttendee) {
   return resolveObjectStorageUrl(raw);
 }
 
+function onCardClick(event: MouseEvent, attendee: EventAttendee) {
+  if ((event.target as HTMLElement).closest('button, a')) return;
+  emit('select', attendee);
+}
+
 async function checkIn(attendee: EventAttendee) {
   if (props.checkInPhase !== 'live' || checkingInId.value) return;
   if (attendee.status !== 'registered') return;
@@ -186,7 +191,7 @@ async function checkIn(attendee: EventAttendee) {
       <div class="flex flex-wrap items-center justify-center gap-3">
         <UButton
           v-if="canWalkIn"
-          label="Register as walk-in"
+          label="Register as Walk-in"
           color="neutral"
           class="h-10 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="emit('open-walk-in')"
@@ -209,7 +214,7 @@ async function checkIn(attendee: EventAttendee) {
         <div class="flex flex-wrap items-center gap-3">
           <UButton
             v-if="canWalkIn"
-            label="Register as walk-in"
+            label="Register as Walk-in"
             color="neutral"
             class="h-10 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
             @click="emit('open-walk-in')"
@@ -223,10 +228,16 @@ async function checkIn(attendee: EventAttendee) {
           />
         </div>
       </template>
+      <!-- The whole card opens the profile; its buttons keep their own action. -->
       <div
         v-for="attendee in visibleAttendees"
         :key="attendee.id"
-        class="flex items-center gap-4 rounded-lg bg-surface p-4"
+        role="button"
+        tabindex="0"
+        :aria-label="`View ${attendee.name}'s profile`"
+        class="flex cursor-pointer items-center gap-4 rounded-lg bg-surface p-4 outline-none hover:bg-raised/50 focus-visible:ring-2 focus-visible:ring-ink/30"
+        @click="onCardClick($event, attendee)"
+        @keydown.enter.self="emit('select', attendee)"
       >
         <UAvatar
           :src="displayAvatar(attendee)"
@@ -312,7 +323,7 @@ async function checkIn(attendee: EventAttendee) {
       <div class="flex flex-wrap items-center justify-center gap-3">
         <UButton
           v-if="canWalkIn"
-          label="Register as walk-in"
+          label="Register as Walk-in"
           color="neutral"
           class="h-10 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="emit('open-walk-in')"

@@ -2,10 +2,11 @@
 import { parseDate } from '@internationalized/date';
 import type { DateValue } from '@internationalized/date';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
-import type { FormErrorEvent, FormSubmitEvent } from '@nuxt/ui';
+import type { FormErrorEvent } from '@nuxt/ui';
 import { format, parseISO } from 'date-fns';
 import { z } from 'zod';
 import type { EventDTO } from '~~/shared/contracts/event';
+import type { FormDraftField } from '~/features/form/utils/form-question-drafts';
 import { publicEventAbsoluteUrl } from '~~/shared/utils/routes';
 import {
   eventScheduleError,
@@ -31,10 +32,13 @@ type DraftEventMedia = EventMediaItem & {
   file: File | null;
 };
 
+// Two steps: the event's details, then its registration questions.
 const props = defineProps<{
   event?: EventDTO | null;
   /** The organization's zone, which a new event takes. */
   timeZone?: string;
+  /** Answers exist, so a saved question's type is locked. */
+  hasRegistrations?: boolean;
 }>();
 
 const open = defineModel<boolean>('open', { default: false });
@@ -42,7 +46,6 @@ const open = defineModel<boolean>('open', { default: false });
 const emit = defineEmits<{
   created: [event: EventDTO];
   updated: [event: EventDTO];
-  deleted: [id: string];
 }>();
 
 const { organizationSlug } = useOrganizationSlug();
@@ -78,6 +81,7 @@ function buildEventFormSchema(allowPast: boolean) {
       registrationMode: z.enum(['open', 'closed', 'invite_only']),
       approvalMode: z.enum(['everyone', 'manual']),
       timeZone: z.string().min(1, 'Time zone is required'),
+      fields: z.array(z.custom<FormDraftField>()),
     })
     .superRefine((value, ctx) => {
       if (
@@ -105,9 +109,10 @@ function buildEventFormSchema(allowPast: boolean) {
  * Times are read in the chosen zone, whatever the organizer's device says.
  * Changing the zone keeps the typed times (6 PM stays 6 PM in the new zone).
  */
-function toEventBody({ date, startTime, endTime, ...rest }: FormState) {
+function toEventBody({ date, startTime, endTime, fields, ...rest }: FormState) {
   return {
     ...rest,
+    fields: toFieldInputs(fields),
     description: rest.description || '',
     startsAt: zonedDateTime(date, startTime, rest.timeZone).toISOString(),
     endsAt: zonedDateTime(date, endTime, rest.timeZone).toISOString(),
@@ -119,10 +124,11 @@ type FormState = z.output<ReturnType<typeof buildEventFormSchema>>;
 const schema = computed(() => buildEventFormSchema(Boolean(props.event?.id)));
 
 const success = ref(false);
+const step = ref<'details' | 'questions'>('details');
+const { data: templates } = useFormTemplatesQuery(organizationSlug);
 const createdEvent = ref<EventDTO | null>(null);
 const isDatePickerOpen = ref(false);
 const isCapacityEditorOpen = ref(false);
-const isDeleteConfirmOpen = ref(false);
 const isEdit = computed(() => Boolean(props.event?.id));
 const capacityDraft = ref('');
 const coverInputRef = ref<HTMLInputElement | null>(null);
@@ -153,6 +159,7 @@ const {
     registrationMode: 'open',
     approvalMode: 'everyone',
     timeZone: props.timeZone ?? PLATFORM_TIME_ZONE,
+    fields: [],
   })
 );
 const hydratedMediaEventId = ref<string | null>(null);
@@ -257,9 +264,9 @@ function resetTransientUi() {
   capacityDraft.value = '';
   isDatePickerOpen.value = false;
   isCapacityEditorOpen.value = false;
-  isDeleteConfirmOpen.value = false;
   success.value = false;
   createdEvent.value = null;
+  step.value = 'details';
   if (coverInputRef.value) coverInputRef.value.value = '';
   if (photosInputRef.value) photosInputRef.value.value = '';
 }
@@ -294,6 +301,7 @@ function hydrateFromEvent(event: EventDTO) {
     registrationMode: event.registrationMode || 'open',
     approvalMode: event.approvalMode || 'everyone',
     timeZone: event.timeZone,
+    fields: toQuestionDrafts(event.fields),
   });
   resetTransientUi();
 }
@@ -397,6 +405,18 @@ function removePhoto(id: string) {
   photos.value = next;
 }
 
+const editTabs = [
+  { label: 'Details', value: 'details' },
+  { label: 'Registration form', value: 'questions' },
+];
+
+const needsApproval = computed({
+  get: () => state.approvalMode === 'manual',
+  set: (value: boolean) => {
+    state.approvalMode = value ? 'manual' : 'everyone';
+  },
+});
+
 const isRegistrationOpen = computed({
   get: () => state.registrationMode === 'open',
   set: (open: boolean) => {
@@ -429,14 +449,6 @@ function removeCapacityLimit() {
   state.capacity = null;
   capacityDraft.value = '';
   isCapacityEditorOpen.value = false;
-}
-
-function openDeleteConfirm() {
-  isDeleteConfirmOpen.value = true;
-}
-
-function closeDeleteConfirm() {
-  isDeleteConfirmOpen.value = false;
 }
 
 const { mutate: createEvent, isPending: isCreating } = useMutation({
@@ -503,62 +515,62 @@ const { mutate: updateEvent, isPending: isUpdating } = useMutation({
   },
 });
 
-const { mutate: deleteEvent, isPending: isDeleting } = useMutation({
-  mutationFn: async () => {
-    if (!props.event?.id) {
-      throw new Error('Missing event');
-    }
+const isSubmitting = computed(() => isCreating.value || isUpdating.value);
 
-    const eventId = props.event.id;
-    await $fetch<void>(`/api/events/${eventId}` as string, {
-      method: 'DELETE',
-    });
-    return { id: eventId };
-  },
-  onSuccess: (deleted) => {
-    clearDraft();
-    queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
-    isDeleteConfirmOpen.value = false;
-    emit('deleted', deleted.id);
-    open.value = false;
-    toast.add({
-      title: 'Event deleted',
-      color: 'success',
-    });
-  },
-  onError: (error: any) => {
-    toast.add({
-      title: 'Failed to delete event',
-      description: apiErrorMessage(error),
-      color: 'error',
-      duration: 10000,
-    });
-  },
-});
+function onSubmit() {
+  if (isEdit.value) submitFromFooter();
+  else continueToQuestions();
+}
 
-const isSubmitting = computed(
-  () => isCreating.value || isUpdating.value || isDeleting.value
-);
+function parseDetails() {
+  const parsed = schema.value.safeParse(state);
+  if (parsed.success) return parsed.data;
+  toast.add({
+    title: 'Please check your form',
+    description:
+      parsed.error.issues[0]?.message ||
+      'Fix the highlighted fields and try again.',
+    color: 'warning',
+    duration: 10000,
+  });
+  return null;
+}
 
-function onSubmit(event: FormSubmitEvent<FormState>) {
-  submitForm(event.data);
+function continueToQuestions() {
+  if (!parseDetails() || !hasCover()) return;
+  step.value = 'questions';
 }
 
 function submitFromFooter() {
-  const parsed = schema.value.safeParse(state);
-  if (!parsed.success) {
+  const payload = parseDetails();
+  if (!payload) {
+    step.value = 'details';
+    return;
+  }
+  const questionsError = questionDraftsError(state.fields);
+  if (questionsError) {
+    step.value = 'questions';
     toast.add({
-      title: 'Please check your form',
-      description:
-        parsed.error.issues[0]?.message ||
-        'Fix the highlighted fields and try again.',
+      title: 'Please check your questions',
+      description: questionsError,
       color: 'warning',
-      duration: 10000,
     });
     return;
   }
+  submitForm(payload);
+}
 
-  submitForm(parsed.data);
+function hasCover() {
+  if (cover.value) return true;
+  toast.add({
+    title: 'Cover photo required',
+    description: isEdit.value
+      ? 'Keep or upload a cover photo before updating the event.'
+      : 'Upload a cover photo before creating the event.',
+    color: 'warning',
+    duration: 10000,
+  });
+  return false;
 }
 
 function submitForm(payload: FormState) {
@@ -620,15 +632,41 @@ async function copyEventLink() {
     side="right"
     inset
     :title="isEdit ? 'Edit event' : 'Create an event'"
+    :description="
+      success || isEdit
+        ? undefined
+        : step === 'details'
+          ? 'Step 1 of 2: Details'
+          : 'Step 2 of 2: Registration form'
+    "
     close-icon="i-material-symbols:close-small"
     :ui="{
-      content: 'bg-surface',
+      // Wide enough for Back, Discard and Update on one row.
+      content: 'bg-surface sm:max-w-lg',
       header: 'border-b-2 border-raised px-6 py-6',
       title: 'text-sm font-medium tracking-[1.4px] text-ink uppercase',
+      description: 'mt-1 text-xs text-subtle',
       body: 'px-6',
     }"
   >
     <template #body>
+      <!-- Editing jumps between the two parts; creating walks through them in order. -->
+      <UTabs
+        v-if="isEdit"
+        v-model="step"
+        :items="editTabs"
+        :content="false"
+        color="neutral"
+        variant="pill"
+        :ui="{
+          root: 'pt-2 pb-6',
+          list: 'w-full rounded-lg bg-raised/60 p-1',
+          indicator: 'bg-raised',
+          trigger:
+            'flex-1 rounded-sm px-4 py-2 data-[state=active]:text-ink data-[state=inactive]:text-subtle',
+        }"
+      />
+
       <div v-if="success" class="flex h-full items-center justify-center">
         <div
           class="mx-auto flex flex-col items-center justify-center text-center"
@@ -651,6 +689,44 @@ async function copyEventLink() {
             @click="copyEventLink"
           />
         </div>
+      </div>
+
+      <div
+        v-else-if="step === 'questions'"
+        class="flex flex-col gap-6 py-2 pb-4"
+      >
+        <p class="text-sm leading-relaxed text-subtle">
+          Everyone gives their name and email. Add questions only if you need
+          more, like dietary needs or how they heard about the event. Keep it
+          short: every question is one more step before they&nbsp;register.
+        </p>
+        <FormQuestionsEditor
+          v-model="state.fields"
+          :templates="templates ?? []"
+          :has-responses="hasRegistrations"
+          nested
+          no-files
+        >
+          <template #fixed>
+            <section
+              class="flex flex-col gap-4 rounded-lg bg-ink/3 px-5 pt-6 pb-5"
+              aria-label="Questions every registration form has"
+            >
+              <div class="flex items-center justify-between gap-4">
+                <p class="text-sm font-medium text-ink">Name and email</p>
+                <span class="text-xs text-subtle">Always asked</span>
+              </div>
+              <div
+                v-for="label in ['Full name', 'Email address']"
+                :key="label"
+                class="flex flex-col gap-1.5"
+              >
+                <p class="text-sm text-ink">{{ label }}*</p>
+                <div class="h-10 rounded-[4px] border border-line bg-raised" />
+              </div>
+            </section>
+          </template>
+        </FormQuestionsEditor>
       </div>
 
       <UForm
@@ -946,32 +1022,60 @@ async function copyEventLink() {
             aria-label="Registration open"
           />
         </div>
+
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-1">
+            <p class="text-sm font-medium text-ink">Need approval?</p>
+            <p class="text-sm text-subtle">
+              Approve or decline each person before they get their&nbsp;ticket.
+            </p>
+          </div>
+          <USwitch
+            v-model="needsApproval"
+            color="neutral"
+            aria-label="Need approval"
+          />
+        </div>
       </UForm>
     </template>
 
     <template v-if="!success" #footer>
-      <div class="flex w-full items-center justify-end gap-2">
-        <UTooltip v-if="isEdit" text="Delete event">
-          <UButton
-            icon="i-lucide-trash-2"
-            aria-label="Delete event"
-            color="error"
-            variant="soft"
-            :disabled="isSubmitting"
-            class="mr-auto size-10 shrink-0 cursor-pointer justify-center rounded-full"
-            @click="openDeleteConfirm"
-          />
-        </UTooltip>
+      <div class="flex w-full flex-wrap items-center justify-end gap-2">
+        <!-- Three buttons don't fit one row on phones: Back shows only its icon there and Discard drops "changes". -->
+        <UButton
+          v-if="!isEdit && step === 'questions'"
+          leading-icon="i-lucide-arrow-left"
+          color="neutral"
+          :disabled="isSubmitting"
+          class="mr-auto h-10 cursor-pointer justify-center rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line max-sm:w-10 max-sm:px-0"
+          @click="
+            () => {
+              step = 'details';
+            }
+          "
+        >
+          <span class="max-sm:sr-only">Back</span>
+        </UButton>
         <UButton
           v-if="hasUnsavedChanges"
-          label="Discard changes"
           color="neutral"
           variant="ghost"
           :disabled="isSubmitting"
-          class="h-10 cursor-pointer rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
+          class="h-10 cursor-pointer rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink max-sm:px-3"
           @click="discardChanges"
+        >
+          Discard<span class="max-sm:hidden">&nbsp;changes</span>
+        </UButton>
+        <UButton
+          v-if="!isEdit && step === 'details'"
+          label="Continue"
+          trailing-icon="i-lucide-arrow-right"
+          color="neutral"
+          class="h-10 cursor-pointer rounded-full bg-ink pr-5 pl-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="continueToQuestions"
         />
         <UButton
+          v-else
           :label="isEdit ? 'Update Changes' : 'Create an Event'"
           leading-icon="i-lucide-check"
           color="neutral"
@@ -982,42 +1086,4 @@ async function copyEventLink() {
       </div>
     </template>
   </USlideover>
-
-  <UModal
-    v-model:open="isDeleteConfirmOpen"
-    :close="false"
-    :dismissible="!isDeleting"
-    :ui="{
-      content: 'bg-surface max-w-md',
-      title: 'text-ink',
-      body: 'pt-4',
-      footer: 'justify-end gap-2',
-    }"
-    title="Delete Event?"
-  >
-    <template #body>
-      <p class="text-sm leading-relaxed text-soft">
-        This action cannot be undone. The event
-        <span class="font-medium text-ink"> "{{ props.event?.title }}" </span>
-        will be removed.
-      </p>
-    </template>
-    <template #footer>
-      <UButton
-        label="Cancel"
-        color="neutral"
-        variant="ghost"
-        class="h-10 text-sm rounded-full px-5"
-        :disabled="isDeleting"
-        @click="closeDeleteConfirm"
-      />
-      <UButton
-        label="Delete"
-        color="error"
-        class="h-10 text-sm rounded-full px-6 font-medium"
-        :loading="isDeleting"
-        @click="deleteEvent()"
-      />
-    </template>
-  </UModal>
 </template>

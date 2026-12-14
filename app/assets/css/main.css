@@ -141,6 +141,21 @@ input[type='reset'] {
     ease, ease, ease, ease, ease, ease, cubic-bezier(0.22, 1.35, 0.36, 1);
 }
 
+/* Nuxt UI variants carry `active:bg-*` / `active:text-*`. A `class` override
+   replaces their `hover:` colors but not those, so freezing the color here
+   stops a press flashing the variant's own color (pickers included). */
+button:active,
+[role='button']:active,
+.btn-press:active,
+a.inline-flex.font-medium:active,
+summary:active,
+input[type='button']:active,
+input[type='submit']:active,
+input[type='reset']:active {
+  transition-duration: 999s, 999s, 180ms, 180ms, 180ms, 180ms, 90ms;
+  transition-timing-function: linear, linear, ease, ease, ease, ease, ease-out;
+}
+
 button:not(:disabled):not([aria-disabled='true']):not([role='switch']):not(
     [role='checkbox']
   ):not([role='radio']):not([role='combobox']):not([aria-haspopup]):active,
@@ -154,8 +169,6 @@ input[type='button']:not(:disabled):active,
 input[type='submit']:not(:disabled):active,
 input[type='reset']:not(:disabled):active {
   scale: 0.97;
-  transition-duration: 999s, 999s, 180ms, 180ms, 180ms, 180ms, 90ms;
-  transition-timing-function: linear, linear, ease, ease, ease, ease, ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -212,4 +225,9 @@ html:has(.sortable-chosen) * {
 :lang(my) {
   line-height: 1.8;
   letter-spacing: normal;
+}
+
+/* Reka sets the wrapper's z-index inline; menus opened inside a modal must clear its z-60. */
+[data-reka-popper-content-wrapper] {
+  z-index: 70 !important;
 }

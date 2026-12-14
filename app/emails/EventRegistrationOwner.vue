@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import EmailButton from './components/EmailButton.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
-import { headingStyle } from './components/email-styles';
+import { bodyStyle, titleStyle } from './components/email-styles';
 
 // Defaults are sample data for the email renderer devtools preview.
 const props = withDefaults(
@@ -31,10 +31,8 @@ const props = withDefaults(
 );
 
 const rows = computed(() => [
-  {
-    label: 'Attendee',
-    value: `${props.attendeeName} <${props.attendeeEmail}>`,
-  },
+  { label: 'Attendee', value: props.attendeeName },
+  { label: 'Email', value: props.attendeeEmail },
   { label: 'Event', value: props.eventTitle },
   {
     label: 'Status',
@@ -51,14 +49,14 @@ const rows = computed(() => [
 
 <template>
   <EmailLayout :preview="`${attendeeName} registered for ${eventTitle}`">
-    <h4 :style="headingStyle">
+    <EText :style="bodyStyle">Hi&nbsp;{{ ownerName }},</EText>
+    <EText :style="titleStyle">
       {{ pending ? 'New registration to review' : 'New registration' }}
-    </h4>
-    <EText style="margin: 12px 0 0; line-height: 1.5">
-      Hi {{ ownerName }},
-      <strong style="font-weight: 700">{{ attendeeName }}</strong>
+    </EText>
+    <EText :style="bodyStyle">
+      <strong>{{ attendeeName }}</strong>
       {{ pending ? 'asked to join' : 'registered for' }}
-      <strong style="font-weight: 700">{{ eventTitle }}</strong
+      <strong>{{ eventTitle }}</strong
       >.
       <template v-if="pending"
         >Approve them to confirm their&nbsp;spot.</template
@@ -67,8 +65,8 @@ const rows = computed(() => [
 
     <EmailDetails :rows="rows" />
 
-    <EmailButton :href="attendeesUrl" last>
-      {{ pending ? 'REVIEW REGISTRATION' : 'VIEW ATTENDEES' }}
+    <EmailButton :href="attendeesUrl">
+      {{ pending ? 'Review Registration' : 'View Attendees' }}
     </EmailButton>
   </EmailLayout>
 </template>

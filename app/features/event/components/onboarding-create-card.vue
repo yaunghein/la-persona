@@ -334,7 +334,8 @@ watch(
 
         <div class="flex flex-col gap-6">
           <UFormField
-            label="First Name (Required)"
+            label="First Name"
+            required
             name="firstName"
             :class="formFieldClass"
           >
@@ -346,7 +347,8 @@ watch(
           </UFormField>
 
           <UFormField
-            label="Professional Title / Role (Required)"
+            label="Professional Title / Role"
+            required
             name="position"
             :class="formFieldClass"
           >
@@ -354,7 +356,8 @@ watch(
           </UFormField>
 
           <UFormField
-            label="Phone Number (Required)"
+            label="Phone Number"
+            required
             name="phone"
             :class="formFieldClass"
             @focusout="prefillContactLink('Phone')"
@@ -368,7 +371,8 @@ watch(
           </UFormField>
 
           <UFormField
-            label="Email Address (Required)"
+            label="Email Address"
+            required
             name="email"
             :class="formFieldClass"
             @focusout="prefillContactLink('Gmail')"
@@ -384,7 +388,7 @@ watch(
           <div class="flex flex-col gap-4">
             <div class="flex items-center justify-between gap-3">
               <p class="text-sm font-medium text-ink">
-                Social / Professional Links (Required)
+                Social / Professional Links*
               </p>
               <UButton
                 type="button"

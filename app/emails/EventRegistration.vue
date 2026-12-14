@@ -2,11 +2,13 @@
 import EmailContactInfoCta from './components/EmailContactInfoCta.vue';
 import EmailEventDetails from './components/EmailEventDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
-import EmailStep from './components/EmailStep.vue';
+import EmailList from './components/EmailList.vue';
 import {
   bodyStyle,
-  boxStyle,
-  fullWidthImageStyle,
+  dividerStyle,
+  imageStyle,
+  labelStyle,
+  sectionTitleStyle,
   titleStyle,
 } from './components/email-styles';
 
@@ -46,64 +48,37 @@ const checkInSteps = [
 </script>
 
 <template>
-  <EmailLayout :preview="`You're registered for ${eventTitle}`" :boxed="false">
-    <EContainer :style="boxStyle">
-      <EContainer style="padding: 24px 20px">
-        <EText :style="`${bodyStyle}; margin-bottom: 8px`">
-          Hi&nbsp;{{ recipientName }},
-        </EText>
-        <EText :style="bodyStyle">
-          You registered for <strong>{{ eventTitle }}</strong
-          >, and now have your own Community&nbsp;Card.
-        </EText>
-      </EContainer>
-      <EImg
-        :src="qrImageUrl"
-        :alt="`Your ${eventTitle} check-in QR`"
-        :style="fullWidthImageStyle"
-      />
-    </EContainer>
+  <EmailLayout :preview="`You're registered for ${eventTitle}`">
+    <EText :style="bodyStyle">Hi&nbsp;{{ recipientName }},</EText>
+    <EText :style="titleStyle">
+      You've registered for<br /><strong>{{ eventTitle }}</strong>
+    </EText>
+    <EHr :style="dividerStyle" />
 
-    <EContainer style="margin-top: 32px">
-      <EmailEventDetails
-        :event-date="eventDate"
-        :event-time="eventTime"
-        :event-location="eventLocation"
-        :directions-url="directionsUrl"
-        :asset-base-url="assetBaseUrl"
-      />
-    </EContainer>
+    <EmailEventDetails
+      :event-date="eventDate"
+      :event-time="eventTime"
+      :event-location="eventLocation"
+      :directions-url="directionsUrl"
+      :asset-base-url="assetBaseUrl"
+    />
+    <EImg
+      :src="qrImageUrl"
+      :alt="`Your ${eventTitle} check-in QR`"
+      :style="imageStyle"
+    />
 
-    <EContainer
-      :style="`${boxStyle}; margin-top: 32px; padding: 32px 10px; text-align: center`"
+    <EText :style="sectionTitleStyle"
+      >How to <strong>check&nbsp;in</strong></EText
     >
-      <EText :style="`${titleStyle}; margin-bottom: 24px`">
-        How to <strong>check&nbsp;in</strong>
-      </EText>
-      <EmailStep
-        v-for="(step, index) in checkInSteps"
-        :key="step"
-        :number="index + 1"
-        :style="index ? 'margin-top: 12px' : ''"
-      >
-        {{ step }}
-      </EmailStep>
-      <EText
-        :style="`${bodyStyle}; margin-top: 24px; font-weight: 700; text-transform: uppercase`"
-      >
-        Pro Tip:
-      </EText>
-      <EText :style="`${bodyStyle}; margin-top: 12px`">
-        Scan other members' QR to view their Community Cards and exchange
-        contact&nbsp;information.
-      </EText>
-    </EContainer>
+    <EmailList :items="checkInSteps" />
+    <EText :style="labelStyle">Pro Tip:</EText>
+    <EText :style="`${bodyStyle}; margin-top: 4px`">
+      Scan other participants' QR to view their Community Cards and exchange
+      contact&nbsp;information.
+    </EText>
+    <EHr :style="dividerStyle" />
 
-    <EContainer style="margin-top: 12px">
-      <EmailContactInfoCta
-        :href="contactInfoUrl"
-        :asset-base-url="assetBaseUrl"
-      />
-    </EContainer>
+    <EmailContactInfoCta :href="contactInfoUrl" />
   </EmailLayout>
 </template>

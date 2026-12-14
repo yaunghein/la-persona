@@ -19,6 +19,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [attendee: EventAttendee];
   approve: [attendee: EventAttendee];
+  decline: [attendee: EventAttendee];
   export: [];
 }>();
 
@@ -27,6 +28,7 @@ type AttendeeTab =
   | 'pending'
   | 'registered'
   | 'checked_in'
+  | 'declined'
   | 'walk_in'
   | 'no_email';
 
@@ -49,6 +51,7 @@ const tabCounts = computed(() => ({
   pending: props.attendees.filter((a) => a.status === 'pending').length,
   registered: props.attendees.filter((a) => a.status === 'registered').length,
   checkedIn: props.attendees.filter((a) => a.status === 'checked_in').length,
+  declined: props.attendees.filter((a) => a.status === 'declined').length,
   walkIn: props.attendees.filter((a) => a.isWalkIn).length,
   noEmail: props.attendees.filter((a) => !a.hasEmail).length,
 }));
@@ -67,6 +70,15 @@ const tabs = computed(() => [
     label: `Checked-in (${tabCounts.value.checkedIn})`,
     value: 'checked_in' as const,
   },
+  // Only events that ever needed approval have anyone here.
+  ...(tabCounts.value.declined
+    ? [
+        {
+          label: `Declined (${tabCounts.value.declined})`,
+          value: 'declined' as const,
+        },
+      ]
+    : []),
   {
     label: `Walk-in (${tabCounts.value.walkIn})`,
     value: 'walk_in' as const,
@@ -238,11 +250,18 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
   ];
 
   if (attendee.status === 'pending' && props.allowApprove !== false) {
-    items.push({
-      label: 'Approve',
-      icon: 'i-lucide-check',
-      onSelect: () => emit('approve', attendee),
-    });
+    items.push(
+      {
+        label: 'Approve',
+        icon: 'i-lucide-check',
+        onSelect: () => emit('approve', attendee),
+      },
+      {
+        label: 'Decline',
+        icon: 'i-lucide-x',
+        onSelect: () => emit('decline', attendee),
+      }
+    );
   }
 
   if (props.canManageLabels && labels.value?.length) {
@@ -350,7 +369,10 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
         :columns="columns"
         :meta="{
           class: {
-            tr: (row) => (row.original.group ? 'bg-raised/40' : ''),
+            tr: (row) =>
+              row.original.group
+                ? 'bg-raised/40'
+                : 'cursor-pointer hover:bg-raised/50',
           },
         }"
         :ui="{
@@ -361,6 +383,11 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
           empty: 'py-16 text-center text-sm text-muted',
         }"
         class="hide-scrollbar w-full"
+        @select="
+          (_event, row) => {
+            if (row.original.item) emit('select', row.original.item);
+          }
+        "
       >
         <template #name-cell="{ row }">
           <UiLabelGroupHeader
@@ -370,17 +397,29 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
             :collapsed="collapsedGroupKeys.includes(row.original.key)"
             @toggle="toggleGroup(row.original.key)"
           />
-          <div v-else class="flex flex-col gap-0.5">
-            <span class="flex items-center gap-2">
-              <span class="font-medium text-ink">{{
-                row.original.item.name
+          <div v-else class="flex items-center gap-3">
+            <UAvatar
+              :src="
+                resolveObjectStorageUrl(row.original.item.avatarUrl) ||
+                undefined
+              "
+              :alt="row.original.item.name"
+              icon="i-lucide-user"
+              class="shrink-0"
+              :ui="{ root: 'size-9 bg-raised', icon: 'size-4 text-subtle' }"
+            />
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <span class="flex items-center gap-2">
+                <span class="font-medium text-ink">{{
+                  row.original.item.name
+                }}</span>
+                <EventNoEmailBadge v-if="!row.original.item.hasEmail" />
+                <EventWalkInBadge v-if="row.original.item.isWalkIn" />
+              </span>
+              <span class="text-xs text-subtle">{{
+                row.original.item.role
               }}</span>
-              <EventNoEmailBadge v-if="!row.original.item.hasEmail" />
-              <EventWalkInBadge v-if="row.original.item.isWalkIn" />
-            </span>
-            <span class="text-xs text-subtle">{{
-              row.original.item.role
-            }}</span>
+            </div>
           </div>
         </template>
         <template #company-cell="{ row }">

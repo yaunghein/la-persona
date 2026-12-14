@@ -2,9 +2,10 @@
 import EmailButton from './components/EmailButton.vue';
 import EmailLayout from './components/EmailLayout.vue';
 import {
+  bodyStyle,
   noWidows,
-  sectionLabelStyle,
-  headingStyle,
+  sectionTitleStyle,
+  titleStyle,
 } from './components/email-styles';
 
 // Defaults are sample data for the email renderer devtools preview.
@@ -25,18 +26,20 @@ withDefaults(
 
 <template>
   <EmailLayout preview="We received your payment and receipt">
-    <h4 :style="headingStyle">PAYMENT RECEIVED</h4>
-    <EText style="margin: 12px 0 0">Hi&nbsp;{{ recipientName }},</EText>
-    <EText style="margin: 8px 0 0; line-height: 1.5; white-space: pre-line">{{
+    <EText :style="bodyStyle">Hi&nbsp;{{ recipientName }},</EText>
+    <EText :style="titleStyle">Payment <strong>received</strong></EText>
+    <EText :style="`${bodyStyle}; white-space: pre-line`">{{
       noWidows(bodyText)
     }}</EText>
 
-    <EText :style="sectionLabelStyle">WHAT HAPPENS&nbsp;NEXT</EText>
-    <EText style="margin: 8px 0 0; line-height: 1.5">
+    <EText :style="sectionTitleStyle"
+      >What happens&nbsp;<strong>next</strong></EText
+    >
+    <EText :style="`${bodyStyle}; margin-top: 4px`">
       Our team will review your receipt and email you as soon as it's confirmed.
       You don't need to do anything in the&nbsp;meantime.
     </EText>
 
-    <EmailButton :href="platformUrl" last>OPEN LA PERSONA</EmailButton>
+    <EmailButton :href="platformUrl">Open LA PERSONA</EmailButton>
   </EmailLayout>
 </template>

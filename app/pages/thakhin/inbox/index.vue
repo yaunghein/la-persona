@@ -244,27 +244,34 @@ onMounted(() => {
       </template>
 
       <template #footer>
+        <!-- Three buttons don't fit one row on phones: Delete shows only its icon there and the links drop "Open". -->
         <template v-if="selected">
           <UButton
-            label="Delete"
             leading-icon="i-lucide-trash-2"
             color="error"
             variant="soft"
             :class="ADMIN_DANGER_BUTTON_CLASS"
+            class="justify-center max-sm:w-10 max-sm:px-0"
             @click="askDeleteSelected"
-          />
+          >
+            <span class="max-sm:sr-only">Delete</span>
+          </UButton>
           <UButton
             :to="`${ROUTES.THAKHIN.USERS}?focus=${selected.userId}`"
-            label="Open person"
             color="neutral"
-            class="h-10 cursor-pointer rounded-full bg-raised px-5 text-sm font-medium text-ink hover:bg-line"
-          />
+            class="h-10 cursor-pointer rounded-full bg-raised px-5 text-sm font-medium text-ink hover:bg-line max-sm:px-4"
+          >
+            <span class="sm:hidden">Person</span>
+            <span class="max-sm:hidden">Open person</span>
+          </UButton>
           <UButton
             :to="`${ROUTES.THAKHIN.ORGANIZATIONS}?focus=${selected.organizationId}`"
-            label="Open organization"
             color="neutral"
-            class="h-10 cursor-pointer rounded-full bg-raised px-5 text-sm font-medium text-ink hover:bg-line"
-          />
+            class="h-10 cursor-pointer rounded-full bg-raised px-5 text-sm font-medium text-ink hover:bg-line max-sm:px-4"
+          >
+            <span class="sm:hidden">Organization</span>
+            <span class="max-sm:hidden">Open organization</span>
+          </UButton>
         </template>
       </template>
     </USlideover>

@@ -11,11 +11,7 @@ export const ROUTES = {
   UNSUBSCRIBE: (token: string) => `/unsubscribe/${token}`,
   EVENTS: {
     PUBLIC: (eventId: string) => `/events/${eventId}`,
-    PUBLIC_MINGALARBAR: (eventId: string) =>
-      `/events/${eventId}?onboarding=mingalarbar`,
     WALK_IN: (eventId: string) => `/events/${eventId}/walk-in`,
-    WALK_IN_MINGALARBAR: (eventId: string) =>
-      `/events/${eventId}/walk-in?onboarding=mingalarbar`,
     PLATFORM_LIST: (orgSlug: string) => `${PLATFORM_ROOT}/${orgSlug}/events`,
     PLATFORM_LIST_EVENT: (orgSlug: string, eventId: string) =>
       `${PLATFORM_ROOT}/${orgSlug}/events?event=${encodeURIComponent(eventId)}`,
@@ -38,20 +34,9 @@ export const ROUTES = {
       `${PLATFORM_ROOT}/${orgSlug}/opportunities/${opportunityId}`,
   },
   COMMUNITY_SETUP: {
-    BOOTSTRAP: (orgSlug: string, eventId: string) =>
-      `${PLATFORM_ROOT}/${orgSlug}/community-setup/${eventId}`,
-    CARD: (
-      orgSlug: string,
-      cardSlug: string,
-      params?: { step?: string; eventId?: string; intent?: string }
-    ) => {
+    CARD: (orgSlug: string, cardSlug: string, params?: { step?: string }) => {
       const path = `${PLATFORM_ROOT}/${orgSlug}/cards/${cardSlug}/community-setup`;
-      const query = new URLSearchParams();
-      if (params?.step) query.set('step', params.step);
-      if (params?.eventId) query.set('eventId', params.eventId);
-      if (params?.intent) query.set('intent', params.intent);
-      const qs = query.toString();
-      return qs ? `${path}?${qs}` : path;
+      return params?.step ? `${path}?step=${params.step}` : path;
     },
   },
   INVITE: {

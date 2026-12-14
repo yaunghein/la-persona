@@ -13,8 +13,6 @@ const props = withDefaults(
     preview?: string;
     /** Marketing banner; only the Welcome email shows it. */
     showBanner?: boolean;
-    /** Event emails turn the border off; their sections draw their own. */
-    boxed?: boolean;
     brand?: EmailBrand;
     /** "You received this because …" line in the footer. */
     reason?: string;
@@ -24,7 +22,6 @@ const props = withDefaults(
   {
     preview: '',
     showBanner: false,
-    boxed: true,
     brand: () => ({ type: 'platform' }),
     reason: '',
     unsubscribeUrl: '',
@@ -43,17 +40,18 @@ const BANNER_URL =
 const HELP_URL = 'https://m.me/61571393589144';
 const WEBSITE_URL = 'https://www.la-persona.com';
 
+// The footer stays in Arial, as in the design.
 const footerText =
-  'margin: 0 0 12px; font-size: 12px; line-height: 1.5; color: #121212';
+  'margin: 0 0 24px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; color: #00041f';
 const footerLink =
   // A border, not text-underline-offset, so the gap shows in every mail app.
-  'font-size: 12px; line-height: 1.5; color: #121212; text-decoration: none; border-bottom: 1px solid #121212; padding-bottom: 1px';
+  'font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; color: #00041f; text-decoration: none; border-bottom: 1px solid #00041f; padding-bottom: 1px';
 // Bottom padding lifts the links 2px in the middle-aligned row: their
 // underline and descenders sit low beside the all-caps wordmark.
 const footerLinks =
-  'margin: 0; padding-bottom: 4px; font-size: 12px; line-height: 1.5; color: #121212';
+  'margin: 0; padding-bottom: 4px; font-size: 12px; line-height: 1.5; color: #00041f';
 const wordmark =
-  'margin: 0; font-size: 11px; line-height: 1.5; letter-spacing: 3px; color: #121212; text-align: right';
+  'margin: 0; font-size: 11px; line-height: 1.5; letter-spacing: 3px; color: #00041f; text-align: right';
 </script>
 
 <template>
@@ -64,7 +62,14 @@ const wordmark =
         name="format-detection"
         content="telephone=no, email=no, address=no, date=no"
       />
-      <EStyle>* { font-family: Arial, Helvetica, sans-serif; }</EStyle>
+      <!-- Apple Mail loads it; Gmail and Outlook fall back to Arial. Unquoted: the renderer escapes quotes in <style>. -->
+      <link
+        href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700&display=swap"
+        rel="stylesheet"
+      />
+      <EStyle>
+        * { font-family: Red Hat Display, Arial, Helvetica, sans-serif; }
+      </EStyle>
       <EStyle>
         a[x-apple-data-detectors] { color: inherit !important; text-decoration:
         none !important; font-size: inherit !important; font-weight: inherit
@@ -74,69 +79,56 @@ const wordmark =
       <EStyle>p, h1, h2, h3, h4 { text-wrap: pretty; }</EStyle>
     </EHead>
     <EPreview v-if="preview">{{ preview }}</EPreview>
-    <EBody
-      style="background-color: #f0f0f0; color: #121212; margin: 0; padding: 0"
-    >
+    <EBody style="background-color: #ffffff; margin: 0; padding: 0">
       <EContainer
-        style="
-          max-width: 400px;
-          margin: 0 auto;
-          padding: 32px 0 24px;
-          letter-spacing: 0.2px;
-        "
+        style="max-width: 520px; margin: 0 auto; padding: 32px 0 24px"
       >
-        <!-- 3px extra on top: the all-caps wordmark's unused descender space adds ~3px below. -->
-        <EContainer
-          v-if="brand.type === 'platform'"
-          style="padding: 3px 0 32px; text-align: center"
-        >
+        <EContainer style="padding: 0 20px">
+          <!-- 3px extra on top: the all-caps wordmark's unused descender space adds ~3px below. -->
           <EText
+            v-if="brand.type === 'platform'"
             style="
               margin: 0;
+              padding-top: 3px;
               font-size: 15px;
               font-weight: 500;
               letter-spacing: 4px;
+              color: #00041f;
             "
           >
             LA&nbsp;<strong>PERSONA</strong>
           </EText>
-        </EContainer>
-        <EContainer
-          v-else-if="brand.logoUrl"
-          style="padding: 0 0 32px; text-align: center"
-        >
           <!-- Circle like the app's logo avatars; Outlook desktop ignores the radius and shows a square. -->
           <EImg
+            v-else-if="brand.logoUrl"
             :src="brand.logoUrl"
             alt=""
-            width="66"
-            height="66"
+            width="72"
+            height="72"
             style="
               display: block;
-              margin: 0 auto;
-              width: 66px;
-              height: 66px;
+              width: 72px;
+              height: 72px;
+              border: 1px solid rgba(18, 18, 18, 0.1);
               border-radius: 50%;
               object-fit: cover;
             "
           />
-        </EContainer>
-
-        <EContainer
-          :style="`background-color: #ffffff; ${boxed ? 'border: 1px solid #d9d9d9' : ''}`"
-        >
           <EImg
             v-if="showBanner"
             :src="BANNER_URL"
             alt="LA PERSONA digital card preview"
-            style="width: 100%"
+            style="
+              display: block;
+              width: 100%;
+              margin: 20px 0 0;
+              border-radius: 12px;
+            "
           />
-          <EContainer :style="`padding: ${boxed ? '32px' : '24px 16px'}`">
-            <slot />
-          </EContainer>
+          <slot />
         </EContainer>
 
-        <EContainer style="padding: 24px 24px 0">
+        <EContainer style="padding: 44px 20px 0">
           <EText v-if="reason" :style="footerText">{{ reason }}</EText>
           <ERow>
             <EColumn style="vertical-align: middle">
@@ -149,7 +141,7 @@ const wordmark =
                   &nbsp;·&nbsp;
                 </template>
                 <a :href="HELP_URL" target="_blank" :style="footerLink">
-                  Need help?
+                  Need Help?
                 </a>
               </EText>
             </EColumn>
@@ -158,7 +150,7 @@ const wordmark =
                 <a
                   :href="WEBSITE_URL"
                   target="_blank"
-                  style="color: #121212; text-decoration: none"
+                  style="color: #00041f; text-decoration: none"
                 >
                   LA&nbsp;<strong>PERSONA</strong>
                 </a>

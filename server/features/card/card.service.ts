@@ -63,8 +63,9 @@ export function assertCardLive(row: CardWithContext) {
 
 /**
  * The photo a saved contact gets: the card's own image, then (community and
- * company cards) the organization logo. The account image is left out: Google
- * serves it at 96px, which looks blurry in the address book.
+ * company cards) the organization logo, then the LA PERSONA iconmark. The
+ * account image is left out: Google serves it at 96px, which looks blurry in
+ * the address book.
  */
 export function cardPhotoCandidates(
   row: CardWithContext
@@ -74,6 +75,7 @@ export function cardPhotoCandidates(
     ...(row.organization.type === ORGANIZATION_TYPES.PERSONAL
       ? []
       : [{ source: 'organization' as const, image: row.organization.logo }]),
+    { source: 'platform', image: '/images/iconmark_light.jpg' },
   ];
 }
 

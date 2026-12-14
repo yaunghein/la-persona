@@ -5,7 +5,16 @@ import {
   findOrganizerCardSlug,
   findUserCardInOrganization,
 } from '~~/server/features/organization/community.repository';
-import { joinCommunity } from '~~/server/features/organization/community.service';
+import {
+  ensureCommunityCard,
+  joinCommunity,
+} from '~~/server/features/organization/community.service';
+import { auth } from '~~/server/auth';
+import { updateUserName } from '~~/server/features/auth/user-admin.repository';
+import {
+  mergeFields,
+  submissionSchema,
+} from '~~/server/features/form/form-fields.service';
 import { sendEventBroadcastEmail } from '~~/server/features/event/broadcast.notifications';
 import { sendEventCheckInEmail } from '~~/server/features/event/check-in.notifications';
 import {
@@ -31,17 +40,28 @@ import {
   buildEventOverview,
   confirmRegistrationWithinCapacity,
   countCountedRegistrations,
+  listRecentAttendees,
   countRegistrationsByEventIds,
+  declinePendingRegistration,
   deleteEventRegistration,
+  deleteRegistrationRequest,
+  existsRegistrationForEvent,
   findRegistrationByEventAndUser,
+  findRegistrationRequest,
   findViewerRegistrations,
   insertRegistrationWithinCapacity,
   insertWalkInRegistration,
   listEventAttendees,
   toViewerStatus,
   checkInRegistration,
+  upsertRegistrationRequest,
 } from '~~/server/features/event/registration.repository';
-import { sendEventRegistrationEmails } from '~~/server/features/event/registration.notifications';
+import {
+  sendEventRegistrationDeclinedEmail,
+  sendEventRegistrationEmails,
+} from '~~/server/features/event/registration.notifications';
+import { verifyTurnstileToken } from '~~/server/lib/turnstile';
+import type { EventRegistrationSource } from '~~/server/db/schema';
 import { toCsv } from '~~/server/lib/csv';
 import { sanitizeRichText } from '~~/server/lib/html-sanitizer';
 import { readEventImageSizes } from '~~/server/lib/image-dimensions';
@@ -54,10 +74,11 @@ import {
   type EventBroadcastKind,
   type EventCollection,
   type EventDetailDTO,
-  type EventMembershipResult,
   type PublicEventDTO,
   type PublicEventViewer,
+  type RegisterForEventRequest,
   type SelectEvent,
+  type SubmitEventFormRequest,
   type TicketLookup,
   type UpdateEventRequest,
 } from '~~/shared/contracts/event';
@@ -68,7 +89,12 @@ import {
   registrationBlockMessage,
   registrationBlockReason,
 } from '~~/shared/utils/event-datetime';
-import { isCommunityCardComplete } from '~~/shared/utils/event-flow';
+import {
+  formatFormAnswer,
+  visibleFormFields,
+  type FormAnswers,
+} from '~~/shared/contracts/form';
+import { ROUTES } from '~~/shared/utils/routes';
 import { resolvedPhoneFields } from '~~/shared/utils/phone';
 import type { TimezoneOffset } from '~~/shared/utils/datetime';
 
@@ -147,6 +173,7 @@ export async function createEvent(
     userId: creatorUserId,
     ...toEventValues(request),
     timeZone: request.timeZone ?? organization.timeZone,
+    fields: mergeFields([], request.fields ?? [], false),
   });
   if (!inserted) throw new Error('Event insert returned no row.');
   return toEventDTO(inserted);
@@ -159,7 +186,17 @@ export async function updateEvent(
   const updated = await updateEventByIdAndOrganizationId(
     record.id,
     record.organizationId,
-    toEventValues(request)
+    {
+      ...toEventValues(request),
+      // Questions with answers keep their type; removed ones stay hidden.
+      ...(request.fields && {
+        fields: mergeFields(
+          record.fields,
+          request.fields,
+          await existsRegistrationForEvent(record.id)
+        ),
+      }),
+    }
   );
   if (!updated) throw notFound('Event');
   return toEventDTO(updated);
@@ -184,6 +221,11 @@ export async function exportAttendeesCsv(
   if (roster === 'checked_in') items.sort(compareCheckedInDesc);
   const when = (value: string | null) =>
     value ? formatEventDateTime(new Date(value), record.timeZone) : '';
+  // Removed questions still have answers, so they come after the current ones.
+  const fields = [
+    ...visibleFormFields(record.fields),
+    ...record.fields.filter((field) => field.hiddenAt),
+  ];
   return {
     rows: items.length,
     csv: toCsv([
@@ -198,6 +240,7 @@ export async function exportAttendeesCsv(
         'Checked in at',
         'Labels',
         'Walk-in',
+        ...fields.map((field) => field.label),
       ],
       ...items.map((attendee) => [
         attendee.name,
@@ -210,6 +253,9 @@ export async function exportAttendeesCsv(
         when(attendee.checkedInAt),
         attendee.labels.map((label) => label.name).join(', '),
         attendee.isWalkIn ? 'Yes' : '',
+        ...fields.map((field) =>
+          formatFormAnswer(field, attendee.answers[field.id])
+        ),
       ]),
     ]),
   };
@@ -230,47 +276,199 @@ function assertRegistrationOpen(record: SelectEvent, registeredCount: number) {
     : forbidden(message, `registration_${block}`);
 }
 
+/** Answers are checked against the event's current questions. */
+function parseRegistrationAnswers(
+  record: SelectEvent,
+  answers: Record<string, unknown>,
+  version: string | undefined
+): FormAnswers {
+  const parsed = submissionSchema(
+    visibleFormFields(record.fields),
+    ''
+  ).safeParse(answers);
+  if (parsed.success) return parsed.data as FormAnswers;
+  if (version !== record.updatedAt.toISOString()) {
+    throw conflict(
+      'This event was just updated. Please refresh.',
+      'event_changed'
+    );
+  }
+  throw validationFailed(parsed.error);
+}
+
+/** Whether a new registration from this page is allowed right now. */
+async function assertCanRegister(
+  record: SelectEvent,
+  source: EventRegistrationSource
+) {
+  const registeredCount = await countCountedRegistrations(record.id);
+  if (source === 'online') {
+    assertRegistrationOpen(record, registeredCount);
+    return;
+  }
+  assertWalkInWindow(record);
+  assertSelfWalkInMode(record);
+  if (record.capacity != null && registeredCount >= record.capacity) {
+    throw conflict(registrationBlockMessage('full'), 'event_full');
+  }
+}
+
+async function loadPublicEvent(eventId: string) {
+  const row = await findPublicEventById(eventId);
+  if (!row) throw notFound('Event');
+  return {
+    record: row.event,
+    organization: {
+      id: row.event.organizationId,
+      slug: row.organizationSlug,
+      name: row.organizationName,
+    },
+  };
+}
+
+// The magic link can't go out again sooner than this.
+const RESEND_AFTER_MS = 60_000;
+
 /**
- * The caller registers for an event (idempotent). Manual-approval events
- * hold the registration as pending; open events register immediately.
+ * Saves the event form of a visitor who isn't signed in and emails them a
+ * magic link; signing in with it registers them. The response never says
+ * whether the email has an account.
+ */
+export async function submitEventForm(
+  h3Event: H3Event,
+  eventId: string,
+  request: SubmitEventFormRequest
+) {
+  if (!(await verifyTurnstileToken(request.turnstileToken))) {
+    throw badRequest(
+      "We couldn't confirm you're not a bot. Please try again.",
+      'bot_check_failed'
+    );
+  }
+  const { record } = await loadPublicEvent(eventId);
+  await assertCanRegister(record, request.source);
+  const answers = parseRegistrationAnswers(
+    record,
+    request.answers,
+    request.version
+  );
+
+  const previous = await findRegistrationRequest(record.id, request.email);
+  const shouldSend =
+    !previous || Date.now() - previous.sentAt.getTime() >= RESEND_AFTER_MS;
+  const saved = await upsertRegistrationRequest({
+    eventId: record.id,
+    email: request.email,
+    name: request.name,
+    answers,
+    source: request.source,
+    sentAt: shouldSend || !previous ? new Date() : previous.sentAt,
+  });
+  enrichLog(h3Event, {
+    organization_id: record.organizationId,
+    registration_request: {
+      id: saved.id,
+      event_id: record.id,
+      source: request.source,
+      result: shouldSend ? 'sent' : 'throttled',
+    },
+    email: { attempted: shouldSend, to: [request.email] },
+  });
+  if (!shouldSend) return;
+
+  // The event path in the link also gives the email its event wording.
+  await auth.api.signInMagicLink({
+    body: {
+      email: request.email,
+      name: request.name,
+      callbackURL:
+        request.source === 'walk_in'
+          ? ROUTES.EVENTS.WALK_IN(record.id)
+          : ROUTES.EVENTS.PUBLIC(record.id),
+    },
+    headers: h3Event.headers,
+  });
+}
+
+/**
+ * The signed-in visitor registers (idempotent) and joins the hosting
+ * community. The form they sent before signing in wins over this request's
+ * answers. Manual-approval events hold online registrations as pending;
+ * walk-ins skip approval. A declined person can register again.
  */
 export async function registerForEvent(
   h3Event: H3Event,
-  params: { record: SelectEvent; organization: Organization; userId: string }
+  params: {
+    eventId: string;
+    registrant: { id: string; email: string; name: string };
+    request: RegisterForEventRequest;
+    source: EventRegistrationSource;
+  }
 ) {
-  const { record, organization, userId } = params;
-  assertRegistrationOpen(record, await countCountedRegistrations(record.id));
+  const { registrant, request, source } = params;
+  const { record, organization } = await loadPublicEvent(params.eventId);
+  const [existing, saved] = await Promise.all([
+    findRegistrationByEventAndUser(record.id, registrant.id),
+    findRegistrationRequest(record.id, registrant.email.toLowerCase()),
+  ]);
+  // An earlier registration stays as it is, even after registration closes.
+  if (existing && existing.status !== 'declined') {
+    if (saved) await deleteRegistrationRequest(saved.id);
+    return { registration: existing, created: false, organization };
+  }
 
-  const existing = await findRegistrationByEventAndUser(record.id, userId);
-  if (existing) return { registration: existing, created: false };
+  try {
+    await assertCanRegister(record, source);
+  } catch (error) {
+    // They sent the form while it was open; there's nothing left to confirm.
+    if (saved) await deleteRegistrationRequest(saved.id);
+    throw error;
+  }
+  const answers = saved
+    ? saved.answers
+    : parseRegistrationAnswers(record, request.answers, request.version);
+  const name = saved?.name || request.name || '';
 
-  const status = record.approvalMode === 'manual' ? 'pending' : 'registered';
+  // The card comes first, so a new member's card carries the name from the form.
+  await ensureCommunityCard(registrant.id, organization.id, name);
+  await joinCommunity(registrant.id, organization.id);
+  if (name && !registrant.name.trim()) {
+    await updateUserName(registrant.id, name);
+  }
+  if (existing) await deleteEventRegistration(record.id, registrant.id);
+
   const inserted = await insertRegistrationWithinCapacity({
     eventId: record.id,
-    userId,
-    status,
-    source: 'online',
+    userId: registrant.id,
+    status:
+      source === 'online' && record.approvalMode === 'manual'
+        ? 'pending'
+        : 'registered',
+    source,
+    answers,
   });
+  if (saved) await deleteRegistrationRequest(saved.id);
   if (inserted === 'full')
     throw conflict(registrationBlockMessage('full'), 'event_full');
   if (inserted === 'not_found') throw notFound('Event');
   if (inserted === 'exists') {
     const registration = await findRegistrationByEventAndUser(
       record.id,
-      userId
+      registrant.id
     );
     if (!registration) throw notFound('Registration');
-    return { registration, created: false };
+    return { registration, created: false, organization };
   }
 
   await sendEventRegistrationEmails(h3Event, {
-    userId,
+    userId: registrant.id,
+    registrationId: inserted.id,
     organization,
     event: { id: record.id, title: record.title },
-    status,
+    status: inserted.status === 'pending' ? 'pending' : 'registered',
     notifyOwner: true,
   });
-  return { registration: inserted, created: true };
+  return { registration: inserted, created: true, organization };
 }
 
 export async function cancelOwnRegistration(
@@ -315,6 +513,7 @@ export async function approveRegistration(
   if (updated && registration.userId) {
     await sendEventRegistrationEmails(h3Event, {
       userId: registration.userId,
+      registrationId: registration.id,
       organization,
       event: { id: record.id, title: record.title },
       status: 'registered',
@@ -322,6 +521,39 @@ export async function approveRegistration(
     });
   }
   return { status: 'registered' };
+}
+
+/** An organizer declines a pending registration; the reason goes in the email. */
+export async function declineRegistration(
+  h3Event: H3Event,
+  params: {
+    record: SelectEvent;
+    organization: Organization;
+    registration: { id: string; userId: string | null; status: string };
+    reason: string;
+  }
+) {
+  const { record, organization, registration, reason } = params;
+  if (registration.status === 'declined') return { status: 'declined' };
+  const updated =
+    registration.status === 'pending'
+      ? await declinePendingRegistration(registration.id, reason)
+      : null;
+  if (!updated) {
+    throw conflict(
+      'Only registrations waiting for approval can be declined.',
+      'registration_not_pending'
+    );
+  }
+  if (registration.userId) {
+    await sendEventRegistrationDeclinedEmail(h3Event, {
+      userId: registration.userId,
+      organization,
+      event: { id: record.id, title: record.title },
+      reason,
+    });
+  }
+  return { status: 'declined' };
 }
 
 function assertWalkInWindow(record: SelectEvent) {
@@ -339,53 +571,6 @@ function assertSelfWalkInMode(record: SelectEvent) {
     registrationBlockMessage(record.registrationMode),
     `registration_${record.registrationMode}`
   );
-}
-
-/**
- * The caller registers from the walk-in page (idempotent), during the
- * check-in window. Closed and invite-only events refuse self walk-ins; staff
- * still add guests with `createWalkInRegistration`. An existing registration
- * is returned unchanged, so an earlier online signup is not relabeled.
- * Manual approval is skipped.
- */
-export async function registerWalkIn(
-  h3Event: H3Event,
-  params: { record: SelectEvent; organization: Organization; userId: string }
-) {
-  const { record, organization, userId } = params;
-  assertWalkInWindow(record);
-
-  // Someone who registered before registration closed still gets in.
-  const existing = await findRegistrationByEventAndUser(record.id, userId);
-  if (existing) return { registration: existing, created: false };
-  assertSelfWalkInMode(record);
-
-  const inserted = await insertRegistrationWithinCapacity({
-    eventId: record.id,
-    userId,
-    status: 'registered',
-    source: 'walk_in',
-  });
-  if (inserted === 'full')
-    throw conflict(registrationBlockMessage('full'), 'event_full');
-  if (inserted === 'not_found') throw notFound('Event');
-  if (inserted === 'exists') {
-    const registration = await findRegistrationByEventAndUser(
-      record.id,
-      userId
-    );
-    if (!registration) throw notFound('Registration');
-    return { registration, created: false };
-  }
-
-  await sendEventRegistrationEmails(h3Event, {
-    userId,
-    organization,
-    event: { id: record.id, title: record.title },
-    status: 'registered',
-    notifyOwner: true,
-  });
-  return { registration: inserted, created: true };
 }
 
 function assertCheckInOpen(record: SelectEvent) {
@@ -424,7 +609,11 @@ export async function lookUpTicket(
   const ticket = await findTicket(record, cardSlug);
   if (!ticket) return { status: 'not_found' };
   const { card, registration } = ticket;
-  if (!registration || registration.status === 'pending') {
+  if (
+    !registration ||
+    registration.status === 'pending' ||
+    registration.status === 'declined'
+  ) {
     return { status: 'not_found', slug: card.card.slug };
   }
 
@@ -461,7 +650,11 @@ export async function checkInAttendee(
   const { record, organization, cardSlug } = params;
   assertCheckInOpen(record);
   const ticket = await findTicket(record, cardSlug);
-  if (!ticket?.registration || ticket.registration.status === 'pending') {
+  if (
+    !ticket?.registration ||
+    ticket.registration.status === 'pending' ||
+    ticket.registration.status === 'declined'
+  ) {
     throw notFound('Attendee');
   }
   const { card, registration } = ticket;
@@ -478,7 +671,6 @@ export async function checkInAttendee(
     cardFirstName: card.card.firstName,
     event: { id: record.id, title: record.title },
     organization: { id: organization.id, slug: organization.slug },
-    checkedInAt: updated.checkedInAt ?? new Date(),
   });
   return { registration: updated, created: true };
 }
@@ -612,48 +804,49 @@ export async function addEventToGoogleCalendar(
 }
 
 async function viewerOfEvent(
-  userId: string,
+  viewer: { id: string; email: string },
   organizationId: string,
   eventId: string
 ): Promise<PublicEventViewer> {
-  const membership = await findMembership(userId, organizationId);
-  if (!membership) {
-    return {
-      isMember: false,
-      cardSlug: null,
-      cardComplete: false,
-      viewerRegistrationStatus: 'none',
-    };
-  }
-  const [card, registration] = await Promise.all([
-    findUserCardInOrganization(userId, organizationId),
-    findRegistrationByEventAndUser(eventId, userId),
+  const [membership, registration, request] = await Promise.all([
+    findMembership(viewer.id, organizationId),
+    findRegistrationByEventAndUser(eventId, viewer.id),
+    findRegistrationRequest(eventId, viewer.email.toLowerCase()),
   ]);
+  const card = membership
+    ? await findUserCardInOrganization(viewer.id, organizationId)
+    : null;
   return {
-    isMember: true,
+    isMember: !!membership,
     cardSlug: card?.slug || null,
-    cardComplete: card ? isCommunityCardComplete(card) : false,
     viewerRegistrationStatus: toViewerStatus(registration?.status),
+    hasRegistrationRequest: !!request,
   };
 }
 
 export async function describePublicEvent(
   eventId: string,
-  viewerUserId: string | null
+  viewer: { id: string; email: string } | null
 ): Promise<PublicEventDTO> {
   const row = await findPublicEventById(eventId);
   if (!row) throw notFound('Event');
-  const [viewer, organizerCardSlug, registeredCount, imageSizes] =
-    await Promise.all([
-      viewerUserId
-        ? viewerOfEvent(viewerUserId, row.event.organizationId, eventId)
-        : null,
-      findOrganizerCardSlug(row.event.organizationId),
-      countCountedRegistrations(eventId),
-      readEventImageSizes([row.event.coverUrl, ...(row.event.photoUrls ?? [])]),
-    ]);
+  const [
+    viewerState,
+    organizerCardSlug,
+    registeredCount,
+    attendees,
+    imageSizes,
+  ] = await Promise.all([
+    viewer ? viewerOfEvent(viewer, row.event.organizationId, eventId) : null,
+    findOrganizerCardSlug(row.event.organizationId),
+    countCountedRegistrations(eventId),
+    // The page shows up to 7 faces, then a plus.
+    listRecentAttendees(eventId, row.event.organizationId, 7),
+    readEventImageSizes([row.event.coverUrl, ...(row.event.photoUrls ?? [])]),
+  ]);
   return {
     ...toEventDTO(row.event),
+    fields: visibleFormFields(row.event.fields),
     organizer: {
       name: row.organizationName,
       logoUrl: row.organizationLogo,
@@ -661,53 +854,8 @@ export async function describePublicEvent(
       cardSlug: organizerCardSlug,
     },
     registeredCount,
-    viewer,
+    attendees,
+    viewer: viewerState,
     imageSizes,
   };
-}
-
-async function joinHostingCommunity(
-  eventId: string,
-  userId: string,
-  gate: 'registration' | 'walk_in'
-): Promise<EventMembershipResult & { organizationId: string }> {
-  const row = await findPublicEventById(eventId);
-  if (!row) throw notFound('Event');
-  const organizationId = row.event.organizationId;
-  const [registeredCount, membership] = await Promise.all([
-    countCountedRegistrations(eventId),
-    findMembership(userId, organizationId),
-  ]);
-  const alreadyMember = !!membership;
-  if (gate === 'walk_in') {
-    assertWalkInWindow(row.event);
-    // Existing members pass; the registration step decides for them.
-    if (!alreadyMember) assertSelfWalkInMode(row.event);
-    if (row.event.capacity != null && registeredCount >= row.event.capacity) {
-      throw conflict(registrationBlockMessage('full'), 'event_full');
-    }
-  } else {
-    assertRegistrationOpen(row.event, registeredCount);
-  }
-
-  await joinCommunity(userId, organizationId);
-  const card = await findUserCardInOrganization(userId, organizationId);
-  return {
-    organizationId,
-    organizationSlug: row.organizationSlug,
-    eventId,
-    cardSlug: card?.slug ?? null,
-    alreadyMember,
-    cardComplete: card ? isCommunityCardComplete(card) : false,
-  };
-}
-
-/** Visitors of a public event join its community (while registration is open). */
-export function joinEventCommunity(eventId: string, userId: string) {
-  return joinHostingCommunity(eventId, userId, 'registration');
-}
-
-/** Door registration joins the community during the check-in window. */
-export function joinWalkInCommunity(eventId: string, userId: string) {
-  return joinHostingCommunity(eventId, userId, 'walk_in');
 }

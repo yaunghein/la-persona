@@ -39,7 +39,7 @@ const inputUi = {
 const formFieldUi = {
   label: 'text-sm font-medium text-ink',
   description: 'text-sm text-subtle',
-  container: 'mt-1.5',
+  container: 'mt-3',
   error: 'mt-2 text-sm',
 };
 

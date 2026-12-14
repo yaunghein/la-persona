@@ -7,6 +7,7 @@ import {
   index,
 } from 'drizzle-orm/pg-core';
 import { nanoid } from 'nanoid';
+import type { FormField } from '~~/shared/contracts/form';
 import { organization, user } from './auth';
 
 export const event = pgTable(
@@ -39,6 +40,8 @@ export const event = pgTable(
       .$type<'everyone' | 'manual'>()
       .default('everyone')
       .notNull(),
+    // Registration questions; name and email are fixed and not stored here.
+    fields: jsonb().$type<FormField[]>().default([]).notNull(),
     reminderEmailSentAt: timestamp({ withTimezone: true }),
     afterEventEmailSentAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),

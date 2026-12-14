@@ -155,16 +155,16 @@ async function submit() {
     scrollToFirstError();
     return;
   }
-  // The check sits below the last question; it may be waiting for a tap.
-  if (!turnstileToken.value) {
+  isSubmitting.value = true;
+  const token = await until(turnstileToken).toBeTruthy({ timeout: 30_000 });
+  if (!token) {
+    isSubmitting.value = false;
     document.getElementById('bot-check')?.scrollIntoView({
       behavior: 'smooth',
       block: 'center',
     });
     return;
   }
-
-  isSubmitting.value = true;
   try {
     const payload = Object.fromEntries(
       Object.entries(answers.value).filter(
@@ -178,7 +178,7 @@ async function submit() {
         body: {
           answers: payload,
           formVersion: form.value.version,
-          turnstileToken: turnstileToken.value,
+          turnstileToken: token,
         },
       }
     );
@@ -385,6 +385,7 @@ function reloadPage() {
               id="bot-check"
               ref="turnstileWidget"
               v-model="turnstileToken"
+              interaction-only
             />
           </form>
         </div>

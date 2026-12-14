@@ -9,7 +9,9 @@ import type {
   EventBroadcastKind,
   EventCollection,
   EventDetailDTO,
-  EventMembershipResult,
+  RegisterForEventRequest,
+  ReviewRegistrationRequest,
+  SubmitEventFormRequest,
   TicketLookup,
   UpdateAttendeeLabelRequest,
 } from '~~/shared/contracts/event';
@@ -101,48 +103,62 @@ function useInvalidateEvents() {
   return () => queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
 }
 
-/** The signed-in member registers for an event (idempotent). */
-export function registerForEvent(eventId: string) {
+/**
+ * The signed-in visitor registers and joins the event's community
+ * (idempotent). A form they sent before signing in supplies the answers.
+ */
+export function registerForEvent(input: {
+  eventId: string;
+  isWalkIn: boolean;
+  body?: Partial<RegisterForEventRequest>;
+}) {
   return $fetch<{ id: string; status: string }>(
-    eventUrl(eventId, 'registrations'),
-    {
-      method: 'POST',
-    }
-  );
-}
-
-export function registerWalkIn(eventId: string) {
-  return $fetch<{ id: string; status: string }>(
-    eventUrl(eventId, 'walk-in-registrations'),
-    {
-      method: 'POST',
-    }
+    eventUrl(
+      input.eventId,
+      input.isWalkIn ? 'walk-in-registrations' : 'registrations'
+    ),
+    { method: 'POST', body: input.body ?? {} }
   );
 }
 
 export function useRegisterForEventMutation() {
-  const invalidateEvents = useInvalidateEvents();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: registerForEvent,
-    onSuccess: invalidateEvents,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: eventQueryKeys.all }),
+        // They may have just joined the community.
+        queryClient.invalidateQueries({ queryKey: organizationQueryKeys.all }),
+      ]),
   });
 }
 
-export function useRegisterWalkInMutation() {
-  const invalidateEvents = useInvalidateEvents();
+/** A visitor who isn't signed in sends the event form; a magic link confirms it. */
+export function useSubmitEventFormMutation() {
   return useMutation({
-    mutationFn: registerWalkIn,
-    onSuccess: invalidateEvents,
+    mutationFn: ({
+      eventId,
+      ...body
+    }: SubmitEventFormRequest & { eventId: string }) =>
+      $fetch<{ email: string }>(
+        `/api/public/events/${eventId}/registration-requests` as string,
+        { method: 'POST', body }
+      ),
   });
 }
 
-export function useApproveRegistrationMutation() {
+/** An organizer approves or declines (with a reason) a pending registration. */
+export function useReviewRegistrationMutation() {
   const invalidateEvents = useInvalidateEvents();
   return useMutation({
-    mutationFn: (registrationId: string) =>
+    mutationFn: ({
+      registrationId,
+      ...body
+    }: ReviewRegistrationRequest & { registrationId: string }) =>
       $fetch<{ id: string; status: string }>(
         `/api/registrations/${registrationId}` as string,
-        { method: 'PATCH', body: { status: 'registered' } }
+        { method: 'PATCH', body }
       ),
     onSuccess: invalidateEvents,
   });
@@ -286,30 +302,4 @@ export function addEventToGoogleCalendar(eventId: string) {
       method: 'POST',
     }
   );
-}
-
-/** Joins the community that hosts an event (from the public event page). */
-export function useJoinEventCommunityMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (eventId: string) =>
-      $fetch<EventMembershipResult>(eventUrl(eventId, 'memberships'), {
-        method: 'POST',
-      }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: organizationQueryKeys.all }),
-  });
-}
-
-/** Joins the community from the walk-in page. */
-export function useJoinWalkInCommunityMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (eventId: string) =>
-      $fetch<EventMembershipResult>(eventUrl(eventId, 'walk-in-memberships'), {
-        method: 'POST',
-      }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: organizationQueryKeys.all }),
-  });
 }

@@ -46,6 +46,8 @@ export const opportunityQueryKeys = {
       status,
       page,
     ] as const,
+  application: (applicationId: string) =>
+    [...opportunityQueryKeys.all, 'application', applicationId] as const,
   stats: (opportunityId: string) =>
     [...opportunityQueryKeys.all, 'stats', opportunityId] as const,
   mine: () => [...opportunityQueryKeys.all, 'mine'] as const,
@@ -106,6 +108,21 @@ export function useOrganizersQuery(
 }
 
 export const OPPORTUNITY_APPLICATIONS_PAGE_SIZE = 25;
+
+export function useOpportunityApplicationQuery(
+  applicationId: MaybeRefOrGetter<string>
+) {
+  return useQuery({
+    queryKey: computed(() =>
+      opportunityQueryKeys.application(toValue(applicationId))
+    ),
+    queryFn: () =>
+      $fetch<OpportunityApplicationRow>(
+        `/api/opportunity-applications/${toValue(applicationId)}` as string
+      ),
+    enabled: computed(() => !!toValue(applicationId)),
+  });
+}
 
 export function useOpportunityApplicationsQuery(
   opportunityId: MaybeRefOrGetter<string>,

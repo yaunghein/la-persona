@@ -84,7 +84,9 @@ function listRecipients(params: {
       card,
       and(
         eq(card.userId, eventRegistration.userId),
-        eq(card.organizationId, params.organizationId)
+        eq(card.organizationId, params.organizationId),
+        // A rejoined member also has their old, removed card.
+        isNull(card.removedAt)
       )
     )
     .where(
@@ -104,7 +106,6 @@ function buildProps(
   const shared = {
     recipientName: firstName(recipient.cardFirstName, recipient.name),
     eventTitle: params.eventTitle,
-    assetBaseUrl: content.details.assetBaseUrl,
     brand: content.brand,
     reason:
       kind === 'after_event'

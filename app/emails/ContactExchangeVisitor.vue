@@ -2,6 +2,7 @@
 import EmailButtonPair from './components/EmailButtonPair.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
+import { bodyStyle } from './components/email-styles';
 
 // Sent to a public-form visitor without an account, so the button opens the card.
 // Defaults are sample data for the email renderer devtools preview.
@@ -44,10 +45,8 @@ const rows = [
 
 <template>
   <EmailLayout :preview="`${props.name}'s contact details`">
-    <EText style="margin: 0; line-height: 1.5">
-      Hi {{ props.recipientName }},
-    </EText>
-    <EText style="margin: 10px 0 0; line-height: 1.5">
+    <EText :style="bodyStyle">Hi&nbsp;{{ props.recipientName }},</EText>
+    <EText :style="bodyStyle">
       Thanks for reaching out! Here are my contact&nbsp;details:
     </EText>
 
@@ -56,7 +55,6 @@ const rows = [
     <EmailButtonPair
       :primary-href="props.saveContactUrl"
       :secondary-href="props.cardUrl"
-      last
     >
       <template #primary>Save Contact</template>
       <template #secondary>View Persona Card</template>

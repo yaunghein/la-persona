@@ -186,7 +186,8 @@ function onRegister() {
       <div class="flex items-center justify-end gap-2">
         <UButton
           v-if="
-            event.viewerRegistrationStatus === 'none' &&
+            (event.viewerRegistrationStatus === 'none' ||
+              event.viewerRegistrationStatus === 'declined') &&
             registrationBlock(event) === null
           "
           label="Register"

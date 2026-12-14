@@ -761,12 +761,13 @@ test.describe('Part 4.6: Registration', () => {
     const { community, O } = await createCommunity(world);
     const event = await createEvent(O, community);
     const X = await world.person('outsider');
-    const joined = await X.api.post(`/api/events/${event.id}/memberships`);
-    expect(joined.status()).toBe(201);
-    expect((await register(X, event.id)).status()).toBe(201);
-    const again = await X.api.post(`/api/events/${event.id}/memberships`);
-    expect((await again.json()).alreadyMember).toBe(true);
+    const first = await register(X, event.id);
+    expect(first.status()).toBe(201);
+    const again = await register(X, event.id);
+    expect(again.status()).toBe(200);
+    expect((await again.json()).id).toBe((await first.json()).id);
     expect((await membership(community, X))?.role).toBe('member');
+    expect(await communityCard(community, X)).not.toBeNull();
   });
 
   test('4.6.3 manual approval', async ({ world }) => {
@@ -814,8 +815,9 @@ test.describe('Part 4.6: Registration', () => {
       'Registration is closed for this event'
     );
     await expectError(
-      await X.api.post(`/api/events/${closed.id}/memberships`),
-      403
+      await register(X, closed.id),
+      403,
+      'Registration is closed for this event'
     );
     expect(await membership(community, X)).toBeNull();
     const inviteOnly = await createEvent(O, community, {
@@ -876,10 +878,8 @@ test.describe('Part 4.6: Registration', () => {
     const event = await createEvent(O, community);
     await scheduleEvent(event.id, 'past');
     await expectError(await register(M, event.id), 403, 'This event has ended');
-    await expectError(
-      await X.api.post(`/api/events/${event.id}/memberships`),
-      403
-    );
+    await expectError(await register(X, event.id), 403, 'This event has ended');
+    expect(await membership(community, X)).toBeNull();
   });
 
   test('4.6.8 attendee labels carry over', async ({ world }) => {
@@ -1017,23 +1017,17 @@ test.describe('Part 4.7: Check-in', () => {
 
   test('4.7.5 self walk-in', async ({ world }) => {
     const { community, O, M } = await yangonDevs(world);
-    const selfWalkIn = async (person: Person, eventId: string) => {
-      const joined = await person.api.post(
-        `/api/events/${eventId}/walk-in-memberships`
-      );
-      const registered = await person.api.post(
-        `/api/events/${eventId}/walk-in-registrations`
-      );
-      return { joined, registered };
-    };
+    const selfWalkIn = (person: Person, eventId: string) =>
+      person.api.post(`/api/events/${eventId}/walk-in-registrations`, {
+        data: {},
+      });
 
     const open = await createEvent(O, community, { capacity: 3 });
     await scheduleEvent(open.id, 'live');
     const X = await world.person('outsider');
-    const walkedIn = await selfWalkIn(X, open.id);
-    expect(walkedIn.joined.status()).toBe(201);
-    expect(walkedIn.registered.status()).toBe(201);
+    expect((await selfWalkIn(X, open.id)).status()).toBe(201);
     expect((await registrationOf(open.id, X))?.source).toBe('walk_in');
+    expect((await membership(community, X))?.role).toBe('member');
 
     for (const mode of ['closed', 'invite_only'] as const) {
       const event = await createEvent(O, community, { registrationMode: mode });
@@ -1048,27 +1042,19 @@ test.describe('Part 4.7: Check-in', () => {
       await scheduleEvent(event.id, 'live');
 
       const Y = await world.person('stranger');
-      const refused = await selfWalkIn(Y, event.id);
       const message =
         mode === 'closed'
           ? 'Registration is closed for this event'
           : 'This event is invite only';
-      await expectError(refused.joined, 403, message);
+      await expectError(await selfWalkIn(Y, event.id), 403, message);
       expect(await membership(community, Y)).toBeNull();
 
-      const existing = await M.api.post(
-        `/api/events/${event.id}/walk-in-registrations`
-      );
-      expect(existing.status()).toBe(200);
+      expect((await selfWalkIn(M, event.id)).status()).toBe(200);
     }
 
     const ended = await createEvent(O, community);
     await scheduleEvent(ended.id, 'past');
-    expect(
-      (
-        await M.api.post(`/api/events/${ended.id}/walk-in-registrations`)
-      ).status()
-    ).toBe(404);
+    expect((await selfWalkIn(M, ended.id)).status()).toBe(404);
   });
 
   test('4.7.6 attendee list and export', async ({ world }) => {
@@ -1313,8 +1299,8 @@ test.describe('Part 4.11: Reliability', () => {
     const live = await createEvent(O, community);
     await scheduleEvent(live.id, 'live');
     const walkIns = await Promise.all([
-      M.api.post(`/api/events/${live.id}/walk-in-registrations`),
-      M.api.post(`/api/events/${live.id}/walk-in-registrations`),
+      M.api.post(`/api/events/${live.id}/walk-in-registrations`, { data: {} }),
+      M.api.post(`/api/events/${live.id}/walk-in-registrations`, { data: {} }),
     ]);
     expect(await statuses(walkIns)).toEqual([200, 201]);
   });

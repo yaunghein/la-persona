@@ -26,6 +26,8 @@ type EmailContent = {
   details?: { label: string; value: string }[];
   note?: string | null;
   buttonLabel: string;
+  /** Defaults to the opportunity page. */
+  buttonUrl?: string;
   /** Defaults to the community; the organizer's heads-up comes from the applicant. */
   fromName?: string;
   reason: string;
@@ -75,7 +77,9 @@ async function sendOne(
       details: content.details ?? [],
       note: content.note ?? null,
       buttonLabel: content.buttonLabel,
-      buttonUrl: opportunityAbsoluteUrl(context.organization.slug, context.id),
+      buttonUrl:
+        content.buttonUrl ??
+        opportunityAbsoluteUrl(context.organization.slug, context.id),
       brand: emailBrand(community(context)),
       reason: content.reason,
     });
@@ -99,7 +103,7 @@ export function sendApplicationReceived(
     subject: `Application received: ${context.title}`,
     heading: 'Application received',
     bodyText: `Thank you for applying for ${at(context)}! ${context.organization.name} has your application. You can follow every step in My Applications, and we'll email you as things move.`,
-    buttonLabel: 'VIEW YOUR APPLICATION',
+    buttonLabel: 'View Your Application',
     reason: applicantReason(context),
   });
 }
@@ -107,13 +111,15 @@ export function sendApplicationReceived(
 export function sendNewApplicationToOrganizer(
   organizer: { email: string; name: string | null },
   applicantName: string,
+  applicationId: string,
   context: OpportunityContext
 ) {
   return sendOne('opportunity_application_new', organizer, context, {
     subject: `New application: ${context.title}`,
     heading: 'New application',
     bodyText: `${applicantName} just applied for ${at(context)}. Their community card and answers are waiting for you in Applications.`,
-    buttonLabel: 'REVIEW APPLICATION',
+    buttonLabel: 'Review Application',
+    buttonUrl: `${opportunityAbsoluteUrl(context.organization.slug, context.id)}?tab=applications&application=${applicationId}`,
     fromName: personSender(applicantName),
     reason: `You received this because you posted ${context.title} in ${context.organization.name}.`,
   });
@@ -168,25 +174,25 @@ const STATUS_EMAILS: Record<
     subject: `Application in review: ${context.title}`,
     heading: 'Application in review',
     bodyText: `Good news: ${context.organization.name} has started reviewing your application for ${at(context)}. Fingers crossed!`,
-    buttonLabel: 'VIEW YOUR APPLICATION',
+    buttonLabel: 'View Your Application',
   }),
   shortlisted: (context) => ({
     subject: `Application shortlisted: ${context.title}`,
     heading: 'Application shortlisted',
     bodyText: `Great news! ${context.organization.name} shortlisted you for ${at(context)}. The organizer may reach out about an interview soon.`,
-    buttonLabel: 'VIEW YOUR APPLICATION',
+    buttonLabel: 'View Your Application',
   }),
   selected: (context) => ({
     subject: `You've been selected for ${context.title}`,
     heading: 'You have been selected',
     bodyText: `You did it! ${context.organization.name} selected you for ${at(context)}. The organizer will be in touch about next steps. We're so happy for you.`,
-    buttonLabel: 'VIEW YOUR APPLICATION',
+    buttonLabel: 'View Your Application',
   }),
   not_selected: (context) => ({
     subject: `An update on your application for ${context.title}`,
     heading: 'Application update',
     bodyText: `Thank you for applying for ${at(context)}. ${context.organization.name} decided to move forward with other applicants this time. Please don't be discouraged: new opportunities are shared often, and your next one could be just around the corner.`,
-    buttonLabel: 'EXPLORE OPPORTUNITIES',
+    buttonLabel: 'Explore Opportunities',
   }),
 };
 
@@ -213,7 +219,7 @@ export function sendApplicationStatusUpdate(
         : `Exciting news! ${context.organization.name} invited you to interview for ${at(context)}. Here's everything you need. We're rooting for you.`,
       details: interviewRows(update.interview, context.organization.timeZone),
       note: update.note,
-      buttonLabel: 'VIEW YOUR APPLICATION',
+      buttonLabel: 'View Your Application',
       reason: applicantReason(context),
     });
   }
@@ -266,7 +272,7 @@ export async function sendOpportunityAnnouncement(
               : `${context.organization.name} just shared an opportunity you might love: ${at(context)}. Take a look and grab it before it closes.`,
             details: deadline ? [{ label: 'Apply by', value: deadline }] : [],
             note: null,
-            buttonLabel: 'SEE THE OPPORTUNITY',
+            buttonLabel: 'See the Opportunity',
             buttonUrl: opportunityAbsoluteUrl(
               context.organization.slug,
               context.id

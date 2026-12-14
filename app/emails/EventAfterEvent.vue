@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import EmailContactsCta from './components/EmailContactsCta.vue';
+import EmailButton from './components/EmailButton.vue';
 import EmailLayout from './components/EmailLayout.vue';
 import {
   bodyStyle,
-  boxStyle,
-  fullWidthImageStyle,
+  dividerStyle,
+  sectionTitleStyle,
   titleStyle,
 } from './components/email-styles';
 
@@ -16,55 +16,50 @@ withDefaults(
     /** Community artwork; the block is hidden when empty. */
     afterEventImageUrl?: string;
     contactsUrl?: string;
-    /** Origin for /public images; empty keeps them relative for local preview. */
-    assetBaseUrl?: string;
   }>(),
   {
     recipientName: 'Aung',
     eventTitle: 'Imagine First 2026',
     afterEventImageUrl: '/images/emails/email-la-persona.png',
     contactsUrl: '#',
-    assetBaseUrl: '',
   }
 );
 </script>
 
 <template>
-  <EmailLayout
-    :preview="`Thank you for being part of ${eventTitle}`"
-    :boxed="false"
-  >
-    <EContainer :style="`${boxStyle}; padding: 24px 20px`">
-      <EText :style="`${bodyStyle}; margin-bottom: 8px`">
-        Hi&nbsp;{{ recipientName }},
-      </EText>
-      <EText :style="bodyStyle">
-        Thank you for being part of&nbsp;<strong>{{ eventTitle }}</strong
-        >!
-      </EText>
-      <EText :style="`${bodyStyle}; margin-top: 12px`">
-        We hope you had a great time, met interesting people, and made
-        connections worth&nbsp;keeping.
-      </EText>
-      <EText :style="`${bodyStyle}; margin-top: 12px`">
-        Here's something to remember, your community card doesn't end with
-        the&nbsp;event.
-      </EText>
-    </EContainer>
+  <EmailLayout :preview="`Thank you for being part of ${eventTitle}`">
+    <EText :style="titleStyle">
+      Thanks, <strong>{{ recipientName }}!</strong>
+    </EText>
+    <EText :style="bodyStyle">
+      We hope you had a great time at <strong>{{ eventTitle }}</strong
+      >, met interesting people, and made connections worth&nbsp;keeping.
+    </EText>
+    <EText :style="bodyStyle">
+      Here's something to remember, your community card doesn't end with
+      the&nbsp;event.
+    </EText>
 
     <template v-if="afterEventImageUrl">
-      <EText :style="`${titleStyle}; max-width: 340px; margin: 24px auto 0`">
+      <EHr :style="dividerStyle" />
+      <EText :style="sectionTitleStyle">
         You can <strong>continue</strong> using your Community card&nbsp;to:
       </EText>
       <EImg
         :src="afterEventImageUrl"
         alt="Share your profile, stay ready, and register for future events"
-        :style="`${fullWidthImageStyle}; margin-top: 24px`"
+        style="display: block; width: 100%; height: auto; margin: 20px 0 0"
       />
     </template>
+    <EHr :style="dividerStyle" />
 
-    <EContainer style="margin-top: 24px">
-      <EmailContactsCta :href="contactsUrl" :asset-base-url="assetBaseUrl" />
-    </EContainer>
+    <EText :style="sectionTitleStyle">
+      <strong>Stay Connected</strong> After the&nbsp;Event
+    </EText>
+    <EText :style="`${bodyStyle}; margin-top: 4px`">
+      See and manage the contacts you exchanged details with at the event. Keep
+      your new connections organized and easily accessible on La&nbsp;Persona.
+    </EText>
+    <EmailButton :href="contactsUrl">Manage Your Contacts</EmailButton>
   </EmailLayout>
 </template>

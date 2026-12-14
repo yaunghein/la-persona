@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import EmailButton from './components/EmailButton.vue';
 import EmailLayout from './components/EmailLayout.vue';
-import { headingStyle } from './components/email-styles';
+import { bodyStyle, textStyle, titleStyle } from './components/email-styles';
 
 // Defaults are sample data for the email renderer devtools preview.
 const props = withDefaults(
@@ -28,36 +28,25 @@ const props = withDefaults(
 
 <template>
   <EmailLayout :preview="`New response: ${props.formTitle}`">
-    <h4 :style="headingStyle">New response</h4>
-    <EText style="margin: 12px 0 0; line-height: 1.5">
-      Someone just filled in
-      <strong style="font-weight: 700">{{ props.formTitle }}</strong> through
-      the <strong style="font-weight: 700">{{ props.sourceName }}</strong
+    <EText :style="titleStyle">New <strong>response</strong></EText>
+    <EText :style="bodyStyle">
+      Someone just filled in <strong>{{ props.formTitle }}</strong> through the
+      <strong>{{ props.sourceName }}</strong
       >&nbsp;QR.
     </EText>
 
     <!-- Questions can be long, so each answer sits under its question. -->
-    <EContainer style="margin: 24px 0">
-      <template v-for="answer in props.answers" :key="answer.label">
-        <EText
-          style="margin: 0; font-size: 14px; line-height: 1.5; font-weight: 700"
-        >
-          {{ answer.label }}
-        </EText>
-        <EText
-          style="
-            margin: 2px 0 12px;
-            font-size: 14px;
-            line-height: 1.5;
-            white-space: pre-line;
-            word-break: break-word;
-          "
-        >
-          {{ answer.value || 'N/A' }}
-        </EText>
-      </template>
-    </EContainer>
+    <template v-for="answer in props.answers" :key="answer.label">
+      <EText :style="`${bodyStyle}; font-weight: 700`">
+        {{ answer.label }}
+      </EText>
+      <EText
+        :style="`margin: 4px 0 0; ${textStyle}; white-space: pre-line; word-break: break-word`"
+      >
+        {{ answer.value || 'N/A' }}
+      </EText>
+    </template>
 
-    <EmailButton :href="props.responsesUrl" last>VIEW RESPONSES</EmailButton>
+    <EmailButton :href="props.responsesUrl">View Responses</EmailButton>
   </EmailLayout>
 </template>

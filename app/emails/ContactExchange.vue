@@ -3,6 +3,7 @@ import EmailButton from './components/EmailButton.vue';
 import EmailButtonPair from './components/EmailButtonPair.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
+import { bodyStyle, noteStyle, titleStyle } from './components/email-styles';
 
 // Sent to a card holder (an account), so the button opens their contacts.
 // Defaults are sample data for the email renderer devtools preview.
@@ -45,7 +46,8 @@ const rows = [
   <EmailLayout
     :preview="`${props.name || 'Someone'} exchanged contacts with you`"
   >
-    <EText style="margin: 0; line-height: 1.5">
+    <EText :style="titleStyle">New <strong>connection</strong></EText>
+    <EText :style="bodyStyle">
       You exchanged contact information via your LA&nbsp;PERSONA digital card.
       Here are the details of your new&nbsp;connection:
     </EText>
@@ -62,7 +64,7 @@ const rows = [
     </EmailButtonPair>
     <EmailButton v-else :href="props.contactsUrl">Manage Contacts</EmailButton>
 
-    <EText style="margin: 0; font-size: 12px; line-height: 1.5; color: #555555">
+    <EText :style="noteStyle">
       This contact is saved to your LA&nbsp;PERSONA contacts, so you can find
       and follow up with them&nbsp;anytime.
     </EText>

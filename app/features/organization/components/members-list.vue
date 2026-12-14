@@ -33,8 +33,28 @@ const page = useQueryPage();
 const itemsPerPage = 10;
 const { siblingCount, showEdges } = usePaginationWindow();
 const isInfoOpen = ref(false);
-const isProfileOpen = ref(false);
-const selectedMember = ref<CommunityMember | null>(null);
+// In the URL so refreshes and shared links open the profile.
+const memberParam = useQueryState<string>('member', '');
+// Kept after closing, so the profile doesn't empty while it slides out.
+const shownMemberId = ref('');
+watch(
+  memberParam,
+  (id) => {
+    if (id) shownMemberId.value = id;
+  },
+  { immediate: true }
+);
+// Follows refetches (e.g. a role change).
+const selectedMember = computed(
+  () =>
+    props.data.members.find((item) => item.id === shownMemberId.value) ?? null
+);
+const isProfileOpen = computed({
+  get: () => !!memberParam.value && !!selectedMember.value,
+  set: (open) => {
+    if (!open) memberParam.value = '';
+  },
+});
 
 const tabCounts = computed(() => {
   const members = props.data.members;
@@ -190,20 +210,8 @@ function roleActionItems(member: CommunityMember): DropdownMenuItem[] {
   return [];
 }
 
-// Keep the open profile in sync after a refetch (e.g. role change).
-watch(
-  () => props.data.members,
-  (members) => {
-    if (!selectedMember.value) return;
-    selectedMember.value =
-      members.find((item) => item.id === selectedMember.value?.id) ??
-      selectedMember.value;
-  }
-);
-
 function openProfile(member: CommunityMember) {
-  selectedMember.value = member;
-  isProfileOpen.value = true;
+  memberParam.value = member.id;
 }
 
 function openInfo() {

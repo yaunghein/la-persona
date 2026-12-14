@@ -4,7 +4,7 @@ import { db } from '~~/server/db';
 import { countCountedRegistrations } from '~~/server/features/event/registration.repository';
 import { card, event as eventTable, member, user } from '~~/server/db/schema';
 import { findOrganizationById } from '~~/server/features/organization/community.repository';
-import { personSender } from '~~/server/lib/email-sender';
+import { organizationSender, personSender } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
 import { env } from '~~/env';
 import { renderQrTicketPng } from '~~/server/lib/qr-ticket-renderer';
@@ -29,6 +29,7 @@ const OWNER_TEMPLATE = 'event_registration_owner';
 
 type EventRegistrationEmailParams = {
   userId: string;
+  registrationId: string;
   organization: { id: string; name: string; slug: string };
   event: { id: string; title: string };
   /** Only `registered` gets the attendee QR email; `pending` waits for approval. */
@@ -160,7 +161,7 @@ async function buildOwnerEmail(params: EventRegistrationEmailParams) {
       attendeesUrl: `${env.BASE_URL}${ROUTES.EVENTS.PLATFORM(
         params.organization.slug,
         params.event.id
-      )}`,
+      )}?tab=attendees${params.status === 'pending' ? `&attendee=${params.registrationId}` : ''}`,
     },
   };
 }
@@ -193,24 +194,29 @@ async function sendOwnerEmail(
   }
 }
 
-/** Attendee QR email when registered, plus the community owner's heads-up. */
+/**
+ * Attendee QR email when registered, "request received" when it waits for
+ * approval, plus the community owner's heads-up.
+ */
 export async function sendEventRegistrationEmails(
   event: H3Event,
   params: EventRegistrationEmailParams
 ) {
-  const [attendeeEmail, ownerEmail] = await Promise.all([
+  const [attendeeEmail, pendingEmail, ownerEmail] = await Promise.all([
     params.status === 'registered' ? buildEventRegistrationEmail(params) : null,
+    params.status === 'pending' ? buildRequestUpdateEmail(params) : null,
     params.notifyOwner ? buildOwnerEmail(params) : null,
   ]);
 
   const sends: Promise<EmailSendResult>[] = [];
   if (attendeeEmail) sends.push(sendAttendeeEmail(attendeeEmail));
+  if (pendingEmail) sends.push(pendingEmail.send());
   if (ownerEmail) sends.push(sendOwnerEmail(ownerEmail));
 
   enrichLog(event, {
     email: {
       attempted: sends.length > 0,
-      to: [attendeeEmail?.to, ownerEmail?.to].filter(Boolean),
+      to: [attendeeEmail?.to, pendingEmail?.to, ownerEmail?.to].filter(Boolean),
       // No community card means no QR to send.
       ...(params.status === 'registered' && !attendeeEmail
         ? { skipped: `${TEMPLATE}:no_card` }
@@ -218,4 +224,103 @@ export async function sendEventRegistrationEmails(
     },
   });
   if (sends.length > 0) trackEmailSends(event, Promise.all(sends));
+}
+
+const PENDING_TEMPLATE = 'event_registration_pending';
+const DECLINED_TEMPLATE = 'event_registration_declined';
+
+/**
+ * The person's side of an approval: "request received" while it waits, or
+ * the decline with the organizer's reason. `null` when they have no email.
+ */
+async function buildRequestUpdateEmail(params: {
+  userId: string;
+  organization: { id: string; name: string; slug: string };
+  event: { id: string; title: string };
+  /** Set when the organizer declined; left out while the request waits. */
+  declineReason?: string;
+}) {
+  const [account, communityCard, organization] = await Promise.all([
+    db.query.user.findFirst({
+      where: eq(user.id, params.userId),
+      columns: { name: true, email: true },
+    }),
+    db
+      .select({ firstName: card.firstName })
+      .from(card)
+      .where(
+        and(
+          eq(card.userId, params.userId),
+          eq(card.organizationId, params.organization.id),
+          isNull(card.removedAt)
+        )
+      )
+      .limit(1)
+      .then((rows) => rows[0]),
+    findOrganizationById(params.organization.id),
+  ]);
+  if (!account?.email) return null;
+
+  const to = [account.email];
+  const isDeclined = params.declineReason !== undefined;
+  const template = isDeclined ? DECLINED_TEMPLATE : PENDING_TEMPLATE;
+  const shared = {
+    brand: emailBrand(organization),
+    reason: `You received this because you asked to join ${params.event.title}.`,
+    recipientName: firstName(communityCard?.firstName, account.name),
+    eventTitle: params.event.title,
+    organizationName: params.organization.name,
+    eventUrl: `${env.BASE_URL}${ROUTES.EVENTS.PUBLIC(params.event.id)}`,
+  };
+  const send = async (): Promise<EmailSendResult> => {
+    try {
+      const html = isDeclined
+        ? await renderEmailComponent('EventRegistrationDeclined', {
+            ...shared,
+            note: params.declineReason,
+          })
+        : await renderEmailComponent('EventRegistrationPending', shared);
+      await sendEmail({
+        to,
+        // Events belong to communities.
+        fromName: organizationSender({
+          name: params.organization.name,
+          type: 'community',
+        }),
+        subject: isDeclined
+          ? `Your request to join ${params.event.title}`
+          : `We got your request to join ${params.event.title}`,
+        html,
+      });
+      return { ok: true, template, to };
+    } catch (error) {
+      return { ok: false, template, to, error: emailErrorLabel(error) };
+    }
+  };
+  return { to: account.email, send };
+}
+
+/** Tells the person their request was declined, with the organizer's reason. */
+export async function sendEventRegistrationDeclinedEmail(
+  event: H3Event,
+  params: {
+    userId: string;
+    organization: { id: string; name: string; slug: string };
+    event: { id: string; title: string };
+    reason: string;
+  }
+) {
+  const email = await buildRequestUpdateEmail({
+    ...params,
+    declineReason: params.reason,
+  });
+  enrichLog(event, {
+    email: { attempted: !!email, to: email ? [email.to] : [] },
+  });
+  if (email) {
+    trackEmailSends(
+      event,
+      email.send().then((result) => [result])
+    );
+  }
 }

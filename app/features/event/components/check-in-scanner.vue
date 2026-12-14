@@ -420,6 +420,8 @@ async function lookupCode(code: string) {
       isWalkIn: listed?.isWalkIn ?? false,
       // The ticket id is the registration id, which the attendee list carries labels for.
       labels: listed?.labels ?? [],
+      answers: listed?.answers ?? {},
+      declineReason: null,
     };
 
     state.value = result.status === 'already' ? 'already' : 'success';

@@ -113,7 +113,7 @@ export type AdminPersonEventActivity = {
   startsAt: string;
   organizationName: string;
   /** null when the person made connections there without a registration. */
-  status: 'pending' | 'registered' | 'checked_in' | null;
+  status: 'pending' | 'registered' | 'checked_in' | 'declined' | null;
   checkedInAt: string | null;
   connections: number;
 };

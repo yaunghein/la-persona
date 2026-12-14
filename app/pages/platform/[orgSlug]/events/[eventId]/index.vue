@@ -40,12 +40,10 @@ const activeTab = useQueryState<CommunityEventDetailTab>('tab', 'overview', {
   push: true,
   values: ['overview', 'attendees', 'check-in', 'settings'],
 });
-const isProfileOpen = ref(false);
 const isScannerOpen = ref(false);
 const isWalkInOpen = ref(false);
 const isManualRegistrationOpen = ref(false);
 const isEditOpen = ref(false);
-const selectedAttendee = ref<EventAttendee | null>(null);
 const isBroadcastOpen = ref(false);
 const broadcastKind = ref<EventBroadcastKind>('reminder');
 
@@ -60,19 +58,53 @@ const {
   isLoading: isAttendeesLoading,
   refetch: refetchAttendees,
 } = useEventAttendeesQuery(eventId);
-const { mutate: approveRegistration } = useApproveRegistrationMutation();
+const { mutate: reviewRegistration, isPending: isReviewing } =
+  useReviewRegistrationMutation();
+const decliningAttendee = ref<EventAttendee | null>(null);
+const isDeclineOpen = ref(false);
 
 function approveAttendee(attendee: EventAttendee) {
-  approveRegistration(attendee.id, {
-    onSuccess: () =>
-      toast.add({ title: 'Registration approved', color: 'success' }),
-    onError: (error) =>
-      toast.add({
-        title: 'Could not approve',
-        description: apiErrorMessage(error),
-        color: 'error',
-      }),
-  });
+  reviewRegistration(
+    { registrationId: attendee.id, status: 'registered' },
+    {
+      onSuccess: () =>
+        toast.add({ title: 'Registration approved', color: 'success' }),
+      onError: (error) =>
+        toast.add({
+          title: 'Could not approve',
+          description: apiErrorMessage(error),
+          color: 'error',
+        }),
+    }
+  );
+}
+
+function openDecline(attendee: EventAttendee) {
+  decliningAttendee.value = attendee;
+  isDeclineOpen.value = true;
+}
+
+function declineAttendee(reason: string) {
+  if (!decliningAttendee.value) return;
+  reviewRegistration(
+    {
+      registrationId: decliningAttendee.value.id,
+      status: 'declined',
+      reason,
+    },
+    {
+      onSuccess: () => {
+        isDeclineOpen.value = false;
+        toast.add({ title: 'Registration declined', color: 'success' });
+      },
+      onError: (error) =>
+        toast.add({
+          title: 'Could not decline',
+          description: apiErrorMessage(error),
+          color: 'error',
+        }),
+    }
+  );
 }
 
 const eventDetail = computed<CommunityEventDetailData | null>(() => {
@@ -135,17 +167,32 @@ function goBack() {
   navigateTo(listUrl.value.split('?')[0] === list ? listUrl.value : list);
 }
 
-function onSelectAttendee(attendee: EventAttendee) {
-  selectedAttendee.value = attendee;
-  isProfileOpen.value = true;
-}
-
+// In the URL so email links and refreshes open the profile.
+const attendeeParam = useQueryState<string>('attendee', '');
+// Kept after closing, so the profile doesn't empty while it slides out.
+const shownAttendeeId = ref('');
+watch(
+  attendeeParam,
+  (id) => {
+    if (id) shownAttendeeId.value = id;
+  },
+  { immediate: true }
+);
 // Follows refetches, so label edits made in the profile show up right away.
 const profileAttendee = computed(
   () =>
-    attendees.value?.find((item) => item.id === selectedAttendee.value?.id) ??
-    selectedAttendee.value
+    attendees.value?.find((item) => item.id === shownAttendeeId.value) ?? null
 );
+const isProfileOpen = computed({
+  get: () => !!attendeeParam.value && !!profileAttendee.value,
+  set: (open) => {
+    if (!open) attendeeParam.value = '';
+  },
+});
+
+function onSelectAttendee(attendee: EventAttendee) {
+  attendeeParam.value = attendee.id;
+}
 
 function rosterFileName(kind: 'attendees' | 'check-ins') {
   const title = slugify(event.value?.title ?? '').slice(0, 48);
@@ -228,7 +275,7 @@ async function onShare() {
 const broadcastRecipientCount = computed(() => {
   return (attendees.value ?? []).filter((attendee) =>
     broadcastKind.value === 'reminder'
-      ? attendee.status !== 'pending'
+      ? attendee.status === 'registered' || attendee.status === 'checked_in'
       : attendee.status === 'checked_in'
   ).length;
 });
@@ -347,6 +394,7 @@ async function onCheckedIn() {
       :can-export="canManage"
       @select="onSelectAttendee"
       @approve="approveAttendee"
+      @decline="openDecline"
       @export="exportRoster('registered')"
     />
 
@@ -367,10 +415,15 @@ async function onCheckedIn() {
   </EventDetailShell>
 
   <EventAttendeeProfileSlideover
-    :key="selectedAttendee?.id ?? 'attendee-profile'"
+    :key="shownAttendeeId || 'attendee-profile'"
     v-model:open="isProfileOpen"
     :attendee="profileAttendee"
+    :fields="event?.fields ?? []"
     :can-edit-labels="canManage"
+    :can-review="canManage && phase !== 'past'"
+    :reviewing="isReviewing"
+    @approve="approveAttendee"
+    @decline="openDecline"
   />
 
   <EventCheckInScanner
@@ -403,6 +456,14 @@ async function onCheckedIn() {
     will be&nbsp;removed.
   </UiConfirmDeleteModal>
 
+  <EventDeclineModal
+    v-if="canManage"
+    v-model:open="isDeclineOpen"
+    :attendee-name="decliningAttendee?.name ?? ''"
+    :pending="isReviewing"
+    @confirm="declineAttendee"
+  />
+
   <EventWalkInRegistrationSlideover
     v-model:open="isWalkInOpen"
     :walk-in-url="walkInUrl"
@@ -417,7 +478,7 @@ async function onCheckedIn() {
     v-if="event && canManage"
     v-model:open="isEditOpen"
     :event="event"
-    @deleted="goBack"
+    :has-registrations="!!attendees?.length"
     @updated="reloadEvent"
   />
 </template>

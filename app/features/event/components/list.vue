@@ -167,7 +167,9 @@ function registrationBlock(event: CommunityEvent) {
 
 function canRegister(event: CommunityEvent) {
   return (
-    event.viewerRegistrationStatus === 'none' &&
+    // A declined person can ask again.
+    (event.viewerRegistrationStatus === 'none' ||
+      event.viewerRegistrationStatus === 'declined') &&
     registrationBlock(event) === null
   );
 }

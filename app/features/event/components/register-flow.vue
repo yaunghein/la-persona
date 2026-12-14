@@ -3,6 +3,7 @@ import type {
   EventDTO,
   EventOrganizer,
   ImageDimensions,
+  PublicEventAttendee,
   ViewerRegistrationStatus,
 } from '~~/shared/contracts/event';
 import { useQueryClient } from '@tanstack/vue-query';
@@ -13,15 +14,19 @@ import {
 import {
   formatZonedTime,
   formatZonedWeekdayDate,
-  viewerTimeZoneSuffix,
+  timeZoneName,
 } from '~~/shared/utils/time-zone';
 import { resolveObjectStorageUrl } from '~~/shared/utils/object-storage';
+import { visibleFormFields } from '~~/shared/contracts/form';
 import { communityCardPath, ROUTES } from '~~/shared/utils/routes';
 import type { RegistrationIntent } from '~~/shared/utils/event-flow';
 
 const props = withDefaults(
   defineProps<{
-    event: EventDTO & { imageSizes?: Record<string, ImageDimensions> };
+    event: EventDTO & {
+      imageSizes?: Record<string, ImageDimensions>;
+      attendees?: PublicEventAttendee[];
+    };
     organizer?: EventOrganizer | null;
     variant?: 'slideover' | 'page';
     organizationSlug?: string;
@@ -77,8 +82,17 @@ const emit = defineEmits<{
 
 type RegisterStep = 'confirm' | 'registering' | 'success';
 
+// A declined person can ask again.
 const step = ref<RegisterStep>(
-  props.viewerRegistrationStatus !== 'none' ? 'success' : 'confirm'
+  props.viewerRegistrationStatus === 'none' ||
+    props.viewerRegistrationStatus === 'declined'
+    ? 'confirm'
+    : 'success'
+);
+
+// The form's submit says "Request to Join the Event" when approval is on.
+const registerLabel = computed(() =>
+  props.intent === 'walk_in' ? 'Register as Walk-in' : 'Register'
 );
 
 const galleryImages = computed(() => {
@@ -115,6 +129,20 @@ const registeredCount = computed(() => {
   return typeof value === 'number' ? value : 0;
 });
 
+const attendees = computed(() => props.event.attendees ?? []);
+
+function attendeeGradient(seed: string) {
+  // FNV-1a plus a final mix, so ids that differ by one character get far-apart hues.
+  let hash = 2166136261;
+  for (const char of seed) {
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  }
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
+  hash ^= hash >>> 13;
+  const hue = (hash >>> 0) % 360;
+  return `linear-gradient(135deg, hsl(${hue} 95% 50%), hsl(${(hue + 120) % 360} 95% 50%))`;
+}
+
 const registrationBlock = computed(() => {
   const block = registrationBlockReason({
     startsAt: props.event.startsAt,
@@ -133,15 +161,22 @@ const registrationBlock = computed(() => {
 });
 
 const details = computed(() => {
-  const rows: { label: string; value: string; href?: string }[] = [
+  const rows: {
+    label: string;
+    value: string;
+    /** A smaller, muted second line. */
+    note?: string;
+    href?: string;
+  }[] = [
     {
       label: 'Date',
       value: formatZonedWeekdayDate(props.event.startsAt, props.event.timeZone),
     },
     {
       label: 'Time',
-      // The zone name depends on the viewer's clock, which the server can't see.
-      value: `${formatZonedTime(props.event.startsAt, props.event.timeZone)} – ${formatZonedTime(props.event.endsAt, props.event.timeZone)}${isMounted.value ? viewerTimeZoneSuffix(props.event.startsAt, props.event.timeZone) : ''}`,
+      value: `${formatZonedTime(props.event.startsAt, props.event.timeZone)} – ${formatZonedTime(props.event.endsAt, props.event.timeZone)}`,
+      // Always shown, so it renders on the server instead of appearing after load.
+      note: timeZoneName(props.event.timeZone, props.event.startsAt),
     },
     {
       label: 'Location',
@@ -184,13 +219,18 @@ async function startRegister() {
     emit('register', props.event);
     return;
   }
+  // Questions are answered on the event page.
+  if (!isPage.value && visibleFormFields(props.event.fields).length) {
+    await navigateTo(ROUTES.EVENTS.PUBLIC(props.event.id));
+    return;
+  }
 
   step.value = 'registering';
   try {
-    const result =
-      props.intent === 'walk_in'
-        ? await registerWalkIn(props.event.id)
-        : await registerForEvent(props.event.id);
+    const result = await registerForEvent({
+      eventId: props.event.id,
+      isWalkIn: props.intent === 'walk_in',
+    });
     registrationStatus.value =
       result.status === 'pending' ? 'pending' : 'registered';
     step.value = 'success';
@@ -313,7 +353,59 @@ watch(
               </a>
               <span v-else class="text-right text-sm text-ink">
                 {{ item.value }}
+                <span v-if="item.note" class="mt-0.5 block text-xs text-subtle">
+                  {{ item.note }}
+                </span>
               </span>
+            </div>
+            <div
+              v-if="event.attendees"
+              class="flex items-start justify-between gap-4 px-4 py-3"
+            >
+              <span class="shrink-0 text-sm font-normal text-subtle">
+                Attendees
+              </span>
+              <div class="flex min-w-0 flex-col items-end gap-1">
+                <div v-if="attendees.length" class="flex items-center">
+                  <span
+                    v-for="(attendee, index) in attendees"
+                    :key="attendee.id"
+                    class="relative -ml-2 size-6 shrink-0 overflow-hidden rounded-full border-2 border-surface first:ml-0"
+                    :style="{
+                      zIndex: attendees.length - index,
+                      backgroundImage: attendeeGradient(attendee.id),
+                    }"
+                  >
+                    <!-- A photo that fails to load reveals the gradient behind it. -->
+                    <img
+                      v-if="attendee.avatarUrl"
+                      :src="resolveObjectStorageUrl(attendee.avatarUrl)"
+                      alt=""
+                      class="size-full object-cover"
+                      loading="lazy"
+                      @error="($event.target as HTMLImageElement).remove()"
+                    />
+                  </span>
+                  <span
+                    v-if="registeredCount > attendees.length"
+                    class="-ml-2 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-surface bg-raised"
+                    aria-hidden="true"
+                  >
+                    <UIcon name="i-lucide-plus" class="size-3 text-ink" />
+                  </span>
+                </div>
+                <span
+                  v-if="!registeredCount"
+                  class="text-right text-sm text-ink"
+                >
+                  Be the first to&nbsp;join
+                </span>
+                <span v-else class="text-right text-sm text-ink">
+                  {{ registeredCount }}
+                  {{ registeredCount === 1 ? 'person is' : 'people are' }}
+                  going
+                </span>
+              </div>
             </div>
             <div
               v-if="organizer?.name"
@@ -440,7 +532,7 @@ watch(
             @click="startRegister"
           >
             <span class="text-sm font-medium leading-[1.1] text-ink-inverse">
-              {{ intent === 'walk_in' ? 'Register as walk-in' : 'Register' }}
+              {{ registerLabel }}
             </span>
             <span
               v-if="spotsLabel && intent !== 'walk_in'"
@@ -477,7 +569,7 @@ watch(
           :class="isPage && 'w-full'"
           @click="void addToGoogleCalendar(event.id)"
         />
-        <UiPoweredByLaPersona v-if="isPage" />
+        <UiPoweredByLaPersona v-if="isPage && step === 'success'" />
       </div>
     </div>
   </div>

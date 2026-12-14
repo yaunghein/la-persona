@@ -303,14 +303,30 @@ async function openFile(applicationId: string, fieldId: string) {
 // ── One application ─────────────────────────────────────────────────────────
 
 const selectedApplication = ref<OpportunityApplicationRow | null>(null);
-const isApplicationOpen = ref(false);
+// In the URL so email links and refreshes open the application. It may not
+// be on the loaded page, so a link fetches it by id.
+const applicationParam = useQueryState<string>('application', '');
+const isApplicationOpen = computed({
+  get: () => !!applicationParam.value && !!selectedApplication.value,
+  set: (open) => {
+    if (!open) applicationParam.value = '';
+  },
+});
+const { data: linkedApplication } = useOpportunityApplicationQuery(() =>
+  canManage.value && applicationParam.value !== selectedApplication.value?.id
+    ? applicationParam.value
+    : ''
+);
+watch(linkedApplication, (row) => {
+  if (row) openApplication(row);
+});
 const isInterviewOpen = ref(false);
 const { mutateAsync: updateStatus, isPending: isUpdatingStatus } =
   useUpdateApplicationStatusMutation();
 
 async function openApplication(row: OpportunityApplicationRow) {
   selectedApplication.value = row;
-  isApplicationOpen.value = true;
+  applicationParam.value = row.id;
   // Opening it is the review starting; the applicant sees "In review".
   if (row.status !== 'applied') return;
   try {

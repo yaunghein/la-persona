@@ -5,6 +5,8 @@ import { applyCombinedCardToSpline } from '~/features/card/utils/spline-card';
 const props = defineProps<{
   eventTitle?: string | null;
   registrationStatus: 'registered' | 'pending';
+  /** They confirmed through the magic link just now. */
+  isEmailVerified?: boolean;
   canAddToGoogleCalendar?: boolean;
   addingToGoogleCalendar?: boolean;
   isAddedToGoogleCalendar?: boolean;
@@ -97,33 +99,54 @@ onBeforeUnmount(disposeSpline);
     <p
       class="shrink-0 border-b border-line px-2.5 py-6 text-center text-sm font-bold leading-[1.1] text-ink"
     >
-      You're all set
+      {{ registrationStatus === 'pending' ? 'Request sent' : "You're all set" }}
     </p>
 
     <div class="flex min-h-0 flex-1 flex-col overflow-x-hidden">
       <div
         class="flex shrink-0 flex-col items-center justify-center gap-2.5 px-6 pt-13 text-center"
       >
-        <UIcon name="i-material-symbols:verified" class="size-23 text-green" />
-        <div class="flex w-full max-w-82 flex-col items-center gap-4">
-          <p
-            class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase text-green"
-          >
-            We'll see you&nbsp;there.
-          </p>
-          <p class="text-sm leading-normal text-ink">
-            <template v-if="registrationStatus === 'pending'">
-              Your registration for
+        <template v-if="registrationStatus === 'pending'">
+          <UIcon name="i-lucide-hourglass" class="size-23 text-ink" />
+          <div class="flex w-full max-w-82 flex-col items-center gap-4">
+            <p
+              class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase text-ink"
+            >
+              Almost&nbsp;there.
+            </p>
+            <p class="text-sm leading-normal text-ink">
+              {{
+                isEmailVerified
+                  ? 'Your email has been verified and your request to join'
+                  : 'Your request to join'
+              }}
               <span class="font-bold">{{ eventTitle }}</span>
-              is waiting for organizer&nbsp;approval.
-            </template>
-            <template v-else>
-              You're registered for
-              <span class="font-bold">{{ eventTitle }}</span
-              >. We'll send you a reminder before the&nbsp;event.
-            </template>
-          </p>
-        </div>
+              has been sent. We'll email you once the organizer
+              approves&nbsp;it.
+            </p>
+          </div>
+        </template>
+        <template v-else>
+          <UIcon
+            name="i-material-symbols:verified"
+            class="size-23 text-green"
+          />
+          <div class="flex w-full max-w-82 flex-col items-center gap-4">
+            <p
+              class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase text-green"
+            >
+              We'll see you&nbsp;there.
+            </p>
+            <p class="text-sm leading-normal text-ink">
+              {{
+                isEmailVerified
+                  ? 'Your email has been verified and your registration is confirmed.'
+                  : 'Your registration is confirmed.'
+              }}
+              We look forward to seeing&nbsp;you!
+            </p>
+          </div>
+        </template>
       </div>
 
       <div class="relative min-h-80 w-full flex-1 overflow-y-clip">

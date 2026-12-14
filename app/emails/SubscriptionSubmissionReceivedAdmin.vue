@@ -2,7 +2,7 @@
 import EmailButton from './components/EmailButton.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
-import { headingStyle } from './components/email-styles';
+import { noteStyle, titleStyle } from './components/email-styles';
 
 // Defaults are sample data for the email renderer devtools preview.
 const props = withDefaults(
@@ -33,25 +33,17 @@ const rows = [
 
 <template>
   <EmailLayout :preview="`New ${submissionTitle} from ${payerName}`">
-    <EText
-      style="
-        margin: 0;
-        font-size: 11px;
-        color: #888888;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-      "
-    >
+    <EText :style="`${noteStyle}; text-transform: uppercase`">
       Payment to review
     </EText>
-    <h4 :style="`${headingStyle}; margin-top: 4px`">
+    <EText :style="`${titleStyle}; margin-top: 4px`">
       {{ submissionTitle }}
-    </h4>
+    </EText>
 
     <EmailDetails :rows="rows" />
 
-    <EmailButton v-if="requestsDashboardUrl" :href="requestsDashboardUrl" last>
-      OPEN REQUESTS PAGE
+    <EmailButton v-if="requestsDashboardUrl" :href="requestsDashboardUrl">
+      Open Requests Page
     </EmailButton>
   </EmailLayout>
 </template>

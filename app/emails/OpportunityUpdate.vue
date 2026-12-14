@@ -2,7 +2,12 @@
 import EmailButton from './components/EmailButton.vue';
 import EmailDetails from './components/EmailDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
-import { noWidows, headingStyle } from './components/email-styles';
+import {
+  bodyStyle,
+  labelStyle,
+  noWidows,
+  titleStyle,
+} from './components/email-styles';
 
 // One layout for every opportunity email: announcement, application received,
 // new application and each status change. Defaults are devtools preview data.
@@ -39,33 +44,21 @@ withDefaults(
 
 <template>
   <EmailLayout :preview="preview">
-    <h4 :style="headingStyle">
-      {{ heading }}
-    </h4>
-    <EText style="margin: 12px 0 0">Hi&nbsp;{{ recipientName }},</EText>
-    <EText style="margin: 8px 0 0; line-height: 1.5; white-space: pre-line">{{
+    <EText :style="bodyStyle">Hi&nbsp;{{ recipientName }},</EText>
+    <EText :style="titleStyle">{{ heading }}</EText>
+    <EText :style="`${bodyStyle}; white-space: pre-line`">{{
       noWidows(bodyText)
     }}</EText>
 
     <EmailDetails v-if="details.length" :rows="details" />
 
     <template v-if="note">
-      <EText
-        style="
-          margin: 24px 0 0;
-          font-size: 11px;
-          color: #888888;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-        "
-      >
-        Note from the organizer
-      </EText>
-      <EText style="margin: 4px 0 0; line-height: 1.5; white-space: pre-line">{{
+      <EText :style="labelStyle">Note from the organizer</EText>
+      <EText :style="`${bodyStyle}; margin-top: 4px; white-space: pre-line`">{{
         note
       }}</EText>
     </template>
 
-    <EmailButton :href="buttonUrl" last>{{ buttonLabel }}</EmailButton>
+    <EmailButton :href="buttonUrl">{{ buttonLabel }}</EmailButton>
   </EmailLayout>
 </template>

@@ -282,8 +282,8 @@ function onRegister(event: { id: string }) {
     v-if="canManageEvents"
     v-model:open="isEditOpen"
     :event="editingEvent"
+    :has-registrations="!!editingEvent?.registeredCount"
     @updated="() => refetch()"
-    @deleted="() => refetch()"
   />
   <EventViewSlideover
     v-model:open="isViewOpen"

@@ -8,6 +8,11 @@ import {
   type Label,
   type LabelSummary,
 } from '~~/shared/contracts/label';
+import {
+  FORM_FIELDS_MAX,
+  FormFieldInput,
+  type FormAnswers,
+} from '~~/shared/contracts/form';
 import { TimeZoneName } from '~~/shared/contracts/organization';
 import { formatTimeLabel } from '~~/shared/utils/datetime';
 import { eventStatus } from '~~/shared/utils/event-datetime';
@@ -67,6 +72,7 @@ export const EVENT_REGISTRATION_STATUSES = [
   'pending',
   'registered',
   'checked_in',
+  'declined',
 ] as const;
 export type EventRegistrationStatus =
   (typeof EVENT_REGISTRATION_STATUSES)[number];
@@ -76,8 +82,9 @@ export type ViewerRegistrationStatus = 'none' | EventRegistrationStatus;
 export type PublicEventViewer = {
   isMember: boolean;
   cardSlug: string | null;
-  cardComplete: boolean;
   viewerRegistrationStatus: ViewerRegistrationStatus;
+  /** They filled the form before signing in; the page confirms it now. */
+  hasRegistrationRequest: boolean;
 };
 
 export type ImageDimensions = {
@@ -85,9 +92,17 @@ export type ImageDimensions = {
   height: number;
 };
 
+/** A face in the public "people are going" row. No avatar shows a gradient. */
+export type PublicEventAttendee = {
+  id: string;
+  avatarUrl: string | null;
+};
+
 export type PublicEventDTO = EventDTO & {
   organizer: EventOrganizer;
   registeredCount: number;
+  /** The most recent registrations, newest first. */
+  attendees: PublicEventAttendee[];
   viewer: PublicEventViewer | null;
   /** Keyed by the stored cover and photo values. Present before the file loads. */
   imageSizes: Record<string, ImageDimensions>;
@@ -149,6 +164,14 @@ const eventBodyFields = {
   photoUrls: z.array(eventImageUrlSchema).max(EVENT_MAX_EXTRA_PHOTOS),
   registrationMode: z.enum(EVENT_REGISTRATION_MODES).default('open'),
   approvalMode: z.enum(EVENT_APPROVAL_MODES).default('everyone'),
+  /** Registration questions after the fixed name and email. Omitted on edit: kept as they are. */
+  fields: z
+    .array(FormFieldInput)
+    .max(FORM_FIELDS_MAX, `Add up to ${FORM_FIELDS_MAX} questions.`)
+    .refine((fields) => fields.every((field) => field.type !== 'file'), {
+      message: "Event forms can't ask for files.",
+    })
+    .optional(),
   /** Omitted: a new event takes its organization's zone, an edit keeps its own. */
   timeZone: TimeZoneName.optional(),
 };
@@ -205,10 +228,57 @@ export const TicketRouteParams = EventRouteParams.extend({
   cardSlug: z.string().trim().min(1),
 });
 
-/** An organizer approves a registration that waits for manual approval. */
-export const ReviewRegistrationRequest = z.object({
-  status: z.literal('registered'),
+/** An organizer approves or declines a registration that waits for approval. */
+export const ReviewRegistrationRequest = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('registered') }),
+  z.object({
+    status: z.literal('declined'),
+    reason: z
+      .string()
+      .trim()
+      .min(1, 'Tell them why.')
+      .max(500, 'Keep the reason under 500 characters.'),
+  }),
+]);
+export type ReviewRegistrationRequest = z.infer<
+  typeof ReviewRegistrationRequest
+>;
+
+const RegistrantName = z
+  .string()
+  .trim()
+  .min(1, 'Enter your name.')
+  .max(120, 'Keep your name under 120 characters.');
+
+const RegistrationAnswers = z.record(z.string().max(32), z.unknown());
+
+/**
+ * A signed-in visitor registers. Name and answers come from the event form;
+ * a member with no questions to answer sends neither.
+ */
+export const RegisterForEventRequest = z.object({
+  name: RegistrantName.optional(),
+  answers: RegistrationAnswers.default({}),
+  /** The event version the visitor loaded; a newer one means "please refresh". */
+  version: z.iso.datetime().optional(),
 });
+export type RegisterForEventRequest = z.infer<typeof RegisterForEventRequest>;
+
+/** A visitor who isn't signed in sends the event form; a magic link confirms it. */
+export const SubmitEventFormRequest = z.object({
+  name: RegistrantName,
+  email: z
+    .email('Enter a valid email.')
+    .max(254)
+    .transform((email) => email.toLowerCase()),
+  answers: RegistrationAnswers,
+  version: z.iso.datetime(),
+  /** Which page they used; walk-ins return to the walk-in page. */
+  source: z.enum(['online', 'walk_in']),
+  /** One-time Cloudflare Turnstile token from the bot check. */
+  turnstileToken: z.string().min(1).max(2048),
+});
+export type SubmitEventFormRequest = z.infer<typeof SubmitEventFormRequest>;
 
 /** Check-in scans the attendee's card QR; the client sends the card slug. */
 export const CreateCheckInRequest = z.object({
@@ -299,15 +369,6 @@ export type TicketAttendee = {
   checkedInAt: string | null;
 };
 
-/** Joining an event's community from the public event page. */
-export type EventMembershipResult = {
-  organizationSlug: string;
-  eventId: string;
-  cardSlug: string | null;
-  alreadyMember: boolean;
-  cardComplete: boolean;
-};
-
 // ── Event detail (organizer view) ──────────────────────────────────────────
 
 export type CommunityEventDetailTab =
@@ -316,7 +377,7 @@ export type CommunityEventDetailTab =
   | 'check-in'
   | 'settings';
 
-export type EventAttendeeStatus = 'pending' | 'registered' | 'checked_in';
+export type EventAttendeeStatus = EventRegistrationStatus;
 
 /** Timestamps are UTC ISO strings; format them in the browser. */
 export type EventAttendee = {
@@ -350,6 +411,9 @@ export type EventAttendee = {
   note?: string | null;
   /** Organizer-only labels for this registration; never shown to the attendee. */
   labels: Label[];
+  /** Keyed by the event's field ids; empty for registrations from before event forms. */
+  answers: FormAnswers;
+  declineReason: string | null;
 };
 
 export function attendeeStatusLabel(
@@ -361,6 +425,7 @@ export function attendeeStatusLabel(
       : 'Checked-in';
   }
   if (attendee.status === 'pending') return 'Pending approval';
+  if (attendee.status === 'declined') return 'Declined';
   return 'Registered';
 }
 

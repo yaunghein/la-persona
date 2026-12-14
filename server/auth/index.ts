@@ -18,6 +18,8 @@ import {
 } from '~~/server/features/auth/account.repository';
 import { provisionPersonalOrganization } from '~~/server/features/auth/account.service';
 import { findOrganizationById } from '~~/server/features/organization/community.repository';
+import { findPublicEventById } from '~~/server/features/event/event.repository';
+import { firstName } from '~~/server/features/event/event-email-content';
 import { sendEmail } from '~~/server/lib/mailer';
 import {
   organizationSender,
@@ -72,15 +74,34 @@ export const auth = betterAuth({
       expiresIn: 60 * 30,
       // Library default is 5 per minute per IP, which stalls a walk-in queue on venue Wi-Fi.
       rateLimit: { window: 60, max: 30 },
-      sendMagicLink: async ({ email, url }, _ctx) => {
+      sendMagicLink: async ({ email, url }, ctx) => {
+        // A link back to an event page confirms the form sent there.
+        const eventId = String(ctx?.body?.callbackURL ?? '').match(
+          /^\/events\/([^/?#]+)/
+        )?.[1];
+        const row = eventId ? await findPublicEventById(eventId) : null;
+        const organizer = row
+          ? await findOrganizationById(row.event.organizationId)
+          : null;
         await sendEmail({
           to: [email],
-          fromName: PLATFORM_SENDER,
-          subject: 'Your sign-in link',
+          fromName: row
+            ? organizationSender({
+                name: row.organizationName,
+                type: 'community',
+              })
+            : PLATFORM_SENDER,
+          subject: row
+            ? `Confirm your registration for ${row.event.title}`
+            : 'Your sign-in link',
           html: await renderEmailComponent('MagicLink', {
             url,
-            reason:
-              "You received this because someone tried to sign in to LA PERSONA with this email. If this wasn't you, you can safely ignore\u00a0it.",
+            eventTitle: row?.event.title,
+            recipientName: firstName(null, String(ctx?.body?.name ?? '')),
+            brand: emailBrand(organizer),
+            reason: row
+              ? `You received this because someone registered for ${row.event.title} with this email. If this wasn't you, you can safely ignore\u00a0it.`
+              : "You received this because someone tried to sign in to LA PERSONA with this email. If this wasn't you, you can safely ignore\u00a0it.",
           }),
         });
       },

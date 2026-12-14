@@ -171,7 +171,7 @@ export async function scheduleEvent(eventId: string, phase: 'live' | 'past') {
 }
 
 export function register(person: Person, eventId: string) {
-  return person.api.post(`/api/events/${eventId}/registrations`);
+  return person.api.post(`/api/events/${eventId}/registrations`, { data: {} });
 }
 
 export function checkIn(person: Person, eventId: string, cardSlug: string) {

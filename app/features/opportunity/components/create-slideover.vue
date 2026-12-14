@@ -77,9 +77,9 @@ type State = {
   workMode: WorkMode;
   location: string;
   compensation: string;
-  openings: string;
+  openings: string | number;
   deadline: string;
-  maxApplications: string;
+  maxApplications: string | number;
   fields: FormDraftField[];
 };
 
@@ -242,9 +242,10 @@ function removeLogo() {
   logo.value = null;
 }
 
-function wholeNumber(value: string) {
+// UInput type="number" emits a number once typed in, so this takes either.
+function wholeNumber(value: string | number) {
   const number = Number(value);
-  return value.trim() && Number.isInteger(number) && number > 0 ? number : null;
+  return Number.isInteger(number) && number > 0 ? number : null;
 }
 
 function discardChanges() {
@@ -363,7 +364,8 @@ defineExpose({ clearDraft: clearDraftAndStep });
     "
     close-icon="i-material-symbols:close-small"
     :ui="{
-      content: 'bg-surface',
+      // Wide enough for Back, Discard and Post on one row.
+      content: 'bg-surface sm:max-w-lg',
       header: 'border-b-2 border-raised px-6 py-6',
       title: 'text-sm font-medium tracking-[1.4px] text-ink uppercase',
       description: 'mt-1 text-xs text-subtle',
@@ -664,29 +666,32 @@ defineExpose({ clearDraft: clearDraftAndStep });
     </template>
 
     <template #footer>
-      <div class="flex w-full items-center justify-end gap-2">
+      <div class="flex w-full flex-wrap items-center justify-end gap-2">
+        <!-- Three buttons don't fit one row on phones: Back shows only its icon there and Discard drops "changes". -->
         <UButton
           v-if="step === 'questions'"
-          label="Back"
           leading-icon="i-lucide-arrow-left"
           color="neutral"
           :disabled="saving || isUploading"
-          class="mr-auto h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
+          class="mr-auto h-10 cursor-pointer justify-center rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line max-sm:w-10 max-sm:px-0"
           @click="
             () => {
               step = 'details';
             }
           "
-        />
+        >
+          <span class="max-sm:sr-only">Back</span>
+        </UButton>
         <UButton
           v-if="hasUnsavedChanges"
-          label="Discard changes"
           color="neutral"
           variant="ghost"
           :disabled="saving || isUploading"
-          class="h-10 cursor-pointer rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
+          class="h-10 cursor-pointer rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink max-sm:px-3"
           @click="discardChanges"
-        />
+        >
+          Discard<span class="max-sm:hidden">&nbsp;changes</span>
+        </UButton>
         <UButton
           v-if="isEdit"
           label="Update Changes"

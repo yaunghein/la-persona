@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { bodyStyle, emailAsset, ink, titleStyle } from './email-styles';
+import { emailAsset, ink, sectionTitleStyle, textStyle } from './email-styles';
 
 const props = defineProps<{
   eventDate: string;
@@ -10,62 +10,48 @@ const props = defineProps<{
   assetBaseUrl: string;
 }>();
 
-// Narrow columns: keep "11 November" and "1 PM" together so they never split.
-const details = computed(() => [
-  {
-    icon: 'email-icon-calendar.png',
-    label: 'Date',
-    value: props.eventDate.replace(/^(\d+) /, '$1\u00A0'),
-  },
-  {
-    icon: 'email-icon-clock.png',
-    label: 'Time',
-    value: props.eventTime.replace(/ (AM|PM)/g, '\u00A0$1'),
-  },
-  {
-    icon: 'email-icon-location.png',
-    label: 'Location',
-    value: props.eventLocation,
-  },
-]);
+const valueStyle = `margin: 0; ${textStyle}; font-weight: 500`;
+
+// Keeps "14 May" and "6 PM" together when a narrow screen wraps the line.
+const date = computed(() => props.eventDate.replace(/^(\d+) /, '$1 '));
+const time = computed(() => props.eventTime.replace(/ (AM|PM)/g, ' $1'));
 </script>
 
 <template>
-  <EContainer style="text-align: center">
-    <EText :style="titleStyle"><strong>Event</strong> Details</EText>
-    <ERow style="margin-top: 20px">
-      <EColumn
-        v-for="detail in details"
-        :key="detail.label"
-        style="
-          width: 33%;
-          padding: 0 6px;
-          vertical-align: top;
-          text-align: center;
-        "
+  <EText :style="sectionTitleStyle"><strong>Event</strong> Details</EText>
+  <ERow
+    v-for="row in [
+      { icon: 'email-icon-calendar.png', lines: [date, time] },
+      { icon: 'email-icon-location.png', lines: [eventLocation] },
+    ]"
+    :key="row.icon"
+    style="margin-top: 12px"
+  >
+    <EColumn style="width: 64px; padding: 4px; vertical-align: middle">
+      <EImg
+        :src="emailAsset(assetBaseUrl, row.icon)"
+        alt=""
+        width="56"
+        height="56"
+        style="display: block; width: 56px; height: 56px"
+      />
+    </EColumn>
+    <EColumn style="padding-left: 8px; vertical-align: middle">
+      <EText v-for="line in row.lines" :key="line" :style="valueStyle">
+        {{ line }}
+      </EText>
+      <EText
+        v-if="row.icon === 'email-icon-location.png' && directionsUrl"
+        style="margin: 2px 0 0"
       >
-        <EImg
-          :src="emailAsset(assetBaseUrl, detail.icon)"
-          alt=""
-          width="32"
-          height="32"
-          style="display: block; margin: 0 auto 10px"
-        />
-        <EText
-          :style="`${bodyStyle}; font-weight: 500; text-transform: uppercase`"
+        <ELink
+          :href="directionsUrl"
+          target="_blank"
+          :style="`font-size: 12px; line-height: 1.5; font-weight: 500; letter-spacing: 1.2px; text-decoration: underline; ${ink}`"
         >
-          {{ detail.value }}
-        </EText>
-      </EColumn>
-    </ERow>
-    <EText v-if="directionsUrl" style="margin: 20px 0 0">
-      <ELink
-        :href="directionsUrl"
-        target="_blank"
-        :style="`font-size: 12px; font-weight: 500; letter-spacing: 1.2px; text-decoration: underline; ${ink}`"
-      >
-        Get&nbsp;Directions
-      </ELink>
-    </EText>
-  </EContainer>
+          Get&nbsp;Directions
+        </ELink>
+      </EText>
+    </EColumn>
+  </ERow>
 </template>

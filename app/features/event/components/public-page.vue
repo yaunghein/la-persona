@@ -1,16 +1,11 @@
 <script setup lang="ts">
+import { clearEventFormDraft } from '~/features/event/utils/event-form-draft';
 import type { PublicEventDTO } from '~~/shared/contracts/event';
 import {
   checkInPhase,
   registrationBlockReason,
 } from '~~/shared/utils/event-datetime';
-import { parseEventOnboardingStep } from '~~/shared/utils/event-onboarding';
-import {
-  communitySetupSignInPath,
-  resolveEventFlowPath,
-  type EventFlowViewer,
-  type RegistrationIntent,
-} from '~~/shared/utils/event-flow';
+import type { RegistrationIntent } from '~~/shared/utils/event-flow';
 import { ROUTES } from '~~/shared/utils/routes';
 
 const props = withDefaults(
@@ -21,10 +16,8 @@ const props = withDefaults(
 );
 
 const route = useRoute();
+const router = useRouter();
 const eventId = computed(() => String(route.params.eventId || ''));
-const onboardingStep = computed(() =>
-  parseEventOnboardingStep(route.query.onboarding)
-);
 
 const { data: session } = await authClient.useSession(useFetch);
 
@@ -91,38 +84,25 @@ useInAppBrowserPreview(() => {
 });
 
 const orgSlug = computed(() => event.value?.organizer?.slug || '');
-
-const viewer = computed<EventFlowViewer>(() => {
-  if (!session.value) {
-    return {
-      isAuthenticated: false,
-      isMember: false,
-      cardSlug: null,
-      cardComplete: false,
-      viewerRegistrationStatus: 'none',
-    };
-  }
-
-  return {
-    isAuthenticated: true,
-    isMember: event.value?.viewer?.isMember ?? false,
-    cardSlug: event.value?.viewer?.cardSlug ?? null,
-    cardComplete: event.value?.viewer?.cardComplete ?? false,
-    viewerRegistrationStatus:
-      event.value?.viewer?.viewerRegistrationStatus ?? 'none',
-  };
-});
+const viewer = computed(() => event.value?.viewer ?? null);
+const account = computed(() =>
+  session.value
+    ? { name: session.value.user.name, email: session.value.user.email }
+    : null
+);
 
 // Registered members land on the same "You're all set" screen as the register flow.
 const registeredStatus = computed(() => {
-  const status = viewer.value.viewerRegistrationStatus;
-  if (status === 'none' || !viewer.value.cardSlug) return null;
+  const status = viewer.value?.viewerRegistrationStatus ?? 'none';
+  if (status === 'none' || status === 'declined' || !viewer.value?.cardSlug) {
+    return null;
+  }
   return status === 'pending' ? 'pending' : 'registered';
 });
 // Server-side fetches carry no session cookie, so load the private card in the browser only.
 const isMounted = useMounted();
 const { data: viewerCard } = useCardQuery(() =>
-  isMounted.value && registeredStatus.value ? viewer.value.cardSlug || '' : ''
+  isMounted.value && registeredStatus.value ? viewer.value?.cardSlug || '' : ''
 );
 const {
   canAdd: canAddToGoogleCalendar,
@@ -155,79 +135,88 @@ const registrationBlock = computed(() => {
   return block;
 });
 
+// Members with nothing to answer register in one tap; everyone else gets the form.
 const canRegister = computed(
   () =>
     registrationBlock.value === null &&
-    viewer.value.isMember &&
-    viewer.value.cardComplete &&
-    viewer.value.viewerRegistrationStatus === 'none'
+    !!viewer.value?.isMember &&
+    !event.value?.fields.length
 );
+// In the URL so a refresh keeps the step.
+const registrationStep = computed(() => {
+  const step = route.query.step;
+  return step === 'form' || step === 'community' || step === 'sent'
+    ? step
+    : null;
+});
+function setRegistrationStep(step: 'form' | 'community' | 'sent' | null) {
+  router.replace({ query: { ...route.query, step: step ?? undefined } });
+}
 
+// However they got registered (here, or via the email link in another tab),
+// the form's saved answers and step are done.
+watch([isMounted, registeredStatus], () => {
+  if (!isMounted.value || !registeredStatus.value) return;
+  clearEventFormDraft(eventId.value);
+  if (registrationStep.value) setRegistrationStep(null);
+});
+// Why the form sent before signing in couldn't become a registration.
+const missedMessage = ref<string | null>(null);
+// They arrived from the magic link, so the success screen also confirms their email.
+const isEmailVerified = ref(false);
+
+const { mutate: confirmRegistration, isPending: isConfirming } =
+  useRegisterForEventMutation();
+
+// The magic link brings them back signed in; their saved form registers them now.
 watch(
-  [onboardingStep, session, event],
+  [isMounted, viewer],
   () => {
     if (
-      onboardingStep.value !== 'mingalarbar' ||
-      !session.value ||
-      !event.value
+      !isMounted.value ||
+      !viewer.value?.hasRegistrationRequest ||
+      isConfirming.value ||
+      missedMessage.value
     ) {
       return;
     }
-    if (registrationBlock.value) {
-      return navigateTo(eventPath());
-    }
-    const next = resolveEventFlowPath({
-      eventId: eventId.value,
-      orgSlug: orgSlug.value,
-      viewer: viewer.value,
-      source: 'mingalarbar',
-      intent: props.intent,
-    });
-    if (next !== route.fullPath) {
-      navigateTo(next);
-    }
+    confirmRegistration(
+      { eventId: eventId.value, isWalkIn: props.intent === 'walk_in' },
+      {
+        onSuccess: () => {
+          isEmailVerified.value = true;
+          refresh();
+        },
+        onError: (confirmError) => {
+          missedMessage.value = apiErrorMessage(
+            confirmError,
+            'Your registration could not be completed.'
+          );
+          refresh();
+        },
+      }
+    );
   },
   { immediate: true }
 );
 
 function onRegister() {
   if (registrationBlock.value) return;
-
   if (canRegister.value) {
     refresh();
     return;
   }
-
-  if (!event.value || !orgSlug.value) return;
-
-  const next = resolveEventFlowPath({
-    eventId: eventId.value,
-    orgSlug: orgSlug.value,
-    viewer: viewer.value,
-    source: 'register',
-    intent: props.intent,
-  });
-
-  if (!viewer.value.isAuthenticated) {
-    return navigateTo(
-      props.intent === 'walk_in'
-        ? ROUTES.EVENTS.WALK_IN_MINGALARBAR(eventId.value)
-        : ROUTES.EVENTS.PUBLIC_MINGALARBAR(eventId.value)
-    );
-  }
-
-  return navigateTo(next);
+  setRegistrationStep('form');
 }
 
-function onCreateAccount() {
-  if (!orgSlug.value) return;
-  return navigateTo(
-    communitySetupSignInPath(orgSlug.value, eventId.value, props.intent)
-  );
+function onRegistered() {
+  setRegistrationStep(null);
+  refresh();
 }
 
-function onCancelOnboarding() {
-  return navigateTo(eventPath());
+function onBlocked() {
+  setRegistrationStep(null);
+  refresh();
 }
 </script>
 
@@ -253,19 +242,65 @@ function onCancelOnboarding() {
         </p>
       </div>
 
-      <EventOnboardingMingalarbar
-        v-else-if="onboardingStep === 'mingalarbar' && !registrationBlock"
-        class="min-h-0 flex-1"
-        :organizer-name="event.organizer?.name || 'this community'"
-        @next="onCreateAccount"
-        @cancel="onCancelOnboarding"
-      />
+      <div
+        v-else-if="isConfirming"
+        class="flex flex-1 flex-col items-center justify-center gap-3"
+      >
+        <UIcon
+          name="i-lucide-loader-circle"
+          class="size-8 animate-spin text-ink"
+        />
+        <p class="text-sm text-subtle">Confirming your registration...</p>
+      </div>
+
+      <div
+        v-else-if="missedMessage && !registeredStatus"
+        class="flex min-h-0 flex-1 flex-col"
+      >
+        <div class="hide-scrollbar min-h-0 flex-1 overflow-y-auto">
+          <div
+            class="mx-auto flex w-full max-w-120 flex-col items-center gap-2.5 px-6 py-13 text-center sm:max-w-md"
+          >
+            <UIcon name="i-lucide-calendar-x" class="size-23 text-subtle" />
+            <div class="flex w-full max-w-82 flex-col items-center gap-4">
+              <p
+                class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase text-ink"
+              >
+                Sorry, you missed&nbsp;it
+              </p>
+              <p class="text-sm leading-normal text-ink">
+                {{ missedMessage }} Your registration for
+                <span class="font-bold">{{ event.title }}</span>
+                wasn't&nbsp;completed.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="shrink-0 border-t border-line px-6 py-4 sm:px-8 lg:px-16">
+          <div
+            class="mx-auto flex w-full max-w-120 flex-col items-center gap-4 sm:max-w-md"
+          >
+            <UButton
+              label="Back to Event"
+              color="neutral"
+              block
+              class="h-13 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+              @click="
+                () => {
+                  missedMessage = null;
+                }
+              "
+            />
+          </div>
+        </div>
+      </div>
 
       <EventOnboardingRegistered
         v-else-if="registeredStatus"
         class="min-h-0 flex-1"
         :event-title="event.title"
         :registration-status="registeredStatus"
+        :is-email-verified="isEmailVerified"
         :can-add-to-google-calendar="canAddToGoogleCalendar"
         :adding-to-google-calendar="isAddingToGoogleCalendar"
         :is-added-to-google-calendar="isAddedToGoogleCalendar"
@@ -281,6 +316,21 @@ function onCancelOnboarding() {
         @add-to-google-calendar="addToGoogleCalendar()"
       />
 
+      <EventRegistrationForm
+        v-else-if="registrationStep && !registrationBlock"
+        class="min-h-0 flex-1"
+        :step="registrationStep"
+        :event="event"
+        :organizer-name="event.organizer?.name || 'this community'"
+        :organizer-logo-url="event.organizer?.logoUrl ?? null"
+        :is-walk-in="intent === 'walk_in'"
+        :account="account"
+        @registered="onRegistered"
+        @blocked="onBlocked"
+        @update:step="setRegistrationStep"
+        @cancel="setRegistrationStep(null)"
+      />
+
       <EventRegisterFlow
         v-else
         class="min-h-0 flex-1"
@@ -290,7 +340,7 @@ function onCancelOnboarding() {
         :organizer="event.organizer"
         :organization-slug="orgSlug"
         :can-register="canRegister"
-        :viewer-registration-status="viewer.viewerRegistrationStatus"
+        :viewer-registration-status="viewer?.viewerRegistrationStatus"
         @register="onRegister"
       />
     </div>

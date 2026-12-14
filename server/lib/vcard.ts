@@ -8,7 +8,7 @@ import {
 import { vcfPhoneLines } from '~~/shared/utils/phone';
 
 export type VcardPhotoCandidate = {
-  source: 'card' | 'organization';
+  source: 'card' | 'organization' | 'platform';
   /** Stored object key or absolute URL. */
   image: string | null | undefined;
 };

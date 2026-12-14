@@ -20,6 +20,34 @@ const open = ref(false);
 
 const isAtLimit = computed(() => props.labels.length >= MAX_LABELS_PER_OWNER);
 
+// The list renders in a portal, so the combobox never sees the pointer leave
+// it and keeps the last hovered item highlighted. Hide that highlight until
+// the pointer comes back or the arrow keys move it.
+const isPointerOutside = ref(false);
+watch(open, () => {
+  isPointerOutside.value = false;
+});
+useEventListener('pointermove', (event) => {
+  if (!open.value) return;
+  isPointerOutside.value = !(event.target as Element | null)?.closest(
+    '.label-select-menu'
+  );
+});
+useEventListener('keydown', () => {
+  isPointerOutside.value = false;
+});
+const menuUi = computed(() => ({
+  ...props.ui,
+  content: [
+    'label-select-menu',
+    props.ui?.content,
+    isPointerOutside.value &&
+      '[&_[data-highlighted]]:before:bg-transparent! [&_[data-highlighted]]:text-default!',
+  ]
+    .filter(Boolean)
+    .join(' '),
+}));
+
 function manage() {
   open.value = false;
   emit('manage');
@@ -40,8 +68,11 @@ function manage() {
     :create-item="creatable && !isAtLimit"
     :search-input="{
       placeholder: creatable ? 'Find or create a label' : 'Find a label',
+      icon: 'i-lucide-search',
+      // Same height as the footer row, so the dropdown's top and bottom match.
+      ui: { base: 'h-10', leadingIcon: 'size-4 text-subtle' },
     }"
-    :ui="ui"
+    :ui="menuUi"
     @create="emit('create', $event)"
   >
     <template #item-leading="{ item }">
@@ -58,14 +89,17 @@ function manage() {
     </template>
 
     <template v-if="creatable || manageable" #content-bottom>
-      <div class="border-t border-line p-1">
+      <div class="border-t border-line">
         <button
           v-if="manageable"
           type="button"
-          class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-ink/5"
+          class="flex h-10 w-full cursor-pointer items-center gap-2 px-2.5 text-sm text-ink hover:bg-ink/5"
           @click="manage"
         >
-          <UIcon name="i-lucide-settings-2" class="size-4 shrink-0" />
+          <UIcon
+            name="i-lucide-settings-2"
+            class="size-4 shrink-0 text-subtle"
+          />
           Manage labels
           <span class="ml-auto text-xs tabular-nums text-subtle">
             {{ labels.length }}/{{ MAX_LABELS_PER_OWNER }}
@@ -73,7 +107,7 @@ function manage() {
         </button>
         <div
           v-else
-          class="flex items-center justify-between gap-3 px-2.5 py-2 text-xs"
+          class="flex h-10 items-center justify-between gap-3 px-2.5 text-xs"
         >
           <span v-if="isAtLimit" class="text-subtle">
             Limit of {{ MAX_LABELS_PER_OWNER }} labels&nbsp;reached

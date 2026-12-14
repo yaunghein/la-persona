@@ -544,7 +544,16 @@ const selectMenuUi = {
         @select="(_event, row) => openEdit(row.original)"
       >
         <template #name-cell="{ row }">
-          <span class="font-medium text-ink">{{ row.original.name }}</span>
+          <div class="flex items-center gap-3">
+            <UAvatar
+              :src="resolveObjectStorageUrl(row.original.logo) || undefined"
+              :alt="row.original.name"
+              icon="i-lucide-building-2"
+              class="shrink-0"
+              :ui="{ root: 'size-8 bg-raised', icon: 'size-4 text-subtle' }"
+            />
+            <span class="font-medium text-ink">{{ row.original.name }}</span>
+          </div>
         </template>
         <template #slug-cell="{ row }">
           <span class="font-mono text-xs text-muted">{{

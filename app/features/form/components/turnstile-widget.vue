@@ -10,6 +10,11 @@ type Turnstile = {
 const SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
+const props = defineProps<{
+  /** Stays hidden unless Cloudflare needs the visitor to click (e.g. a resend button). */
+  interactionOnly?: boolean;
+}>();
+
 /** The current one-time token; `null` until the check passes, or once it expires. */
 const token = defineModel<string | null>({ default: null });
 
@@ -46,6 +51,7 @@ onMounted(async () => {
     sitekey: env.TURNSTILE_SITE_KEY,
     theme: colorMode.value === 'light' ? 'light' : 'dark',
     size: 'flexible',
+    ...(props.interactionOnly && { appearance: 'interaction-only' }),
     callback: (value: string) => (token.value = value),
     'expired-callback': () => (token.value = null),
     'error-callback': () => {

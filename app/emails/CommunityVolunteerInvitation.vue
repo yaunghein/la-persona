@@ -2,7 +2,13 @@
 import EmailButton from './components/EmailButton.vue';
 import EmailFallbackLink from './components/EmailFallbackLink.vue';
 import EmailLayout from './components/EmailLayout.vue';
-import { sectionLabelStyle, headingStyle } from './components/email-styles';
+import EmailList from './components/EmailList.vue';
+import {
+  bodyStyle,
+  dividerStyle,
+  sectionTitleStyle,
+  titleStyle,
+} from './components/email-styles';
 
 defineProps<{
   inviterName: string;
@@ -15,23 +21,27 @@ defineProps<{
   <EmailLayout
     :preview="`${inviterName} invited you to volunteer with ${organizationName}`"
   >
-    <h4 :style="headingStyle">YOU'RE INVITED TO&nbsp;VOLUNTEER</h4>
-    <EText style="margin: 12px 0 0; line-height: 1.5">
-      <strong style="font-weight: 700">{{ inviterName }}</strong> invited you to
-      join <strong style="font-weight: 700">{{ organizationName }}</strong> as a
-      volunteer on <strong style="font-weight: 900">LA&nbsp;PERSONA</strong>.
+    <EText :style="titleStyle">YOU'RE INVITED TO&nbsp;VOLUNTEER</EText>
+    <EText :style="bodyStyle">
+      <strong>{{ inviterName }}</strong> invited you to join
+      <strong>{{ organizationName }}</strong> as a volunteer on
+      <strong>LA&nbsp;PERSONA</strong>.
     </EText>
 
-    <EText :style="sectionLabelStyle">AS A&nbsp;VOLUNTEER</EText>
-    <EText style="margin: 8px 0 0 8px; line-height: 1.5">
-      • Check in attendees at community events<br />
-      • Get your community card<br />
-      • Connect with fellow&nbsp;members
-    </EText>
+    <EText :style="sectionTitleStyle"
+      >AS A&nbsp;<strong>VOLUNTEER</strong></EText
+    >
+    <EmailList
+      :items="[
+        'Check in attendees at community events',
+        'Get your community card',
+        'Connect with fellow\u00A0members',
+      ]"
+    />
 
-    <EmailButton :href="inviteUrl">ACCEPT INVITATION</EmailButton>
+    <EmailButton :href="inviteUrl">Accept Invitation</EmailButton>
 
-    <EHr style="border-color: #e5e6e9; margin: 0 0 24px" />
+    <EHr :style="dividerStyle" />
 
     <EmailFallbackLink :href="inviteUrl" />
   </EmailLayout>

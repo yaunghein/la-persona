@@ -5,6 +5,7 @@ import {
   eq,
   gte,
   inArray,
+  isNull,
   lt,
   lte,
   ne,
@@ -16,6 +17,7 @@ import {
   attendeeLabel,
   event,
   eventRegistration,
+  eventRegistrationRequest,
   member,
   card,
   registrationLabel,
@@ -30,6 +32,7 @@ import type {
   ViewerRegistrationStatus,
 } from '~~/shared/contracts/event';
 import type { EventAttendee } from '~~/shared/contracts/event';
+import type { FormAnswers } from '~~/shared/contracts/form';
 import {
   viewerDaysBetween,
   type TimezoneOffset,
@@ -114,6 +117,42 @@ export async function countCountedRegistrations(eventId: string) {
     );
 
   return row?.value ?? 0;
+}
+
+export async function listRecentAttendees(
+  eventId: string,
+  organizationId: string,
+  limit: number
+) {
+  const rows = await db
+    .select({
+      id: eventRegistration.id,
+      cardAvatarUrl: card.avatarUrl,
+      userImage: user.image,
+    })
+    .from(eventRegistration)
+    .leftJoin(user, eq(user.id, eventRegistration.userId))
+    .leftJoin(
+      card,
+      and(
+        eq(card.userId, eventRegistration.userId),
+        eq(card.organizationId, organizationId),
+        isNull(card.removedAt)
+      )
+    )
+    .where(
+      and(
+        eq(eventRegistration.eventId, eventId),
+        inArray(eventRegistration.status, COUNTED_STATUSES)
+      )
+    )
+    .orderBy(desc(eventRegistration.createdAt), desc(eventRegistration.id))
+    .limit(limit);
+
+  return rows.map((row) => ({
+    id: row.id,
+    avatarUrl: row.cardAvatarUrl || row.userImage || null,
+  }));
 }
 
 export async function countCheckedInRegistrations(eventId: string) {
@@ -384,7 +423,9 @@ export async function listEventAttendees(
       card,
       and(
         eq(card.userId, eventRegistration.userId),
-        eq(card.organizationId, organizationId)
+        eq(card.organizationId, organizationId),
+        // A rejoined member also has their old, removed card.
+        isNull(card.removedAt)
       )
     )
     .where(eq(eventRegistration.eventId, eventId))
@@ -419,6 +460,8 @@ export async function listEventAttendees(
         hasEmail: false,
         isWalkIn: registration.source === 'walk_in',
         labels: labels.get(registration.id) ?? [],
+        answers: registration.answers,
+        declineReason: registration.declineReason,
       };
     }
 
@@ -446,6 +489,8 @@ export async function listEventAttendees(
       hasEmail: true,
       isWalkIn: row.registration.source === 'walk_in',
       labels: labels.get(row.registration.id) ?? [],
+      answers: row.registration.answers,
+      declineReason: row.registration.declineReason,
     };
   });
 }
@@ -464,6 +509,7 @@ export async function insertRegistrationWithinCapacity(values: {
   userId: string;
   status: EventRegistrationStatus;
   source: EventRegistrationSource;
+  answers: FormAnswers;
 }) {
   return db.transaction(async (tx) => {
     const [locked] = await tx
@@ -610,4 +656,80 @@ export async function findRegistrationById(registrationId: string) {
     .where(eq(eventRegistration.id, registrationId))
     .limit(1);
   return row ?? null;
+}
+
+/** Declines a registration still waiting for approval; `null` once it was decided. */
+export async function declinePendingRegistration(
+  registrationId: string,
+  reason: string
+) {
+  const [updated] = await db
+    .update(eventRegistration)
+    .set({ status: 'declined', declineReason: reason })
+    .where(
+      and(
+        eq(eventRegistration.id, registrationId),
+        eq(eventRegistration.status, 'pending')
+      )
+    )
+    .returning();
+  return updated ?? null;
+}
+
+/** Any registration, whatever its status, has answers tied to the event's questions. */
+export async function existsRegistrationForEvent(eventId: string) {
+  const [row] = await db
+    .select({ id: eventRegistration.id })
+    .from(eventRegistration)
+    .where(eq(eventRegistration.eventId, eventId))
+    .limit(1);
+  return !!row;
+}
+
+export async function findRegistrationRequest(eventId: string, email: string) {
+  const [row] = await db
+    .select()
+    .from(eventRegistrationRequest)
+    .where(
+      and(
+        eq(eventRegistrationRequest.eventId, eventId),
+        eq(eventRegistrationRequest.email, email)
+      )
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/** A resubmit by the same email replaces the earlier answers. */
+export async function upsertRegistrationRequest(values: {
+  eventId: string;
+  email: string;
+  name: string;
+  answers: FormAnswers;
+  source: EventRegistrationSource;
+  sentAt: Date;
+}) {
+  const [row] = await db
+    .insert(eventRegistrationRequest)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [
+        eventRegistrationRequest.eventId,
+        eventRegistrationRequest.email,
+      ],
+      set: {
+        name: values.name,
+        answers: values.answers,
+        source: values.source,
+        sentAt: values.sentAt,
+      },
+    })
+    .returning();
+  return row!;
+}
+
+export async function deleteRegistrationRequest(id: string) {
+  await db
+    .delete(eventRegistrationRequest)
+    .where(eq(eventRegistrationRequest.id, id));
 }

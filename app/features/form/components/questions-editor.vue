@@ -21,12 +21,16 @@ const props = defineProps<{
   templates?: FormTemplate[];
   /** Inside a slideover, which is already surface-colored: tint the cards so they stand apart. */
   nested?: boolean;
+  /** Event forms are filled before signing in, where files can't be uploaded. */
+  noFiles?: boolean;
 }>();
 
 const fields = defineModel<FormDraftField[]>({ required: true });
 
 const toast = useToast();
-const kinds = FORM_FIELD_KINDS;
+const kinds = props.noFiles
+  ? FORM_FIELD_KINDS.filter((kind) => kind.value !== 'file')
+  : FORM_FIELD_KINDS;
 
 const inputUi = {
   base: 'h-11.75 rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
@@ -85,7 +89,12 @@ const templateItems = computed<DropdownMenuItem[][]>(() => [
     label: template.name,
     icon: template.isBuiltIn ? 'i-lucide-sparkles' : 'i-lucide-layout-template',
     onSelect: () => {
-      fields.value = toQuestionDrafts(template.fields, { asCopy: true });
+      fields.value = toQuestionDrafts(
+        props.noFiles
+          ? template.fields.filter((field) => field.type !== 'file')
+          : template.fields,
+        { asCopy: true }
+      );
       activeKey.value = null;
     },
   })),
@@ -205,6 +214,9 @@ function removeOption(field: FormDraftField, index: number) {
       </div>
     </div>
 
+    <!-- Questions every form of this kind has, shown above the editable ones. -->
+    <slot name="fixed" />
+
     <div ref="questionsEl" class="flex flex-col gap-3">
       <section
         v-for="(field, index) in fields"
@@ -247,8 +259,8 @@ function removeOption(field: FormDraftField, index: number) {
               class="min-w-0 text-base break-words"
               :class="field.label.trim() ? 'text-ink' : 'text-error/80'"
             >
-              {{ field.label.trim() || 'Untitled question' }}
-              <span v-if="field.required" class="text-error">*</span>
+              {{ field.label.trim() || 'Untitled question'
+              }}<span v-if="field.required">*</span>
             </p>
             <span
               class="mt-1 flex shrink-0 items-center gap-1.5 text-xs text-subtle"

@@ -521,7 +521,14 @@ export async function applyToOpportunity(
   const emails = Promise.all([
     sendApplicationReceived(applicant, context),
     ...(organizer
-      ? [sendNewApplicationToOrganizer(organizer, applicantName, context)]
+      ? [
+          sendNewApplicationToOrganizer(
+            organizer,
+            applicantName,
+            created.id,
+            context
+          ),
+        ]
       : []),
   ]);
   return {
@@ -693,7 +700,7 @@ export async function changeApplicationStatus(
   };
 }
 
-async function loadApplicationRow(
+export async function loadApplicationRow(
   applicationId: string,
   organizationId: string
 ) {

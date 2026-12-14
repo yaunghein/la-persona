@@ -1,11 +1,21 @@
 <script setup lang="ts">
+import EmailButton from './components/EmailButton.vue';
 import EmailLayout from './components/EmailLayout.vue';
+import {
+  bodyStyle,
+  dividerStyle,
+  sectionTitleStyle,
+  textStyle,
+} from './components/email-styles';
 
 interface Props {
   name: string;
 }
 
 const props = defineProps<Props>();
+
+const listStyle = `margin: 4px 0 0; padding: 0 0 0 21px; ${textStyle}`;
+const linkStyle = 'color: #00041f; text-decoration: underline';
 </script>
 
 <template>
@@ -13,68 +23,54 @@ const props = defineProps<Props>();
     preview="Welcome to LA PERSONA — your Founders' Club invitation"
     show-banner
   >
-    <EText style="margin-top: -8px">Hi&nbsp;{{ props.name }},</EText>
-    <EText style="margin-top: -12px">
-      Welcome to <strong style="font-weight: 900">LA&nbsp;PERSONA</strong>.
+    <EText :style="bodyStyle">Hi&nbsp;{{ props.name }},</EText>
+    <EText :style="bodyStyle">
+      Welcome to <strong>LA&nbsp;PERSONA</strong>.
     </EText>
-    <EText style="margin-top: -12px; line-height: 1.5">
+    <EText :style="bodyStyle">
       I'm Min, one of the co-founders. Thank you for your interest in our
       Founders' Club&nbsp;invitation.
     </EText>
 
-    <EText style="margin-top: 32px">
-      AT LA&nbsp;<strong style="font-weight: 900">PERSONA</strong>
+    <EText :style="sectionTitleStyle">
+      At LA&nbsp;<strong>PERSONA</strong>
     </EText>
-    <EText style="margin-top: -12px; line-height: 1.5">
+    <EText :style="`${bodyStyle}; margin-top: 4px`">
       We design premium, modern 3D digital cards that elevate how professionals
       present&nbsp;themselves.
     </EText>
 
-    <EText style="margin-top: 32px"> OUR MISSION IS&nbsp;SIMPLE </EText>
-    <EText style="margin-top: -12px; line-height: 1.5">
+    <EText :style="sectionTitleStyle">
+      Our mission is&nbsp;<strong>simple</strong>
+    </EText>
+    <EText :style="`${bodyStyle}; margin-top: 4px`">
       To help elevate your&nbsp;presence.
     </EText>
 
-    <EButton
-      href="https://www.la-persona.com/minhtetmyet"
-      target="_blank"
-      style="
-        display: block;
-        margin: 32px auto;
-        background: #121212;
-        color: #ffffff;
-        padding: 14px 24px;
-        border-radius: 999px;
-        text-align: center;
-        font-size: 14px;
-      "
-    >
-      EXPLORE SAMPLE CARD
-    </EButton>
+    <EmailButton href="https://www.la-persona.com/minhtetmyet">
+      Explore Sample Card
+    </EmailButton>
 
-    <EHr />
+    <EHr :style="dividerStyle" />
 
-    <EHeading as="h4" style="margin-top: 32px; font-weight: 600">
-      WHAT IS FOUNDERS'&nbsp;CLUB?
-    </EHeading>
-
-    <EText style="margin-top: -12px; line-height: 1.5">
+    <EText :style="sectionTitleStyle">
+      What is <strong>Founders'&nbsp;Club</strong>?
+    </EText>
+    <EText :style="`${bodyStyle}; margin-top: 4px`">
       Founders' Club offer is not a regular membership. It's a limited early
       access circle created to reward our first supporters with lifetime
       recognition, exclusive benefits, and a premium digital identity experience
       that won't be available again after product&nbsp;launch.
     </EText>
-
-    <EText style="margin: -12px 0 0 8px; line-height: 1.5">
-      • Limited to 20 members<br />
-      • VIP care<br />
-      • Fully&nbsp;personalized
-    </EText>
-
-    <EText style="margin: 32px 0; line-height: 1.5">
+    <ul :style="listStyle">
+      <li>Limited to 20 members</li>
+      <li>VIP care</li>
+      <li>Fully&nbsp;personalized</li>
+    </ul>
+    <EText :style="bodyStyle">
       Download to see the exclusive benefits of Founders' Club.
       <a
-        style="margin-top: -12px; color: #121212"
+        :style="linkStyle"
         download="founders-club-flyer"
         href="https://temporary.la-persona.com/pdfs/founders-club-flyer.pdf"
       >
@@ -82,95 +78,70 @@ const props = defineProps<Props>();
       </a>
     </EText>
 
-    <EHr />
+    <EHr :style="dividerStyle" />
 
-    <EHeading as="h4" style="margin-top: 32px; font-weight: 600">
-      INVESTMENT
-    </EHeading>
-
-    <EText style="margin: -12px 0 0 8px; line-height: 1.5">
-      • Founders' Club Rate:
-      <strong style="font-weight: 900">MMK 120,000</strong><br />
-      • Regular Rate: MMK&nbsp;180,000
-    </EText>
-
-    <EText style="margin: 6px 0 32px 0">
+    <EText :style="sectionTitleStyle"><strong>Investment</strong></EText>
+    <ul :style="listStyle">
+      <li>Founders' Club Rate: <strong>MMK 120,000</strong></li>
+      <li>Regular Rate: MMK&nbsp;180,000</li>
+    </ul>
+    <EText :style="`${bodyStyle}; margin-top: 4px`">
       Flexible payment: one-time or&nbsp;split.
     </EText>
 
-    <EHeading as="h4" style="margin-top: 32px; font-weight: 600">
-      HOSTING FEE AFTER 1&nbsp;YEAR
-    </EHeading>
-
-    <EText style="margin: -12px 0 32px 8px; line-height: 1.5">
-      • Founders' Club Rate:
-      <strong style="font-weight: 900">MMK 19,000</strong>/year
-      <strong style="font-weight: 900">(Lifelong)</strong><br />
-      • Regular Rate: MMK&nbsp;48,000/year
+    <EText :style="sectionTitleStyle">
+      <strong>Hosting fee</strong> after 1&nbsp;year
     </EText>
+    <ul :style="listStyle">
+      <li>
+        Founders' Club Rate: <strong>MMK 19,000</strong>/year
+        <strong>(Lifelong)</strong>
+      </li>
+      <li>Regular Rate: MMK&nbsp;48,000/year</li>
+    </ul>
 
-    <EHr />
+    <EHr :style="dividerStyle" />
 
-    <EHeading as="h4" style="margin-top: 32px; font-weight: 600">
-      JOIN IN 3 SIMPLE&nbsp;STEP
-    </EHeading>
-
-    <EHeading as="h5" style="margin-top: 16px; font-weight: 600">
-      1. REACH OUT TO&nbsp;US
-    </EHeading>
-    <EText style="margin: -16px 0 0 16px; line-height: 1.5">
-      Start the conversation by sending us a message through any of the
-      following&nbsp;channels:
+    <EText :style="sectionTitleStyle">
+      Join in 3 simple&nbsp;<strong>steps</strong>
     </EText>
-    <EText style="margin: 6px 0 0 22px; line-height: 1.5">
-      •
-      <a
-        style="text-decoration: underline; color: #121212"
-        href="https://www.facebook.com/share/1A3rzUmSoh/"
-        target="_black"
-      >
-        Facebook </a
-      ><br />
-      •
-      <a
-        style="text-decoration: underline; color: #121212"
-        href="https://www.linkedin.com/company/la-persona-mm/"
-        target="_blank"
-      >
-        LinkedIn </a
-      ><br />
-      •
-      <a
-        style="text-decoration: underline; color: #121212"
-        href="mailto:minhtetmyet24@gmail.com"
-      >
-        Email
-      </a>
-    </EText>
+    <ol :style="listStyle">
+      <li>
+        <strong>Reach out to us.</strong> Start the conversation by sending us a
+        message through any of the following&nbsp;channels:
+        <a
+          :style="linkStyle"
+          href="https://www.facebook.com/share/1A3rzUmSoh/"
+          target="_blank"
+          >Facebook</a
+        >,
+        <a
+          :style="linkStyle"
+          href="https://www.linkedin.com/company/la-persona-mm/"
+          target="_blank"
+          >LinkedIn</a
+        >
+        or
+        <a :style="linkStyle" href="mailto:minhtetmyet24@gmail.com">Email</a>.
+      </li>
+      <li>
+        <strong>Confirm your order.</strong> We'll guide you through the details
+        and finalize your&nbsp;confirmation.
+      </li>
+      <li>
+        <strong>Schedule your design consultation.</strong> Book a dedicated
+        session to craft your bespoke digital card with our&nbsp;team.
+      </li>
+    </ol>
 
-    <EHeading as="h5" style="margin-top: 16px; font-weight: 600">
-      2. CONFIRM YOUR&nbsp;ORDER
-    </EHeading>
-    <EText style="margin: -16px 0 0 16px; line-height: 1.5">
-      We'll guide you through the details and finalize your&nbsp;confirmation.
-    </EText>
-
-    <EHeading as="h5" style="margin-top: 16px; font-weight: 600">
-      3. SCHEDULE YOUR DESIGN&nbsp;CONSULTATION
-    </EHeading>
-    <EText style="margin: -16px 0 0 16px; line-height: 1.5">
-      Book a dedicated session to craft your bespoke digital card with
-      our&nbsp;team.
-    </EText>
-
-    <EText style="margin-top: 12px; line-height: 1.5">
+    <EText :style="bodyStyle">
       Feel free to DM us to explore more or ask any&nbsp;questions.
     </EText>
 
-    <EText style="margin: 32px 0 0">
+    <EText :style="bodyStyle">
       Warmest Regards,<br />
       Min Htet Myet<br />
-      Co-founder, <strong style="font-weight: 900">LA&nbsp;PERSONA</strong>
+      Co-founder, <strong>LA&nbsp;PERSONA</strong>
     </EText>
   </EmailLayout>
 </template>

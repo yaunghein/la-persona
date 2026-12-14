@@ -377,7 +377,18 @@ const columns: TableColumn<UserRow>[] = [
         @select="(_event, row) => openDetail(row.original)"
       >
         <template #name-cell="{ row }">
-          <span class="font-medium text-ink">{{ row.original.name }}</span>
+          <div class="flex items-center gap-3">
+            <UAvatar
+              :src="
+                resolveObjectStorageUrl(row.original.avatar?.src) || undefined
+              "
+              :alt="row.original.name"
+              icon="i-lucide-user"
+              class="shrink-0"
+              :ui="{ root: 'size-8 bg-raised', icon: 'size-4 text-subtle' }"
+            />
+            <span class="font-medium text-ink">{{ row.original.name }}</span>
+          </div>
         </template>
         <template #email-cell="{ row }">
           <span class="text-soft">{{ row.original.email }}</span>

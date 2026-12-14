@@ -5,7 +5,6 @@ import { user } from '~~/server/db/schema';
 import {
   personalContactsUrl,
   firstName,
-  formatEventDateTime,
   loadEventEmailContent,
   publicCardUrl,
 } from '~~/server/features/event/event-email-content';
@@ -29,7 +28,6 @@ export async function sendEventCheckInEmail(
     cardFirstName: string | null;
     event: { id: string; title: string };
     organization: { id: string; slug: string };
-    checkedInAt: Date;
   }
 ) {
   const [account, content] = await Promise.all([
@@ -55,13 +53,7 @@ export async function sendEventCheckInEmail(
           renderEmailComponent('EventCheckIn', {
             recipientName: firstName(params.cardFirstName, account.name),
             eventTitle: params.event.title,
-            checkedInAt: formatEventDateTime(
-              params.checkedInAt,
-              content.timeZone
-            ),
-            contactExchangeImageUrl: content.images.contactExchangeUrl,
             contactsUrl: personalContactsUrl(),
-            assetBaseUrl: content.details.assetBaseUrl,
             brand: content.brand,
             reason: `You received this because you checked in to ${params.event.title}.`,
           }),

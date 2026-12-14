@@ -213,6 +213,11 @@ export default defineNuxtConfig({
         headers: { crossOriginEmbedderPolicy: 'unsafe-none' },
       },
     },
+    '/events/**': {
+      security: {
+        headers: { crossOriginEmbedderPolicy: 'unsafe-none' },
+      },
+    },
     // Anonymous writes that send email or store data: tight per-IP budgets.
     '/api/public/cards/*/contact-exchanges': {
       security: { rateLimiter: rateLimit(10) },
@@ -229,6 +234,10 @@ export default defineNuxtConfig({
     },
     '/api/public/form-sources/*/uploads': {
       security: { rateLimiter: rateLimit(60) },
+    },
+    // Each one emails a magic link; a walk-in queue shares the venue's IP.
+    '/api/public/events/*/registration-requests': {
+      security: { rateLimiter: rateLimit(30) },
     },
     '/api/public/form-sources/*/views': {
       security: { rateLimiter: rateLimit(300) },

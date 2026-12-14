@@ -100,11 +100,13 @@ export async function communityInviteStats(
 
 /**
  * Every community member holds a community card, branded with the
- * community's design and seeded from their personal card.
+ * community's design and seeded from their personal card. A name typed into
+ * an event form is kept whole as the first name (Myanmar names don't split).
  */
 export async function ensureCommunityCard(
   userId: string,
-  organizationId: string
+  organizationId: string,
+  formName?: string
 ) {
   const existing = await findUserCardInOrganization(userId, organizationId);
   if (existing) return existing;
@@ -115,9 +117,13 @@ export async function ensureCommunityCard(
     findUserAccount(userId),
   ]);
 
-  const names = personalCard
-    ? { firstName: personalCard.firstName, lastName: personalCard.lastName }
-    : splitPersonName(account?.name);
+  // A one-word name keeps an empty last name (splitPersonName would add "Card").
+  const [formFirst, ...formRest] = formName?.trim().split(/\s+/) ?? [];
+  const names = formFirst
+    ? { firstName: formFirst, lastName: formRest.join(' ') || null }
+    : personalCard
+      ? { firstName: personalCard.firstName, lastName: personalCard.lastName }
+      : splitPersonName(account?.name);
   const firstName = names.firstName || 'Member';
   const lastName = names.lastName || null;
 

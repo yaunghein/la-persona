@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import {
-  communitySetupBootstrapPath,
   isCommunityCardComplete,
-  registrationIntentFromQuery,
   resolveCommunitySetupStep,
-  resolveEventFlowPath,
 } from '~~/shared/utils/event-flow';
 import { ROUTES } from '~~/shared/utils/routes';
 
+// Where an accepted community invitation sends a member whose card is missing details.
 definePageMeta({
   layout: false,
 });
@@ -16,51 +14,31 @@ const route = useRoute();
 const toast = useToast();
 const orgSlug = computed(() => String(route.params.orgSlug || ''));
 const cardSlug = computed(() => String(route.params.slug || ''));
-const eventId = computed(() => {
-  const value = route.query.eventId;
-  return typeof value === 'string' ? value : '';
-});
-const intent = computed(() => registrationIntentFromQuery(route.query.intent));
 
 const { data: session } = await authClient.useSession(useFetch);
 
 const { data: card, isPending: pending, error } = useCardQuery(cardSlug);
 const { mutateAsync: updateCard } = useUpdateCardMutation(cardSlug);
-const { mutateAsync: registerForEvent } = useRegisterForEventMutation();
-const { mutateAsync: registerWalkIn } = useRegisterWalkInMutation();
 
 const submitting = ref(false);
 
-const formCopy = computed(() =>
-  eventId.value
-    ? {
-        title: 'Registration form',
-        description:
-          "Register for the event by filling out the form below. Don't worry about getting everything perfect. You can edit your information\u00a0anytime.",
-        submitLabel:
-          intent.value === 'walk_in' ? 'Register as walk-in' : 'Register',
-        submittingLabel: 'Registering...',
-      }
-    : {
-        title: 'Your community card',
-        description:
-          "Set up the card you'll share as part of this community. Don't worry about getting everything perfect. You can edit it\u00a0anytime.",
-        submitLabel: 'Save Card',
-        submittingLabel: 'Saving...',
-      }
-);
+const formCopy = {
+  title: 'Your community card',
+  description:
+    "Set up the card you'll share as part of this community. Don't worry about getting everything perfect. You can edit it\u00a0anytime.",
+  submitLabel: 'Save Card',
+  submittingLabel: 'Saving...',
+};
 const createCardDraftKey = computed(() => `card:${cardSlug.value}:onboarding`);
 
-const viewer = computed<EventFlowViewer>(() => ({
-  isAuthenticated: Boolean(session.value),
-  isMember: true,
-  cardSlug: cardSlug.value,
-  cardComplete: Boolean(card.value && isCommunityCardComplete(card.value)),
-  viewerRegistrationStatus: 'none',
-}));
-
 const step = computed(() =>
-  resolveCommunitySetupStep({ cardComplete: viewer.value.cardComplete })
+  resolveCommunitySetupStep({
+    cardComplete: Boolean(card.value && isCommunityCardComplete(card.value)),
+  })
+);
+
+const communityHome = computed(
+  () => `${ROUTES.PLATFORM.ROOT}/${orgSlug.value}`
 );
 
 watch(
@@ -70,40 +48,12 @@ watch(
       return;
     }
     if (card.value.userId && card.value.userId !== session.value.user.id) {
-      if (eventId.value) {
-        navigateTo(
-          communitySetupBootstrapPath(
-            orgSlug.value,
-            eventId.value,
-            intent.value
-          ),
-          { replace: true }
-        );
-      }
       return;
     }
-
-    const next = resolveEventFlowPath({
-      eventId: eventId.value,
-      orgSlug: orgSlug.value,
-      viewer: viewer.value,
-      source: 'setup',
-      intent: intent.value,
-    });
-
-    if (next !== route.fullPath) {
-      navigateTo(next, { replace: true });
-    }
+    if (!step.value) navigateTo(communityHome.value, { replace: true });
   },
   { immediate: true }
 );
-
-function eventHome() {
-  if (!eventId.value) return `${ROUTES.PLATFORM.ROOT}/${orgSlug.value}`;
-  return intent.value === 'walk_in'
-    ? ROUTES.EVENTS.WALK_IN(eventId.value)
-    : ROUTES.EVENTS.PUBLIC(eventId.value);
-}
 
 async function onCreateCard(payload: {
   firstName: string;
@@ -136,30 +86,12 @@ async function onCreateCard(payload: {
     submitting.value = false;
     return;
   }
-
-  // The event page shows the "You're all set" screen once the viewer is registered.
-  if (eventId.value) {
-    try {
-      await (intent.value === 'walk_in' ? registerWalkIn : registerForEvent)(
-        eventId.value
-      );
-    } catch (error: any) {
-      toast.add({
-        title: 'Could not register',
-        description: apiErrorMessage(
-          error,
-          'Your card is ready. You can register from the event page.'
-        ),
-        color: 'error',
-      });
-    }
-  }
-  await navigateTo(eventHome(), { replace: true });
+  await navigateTo(communityHome.value, { replace: true });
   submitting.value = false;
 }
 
-function goToEvent() {
-  return navigateTo(eventHome());
+function goHome() {
+  return navigateTo(communityHome.value);
 }
 </script>
 
@@ -192,7 +124,7 @@ function goToEvent() {
         :draft-key="createCardDraftKey"
         :copy="formCopy"
         @submit="onCreateCard"
-        @cancel="goToEvent"
+        @cancel="goHome"
       />
       <div v-else class="flex flex-1 items-center justify-center">
         <UIcon

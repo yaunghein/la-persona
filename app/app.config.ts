@@ -49,6 +49,14 @@ export default defineAppConfig({
         },
       ],
     },
+    // Required fields read "Full name*": the star takes the label's color, no gap.
+    formField: {
+      variants: {
+        required: {
+          true: { label: 'after:ms-0 after:text-current' },
+        },
+      },
+    },
     slideover: {
       slots: {
         overlay: 'bg-black/70',
@@ -62,10 +70,13 @@ export default defineAppConfig({
           'flex-wrap justify-end gap-2 border-t-2 border-raised px-6 py-4',
       },
     },
+    // Overlays stack by mount order, so a modal opened from a slideover could
+    // land under it. Modals sit above slideovers; menus and tooltips (main.css)
+    // sit above modals.
     modal: {
       slots: {
-        overlay: 'bg-black/70',
-        content: 'bg-surface ring-0 shadow-none',
+        overlay: 'z-60 bg-black/70',
+        content: 'z-60 bg-surface ring-0 shadow-none',
       },
       variants: {
         overlay: {

@@ -5,7 +5,8 @@ defineProps<{
   collapsed?: boolean;
 }>();
 
-const colorMode = useColorMode();
+// Theme switcher is hidden for now.
+// const colorMode = useColorMode();
 
 const session = await authClient.useSession(useFetch);
 
@@ -18,11 +19,11 @@ const user = ref({
   },
 });
 
-const themeOptions = [
-  { label: 'Light', icon: 'i-lucide-sun', preference: 'light' },
-  { label: 'Dark', icon: 'i-lucide-moon', preference: 'dark' },
-  { label: 'System', icon: 'i-lucide-monitor', preference: 'system' },
-] as const;
+// const themeOptions = [
+//   { label: 'Light', icon: 'i-lucide-sun', preference: 'light' },
+//   { label: 'Dark', icon: 'i-lucide-moon', preference: 'dark' },
+//   { label: 'System', icon: 'i-lucide-monitor', preference: 'system' },
+// ] as const;
 
 const items = computed<DropdownMenuItem[][]>(() => [
   [
@@ -32,22 +33,23 @@ const items = computed<DropdownMenuItem[][]>(() => [
       avatar: user.value.avatar,
     },
   ],
-  [
-    {
-      label: 'Theme',
-      icon: 'i-lucide-sun-moon',
-      children: themeOptions.map((option) => ({
-        label: option.label,
-        icon: option.icon,
-        type: 'checkbox' as const,
-        checked: colorMode.preference === option.preference,
-        onSelect(e: Event) {
-          e.preventDefault();
-          colorMode.preference = option.preference;
-        },
-      })),
-    },
-  ],
+  // Theme switcher is hidden for now.
+  // [
+  //   {
+  //     label: 'Theme',
+  //     icon: 'i-lucide-sun-moon',
+  //     children: themeOptions.map((option) => ({
+  //       label: option.label,
+  //       icon: option.icon,
+  //       type: 'checkbox' as const,
+  //       checked: colorMode.preference === option.preference,
+  //       onSelect(e: Event) {
+  //         e.preventDefault();
+  //         colorMode.preference = option.preference;
+  //       },
+  //     })),
+  //   },
+  // ],
   // Email preferences is hidden for now.
   // [
   //   {

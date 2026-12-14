@@ -2,20 +2,7 @@
 import { computed, inject } from 'vue';
 import { BUTTON_COLOR_KEY, DEFAULT_BUTTON_COLOR } from './email-styles';
 
-const props = withDefaults(
-  defineProps<{
-    href: string;
-    inline?: boolean;
-    light?: boolean;
-    /** Ends the email box: the box's own padding is the only space below. */
-    last?: boolean;
-  }>(),
-  {
-    inline: false,
-    light: false,
-    last: false,
-  }
-);
+defineProps<{ href: string }>();
 
 const fill = inject(BUTTON_COLOR_KEY, DEFAULT_BUTTON_COLOR);
 
@@ -28,29 +15,19 @@ function readableTextColor(hex: string) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 160 ? '#121212' : '#ffffff';
 }
 
-const colors = computed(() =>
-  props.light
-    ? 'background: #ffffff; color: #121212'
-    : `background: ${fill}; color: ${readableTextColor(fill)}`
+const colors = computed(
+  () => `background: ${fill}; color: ${readableTextColor(fill)}`
 );
 </script>
 
 <template>
-  <EContainer v-if="inline" style="margin: 24px 0 0; text-align: center">
+  <EContainer style="margin: 20px 0 0">
     <EButton
       :href="href"
       target="_blank"
-      :style="`display: inline-block; ${colors}; padding: 13px 24px; border-radius: 999px; font-size: 14px; font-weight: 700; text-decoration: none`"
+      :style="`display: inline-block; ${colors}; padding: 12px 24px; border-radius: 40px; font-size: 14px; line-height: 16px; font-weight: 700; text-decoration: none`"
     >
       <slot />
     </EButton>
   </EContainer>
-  <EButton
-    v-else
-    :href="href"
-    target="_blank"
-    :style="`display: block; margin: ${last ? '24px 0 0' : '24px 0'}; ${colors}; padding: 16px 24px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; text-decoration: none`"
-  >
-    <slot />
-  </EButton>
 </template>
