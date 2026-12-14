@@ -5,10 +5,8 @@ import type {
 } from '~~/server/features/form/form.repository';
 import {
   formClosedReason,
-  visibleFieldOptions,
-  visibleFormFields,
+  visitorFormFields,
   type FormDetail,
-  type FormField,
   type FormSource,
   type FormSummary,
   type FormTemplate,
@@ -106,10 +104,7 @@ export function toPublicForm(context: {
   const closedReason = source.archivedAt
     ? 'archived'
     : formClosedReason(form, context.submissionCount);
-  const fields: FormField[] = visibleFormFields(form.fields).map((field) => ({
-    ...field,
-    options: field.options ? visibleFieldOptions(field) : undefined,
-  }));
+  const fields = visitorFormFields(form.fields);
   return {
     sourceId: source.id,
     title: form.title,

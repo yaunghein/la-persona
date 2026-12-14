@@ -279,5 +279,11 @@ function leadingOption(choice: FormStats['choices'][number]) {
         </ul>
       </section>
     </div>
+
+    <FormGridInsight
+      v-for="grid in stats.grids"
+      :key="grid.fieldId"
+      :grid="grid"
+    />
   </div>
 </template>

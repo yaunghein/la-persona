@@ -602,6 +602,40 @@ export async function countChoiceAnswers(
   return result.rows;
 }
 
+/** Grid picks per row and column; see the forms version for the grouping sets. */
+export async function countGridAnswers(
+  opportunityId: string,
+  fieldIds: string[]
+) {
+  if (!fieldIds.length) return [];
+  const result = await db.execute<{
+    field_id: string;
+    row_id: string;
+    column_id: string | null;
+    picks: number;
+    answered: number;
+  }>(sql`
+    select answer.key as field_id, grid_row.key as row_id,
+      pick.value as column_id, count(*)::int as picks,
+      count(distinct ${opportunityApplication.id})::int as answered
+    from ${opportunityApplication},
+      jsonb_each(${opportunityApplication.answers}) as answer,
+      jsonb_each(
+        case jsonb_typeof(answer.value) when 'object' then answer.value else '{}'::jsonb end
+      ) as grid_row,
+      jsonb_array_elements_text(
+        case jsonb_typeof(grid_row.value)
+          when 'array' then grid_row.value
+          else jsonb_build_array(grid_row.value)
+        end
+      ) as pick
+    where ${opportunityApplication.opportunityId} = ${opportunityId}
+      and answer.key in ${fieldIds}
+    group by grouping sets ((answer.key, grid_row.key, pick.value), (answer.key, grid_row.key))
+  `);
+  return result.rows;
+}
+
 export async function countAnsweredFields(
   opportunityId: string,
   fieldIds: string[]

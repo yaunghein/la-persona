@@ -1,5 +1,8 @@
 import {
+  FORM_GRID_COLUMNS_MAX,
+  FORM_GRID_ROWS_MAX,
   visibleFieldOptions,
+  visibleFieldRows,
   visibleFormFields,
   type FormField,
   type FormFieldType,
@@ -21,7 +24,10 @@ export type FormDraftField = {
   required: boolean;
   helpText: string;
   placeholder: string;
+  /** A grid's columns. */
   options: FormDraftOption[];
+  /** A grid's rows. */
+  rows: FormDraftOption[];
 };
 
 export const FORM_FIELD_KINDS: {
@@ -44,10 +50,25 @@ export const FORM_FIELD_KINDS: {
   { value: 'input:date', label: 'Date', icon: 'i-lucide-calendar' },
   { value: 'input:time', label: 'Time', icon: 'i-lucide-clock' },
   { value: 'file', label: 'File upload', icon: 'i-lucide-paperclip' },
+  {
+    value: 'radio_grid',
+    label: 'Multiple choice grid',
+    icon: 'i-lucide-grid-3x3',
+  },
+  {
+    value: 'checkbox_grid',
+    label: 'Checkbox grid',
+    icon: 'i-lucide-grid-2x2-check',
+  },
 ];
 
+export const hasFieldRows = (kind: FormFieldKind) =>
+  kind === 'radio_grid' || kind === 'checkbox_grid';
 export const hasFieldOptions = (kind: FormFieldKind) =>
-  kind === 'radio' || kind === 'checkboxes' || kind === 'dropdown';
+  kind === 'radio' ||
+  kind === 'checkboxes' ||
+  kind === 'dropdown' ||
+  hasFieldRows(kind);
 // Date and time use pickers, which have no free-text placeholder.
 export const hasFieldPlaceholder = (kind: FormFieldKind) =>
   (kind.startsWith('input:') &&
@@ -79,6 +100,11 @@ export function toQuestionDrafts(
       key: options.asCopy ? crypto.randomUUID() : option.id,
       label: option.label,
     })),
+    rows: visibleFieldRows(field).map((row) => ({
+      id: options.asCopy ? undefined : row.id,
+      key: options.asCopy ? crypto.randomUUID() : row.id,
+      label: row.label,
+    })),
   }));
 }
 
@@ -86,6 +112,10 @@ export function toQuestionDrafts(
 export type FormFieldInputs = NonNullable<UpdateFormRequest['fields']>;
 
 export function toFieldInputs(drafts: FormDraftField[]): FormFieldInputs {
+  const filled = (items: FormDraftOption[]) =>
+    items
+      .filter((item) => item.label.trim())
+      .map((item) => ({ id: item.id, label: item.label.trim() }));
   return drafts.map((field) => {
     const [type, inputType] = field.kind.split(':') as [
       FormFieldType,
@@ -101,11 +131,8 @@ export function toFieldInputs(drafts: FormDraftField[]): FormFieldInputs {
       placeholder: hasFieldPlaceholder(field.kind)
         ? field.placeholder.trim()
         : '',
-      options: hasFieldOptions(field.kind)
-        ? field.options
-            .filter((option) => option.label.trim())
-            .map((option) => ({ id: option.id, label: option.label.trim() }))
-        : undefined,
+      options: hasFieldOptions(field.kind) ? filled(field.options) : undefined,
+      rows: hasFieldRows(field.kind) ? filled(field.rows) : undefined,
     };
   });
 }
@@ -114,13 +141,28 @@ export function toFieldInputs(drafts: FormDraftField[]): FormFieldInputs {
 export function questionDraftsError(drafts: FormDraftField[]) {
   const blank = drafts.findIndex((field) => !field.label.trim());
   if (blank >= 0) return `Question ${blank + 1} needs a question.`;
-  const noOptions = drafts.findIndex(
-    (field) =>
-      hasFieldOptions(field.kind) &&
-      !field.options.some((option) => option.label.trim())
-  );
-  if (noOptions >= 0) {
-    return `Question ${noOptions + 1} needs at least one option.`;
+  const isEmpty = (items: FormDraftOption[]) =>
+    !items.some((item) => item.label.trim());
+  // Switching a long choice question to a grid keeps every option as a column.
+  const filledCount = (items: FormDraftOption[]) =>
+    items.filter((item) => item.label.trim()).length;
+  for (const [index, field] of drafts.entries()) {
+    if (hasFieldRows(field.kind)) {
+      if (filledCount(field.rows) > FORM_GRID_ROWS_MAX) {
+        return `Question ${index + 1} can have up to ${FORM_GRID_ROWS_MAX} rows.`;
+      }
+      if (filledCount(field.options) > FORM_GRID_COLUMNS_MAX) {
+        return `Question ${index + 1} can have up to ${FORM_GRID_COLUMNS_MAX} columns.`;
+      }
+    }
+    if (hasFieldRows(field.kind) && isEmpty(field.rows)) {
+      return `Question ${index + 1} needs at least one row.`;
+    }
+    if (hasFieldOptions(field.kind) && isEmpty(field.options)) {
+      return hasFieldRows(field.kind)
+        ? `Question ${index + 1} needs at least one column.`
+        : `Question ${index + 1} needs at least one option.`;
+    }
   }
   return null;
 }

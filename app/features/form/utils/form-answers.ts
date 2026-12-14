@@ -1,4 +1,11 @@
-import type { FormField } from '~~/shared/contracts/form';
+import {
+  formatFormAnswer,
+  isGridField,
+  visibleFieldRows,
+  type FormAnswerSummary,
+  type FormField,
+  type FormGridAnswer,
+} from '~~/shared/contracts/form';
 import { DEFAULT_PHONE_COUNTRY_CODE } from '~~/shared/utils/phone';
 
 export type FormFileAnswerValue = { key: string; name: string };
@@ -17,7 +24,30 @@ export type FormAnswerValue =
   | FormPhoneAnswerValue
   | FormTimeAnswerValue
   | FormFileAnswerValue
+  /** Only answered rows are kept, so an untouched grid is `{}`. */
+  | FormGridAnswer
   | undefined;
+
+/**
+ * An answer short enough for one table cell; the full one opens in a
+ * slideover. A grid reads as how many rows got each answer, most common first.
+ */
+export function formAnswerPreview(
+  field: FormField,
+  answer: FormAnswerSummary | undefined
+) {
+  if (!isGridField(field.type)) return formatFormAnswer(field, answer);
+  const picks = Object.values((answer ?? {}) as FormGridAnswer).flat();
+  return (field.options ?? [])
+    .map((option) => ({
+      label: option.label,
+      count: picks.filter((id) => id === option.id).length,
+    }))
+    .filter((option) => option.count)
+    .sort((a, b) => b.count - a.count)
+    .map((option) => `${option.label} (${option.count})`)
+    .join(', ');
+}
 
 export function emptyFormAnswer(field: FormField): FormAnswerValue {
   if (field.type === 'checkboxes') return [];
@@ -28,7 +58,56 @@ export function emptyFormAnswer(field: FormField): FormAnswerValue {
     return { hour: '', minute: '', period: '' };
   }
   if (field.type === 'file') return undefined;
+  if (isGridField(field.type)) return {};
   return '';
+}
+
+/**
+ * A saved answer minus picks the form no longer has. Without this, a pick
+ * on a since-removed option stays in the answer, hidden from the visitor,
+ * and every submit fails. An answer saved before the question changed kind
+ * starts over.
+ */
+export function withoutRemovedPicks(
+  field: FormField,
+  value: FormAnswerValue
+): FormAnswerValue {
+  const empty = emptyFormAnswer(field);
+  // UInput type="number" stores a number where the empty answer is ''.
+  const shape = (answer: FormAnswerValue) =>
+    Array.isArray(answer)
+      ? 'list'
+      : typeof answer === 'number'
+        ? 'string'
+        : typeof answer;
+  if (
+    field.type !== 'file' &&
+    (shape(value) !== shape(empty) ||
+      (typeof empty === 'object' &&
+        !Object.keys(empty).every((key) => key in (value as object))))
+  ) {
+    return empty;
+  }
+  const optionIds = new Set((field.options ?? []).map((option) => option.id));
+  if (field.type === 'radio' || field.type === 'dropdown') {
+    return optionIds.has(value as string) ? value : '';
+  }
+  if (field.type === 'checkboxes') {
+    return (value as string[]).filter((id) => optionIds.has(id));
+  }
+  if (isGridField(field.type)) {
+    const picks = value as FormGridAnswer;
+    return Object.fromEntries(
+      (field.rows ?? []).flatMap((row) => {
+        const kept = [picks[row.id] ?? []]
+          .flat()
+          .filter((id) => optionIds.has(id));
+        if (!kept.length) return [];
+        return [[row.id, field.type === 'radio_grid' ? kept[0]! : kept]];
+      })
+    );
+  }
+  return value;
 }
 
 export function isBlankFormAnswer(value: FormAnswerValue) {
@@ -36,14 +115,23 @@ export function isBlankFormAnswer(value: FormAnswerValue) {
   if (typeof value === 'number') return Number.isNaN(value);
   if (typeof value === 'string') return !value.trim();
   if (Array.isArray(value)) return !value.length;
-  if ('number' in value) return !value.number.trim();
-  if ('hour' in value) return !value.hour.trim() && !value.minute.trim();
-  return false;
+  if ('number' in value) return !(value as FormPhoneAnswerValue).number.trim();
+  if ('hour' in value) {
+    const time = value as FormTimeAnswerValue;
+    return !time.hour.trim() && !time.minute.trim();
+  }
+  return !Object.keys(value).length;
 }
 
 // Same rules as the server's answer schemas, so the form can't be sent until
 // they pass. The server still checks everything.
 function invalidAnswerMessage(field: FormField, value: FormAnswerValue) {
+  if (isGridField(field.type) && field.required) {
+    const picks = value as FormGridAnswer;
+    return visibleFieldRows(field).every((row) => row.id in picks)
+      ? null
+      : 'Please choose an answer for each row.';
+  }
   if (field.type !== 'input') return null;
   switch (field.inputType) {
     case 'email':

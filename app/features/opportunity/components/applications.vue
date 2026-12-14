@@ -2,11 +2,11 @@
 import type { DropdownMenuItem, TabsItem, TableColumn } from '@nuxt/ui';
 import { format } from 'date-fns';
 import {
-  formatFormAnswer,
   visibleFormFields,
   type FormField,
   type FormFileAnswerSummary,
 } from '~~/shared/contracts/form';
+import { formAnswerPreview } from '~/features/form/utils/form-answers';
 import {
   APPLICATION_STATUS_LABELS,
   APPLICATION_STATUSES,
@@ -265,7 +265,9 @@ function fileAnswer(row: OpportunityApplicationRow, field: FormField) {
             }}</span>
           </button>
           <span v-else class="line-clamp-3 whitespace-pre-line text-ink">
-            {{ formatFormAnswer(field, row.original.answers[field.id]) || '—' }}
+            {{
+              formAnswerPreview(field, row.original.answers[field.id]) || '—'
+            }}
           </span>
         </template>
         <template #actions-cell="{ row }">

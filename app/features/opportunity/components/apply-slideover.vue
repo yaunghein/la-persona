@@ -2,6 +2,7 @@
 import {
   FORM_FILE_CONTENT_TYPES,
   FORM_FILE_MAX_BYTES,
+  isFormFileAnswer,
   visibleFormFields,
   type FormField,
 } from '~~/shared/contracts/form';
@@ -10,7 +11,10 @@ import type {
   OpportunityDetail,
 } from '~~/shared/contracts/opportunity';
 import { DEFAULT_PHONE_COUNTRY_CODE } from '~~/shared/utils/phone';
-import type { FormAnswerValue } from '~/features/form/utils/form-answers';
+import {
+  withoutRemovedPicks,
+  type FormAnswerValue,
+} from '~/features/form/utils/form-answers';
 
 // Applying, or changing answers while the application is still "Applied".
 const props = defineProps<{
@@ -55,10 +59,9 @@ function toEditable(field: FormField): FormAnswerValue {
       period: hours < 12 ? 'AM' : 'PM',
     };
   }
-  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
-    return { key: saved.key, name: saved.name };
-  }
-  return saved as FormAnswerValue;
+  if (isFormFileAnswer(saved)) return { key: saved.key, name: saved.name };
+  // Organizers can remove options after this was sent.
+  return withoutRemovedPicks(field, saved as FormAnswerValue);
 }
 
 watch(open, (isOpen) => {

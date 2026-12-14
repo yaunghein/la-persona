@@ -9,7 +9,10 @@ import {
   type PublicForm,
 } from '~~/shared/contracts/form';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
-import type { FormAnswerValue } from '~/features/form/utils/form-answers';
+import {
+  withoutRemovedPicks,
+  type FormAnswerValue,
+} from '~/features/form/utils/form-answers';
 
 const route = useRoute();
 const sourceId = computed(() => String(route.params.sourceId || ''));
@@ -73,7 +76,7 @@ onMounted(() => {
   const saved = readSaved();
   for (const field of fields.value) {
     if (saved[field.id] !== undefined)
-      answers.value[field.id] = saved[field.id];
+      answers.value[field.id] = withoutRemovedPicks(field, saved[field.id]);
   }
 
   $fetch(`/api/public/form-sources/${sourceId.value}/views` as string, {

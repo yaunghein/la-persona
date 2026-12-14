@@ -407,6 +407,9 @@ function setSourceArchived(source: FormSource, archived: boolean) {
   );
 }
 
+const viewingSubmission = ref<FormSubmissionRow | null>(null);
+const isViewSubmissionOpen = ref(false);
+
 const deletingSubmission = ref<FormSubmissionRow | null>(null);
 const isDeleteSubmissionOpen = ref(false);
 const { mutate: deleteSubmission, isPending: isDeletingSubmission } =
@@ -564,6 +567,12 @@ function lastResponseText(source: FormSource) {
       :loading="isFetchingSubmissions"
       :show-deleted-fields="showDeletedFields"
       @open-file="openFile"
+      @open="
+        (row) => {
+          viewingSubmission = row;
+          isViewSubmissionOpen = true;
+        }
+      "
       @delete="
         (row) => {
           deletingSubmission = row;
@@ -683,6 +692,13 @@ function lastResponseText(source: FormSource) {
     of this code will see that the form is closed, so take it down from
     the&nbsp;booth.
   </UiConfirmDeleteModal>
+
+  <FormResponseSlideover
+    v-model:open="isViewSubmissionOpen"
+    :submission="viewingSubmission"
+    :fields="form?.fields ?? []"
+    @open-file="openFile"
+  />
 
   <UiConfirmDeleteModal
     v-model:open="isDeleteSubmissionOpen"

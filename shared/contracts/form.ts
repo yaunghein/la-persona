@@ -10,6 +10,8 @@ export const FORM_FIELD_TYPES = [
   'checkboxes',
   'dropdown',
   'file',
+  'radio_grid',
+  'checkbox_grid',
 ] as const;
 export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
 
@@ -19,6 +21,12 @@ export function isChoiceField(
   type: FormFieldType
 ): type is FormChoiceFieldType {
   return type === 'radio' || type === 'checkboxes' || type === 'dropdown';
+}
+
+/** Rows each answered by picking from the same columns (stored as `options`). */
+export type FormGridFieldType = 'radio_grid' | 'checkbox_grid';
+export function isGridField(type: FormFieldType): type is FormGridFieldType {
+  return type === 'radio_grid' || type === 'checkbox_grid';
 }
 
 /** Date answers are `YYYY-MM-DD` and time answers `HH:mm`, with no time zone. */
@@ -36,6 +44,9 @@ export const FORM_TITLE_MAX = 120;
 export const FORM_SUBMIT_LABEL_MAX = 40;
 export const FORM_FIELDS_MAX = 50;
 export const FORM_OPTIONS_MAX = 50;
+export const FORM_GRID_ROWS_MAX = 30;
+/** More columns than this won't fit across a phone screen. */
+export const FORM_GRID_COLUMNS_MAX = 10;
 /** Active QR codes per form; archived ones don't count, since they can't be deleted. */
 export const FORM_SOURCES_MAX = 50;
 /** Organizers one form can email about each new response. */
@@ -68,7 +79,10 @@ export type FormField = {
   helpText: string;
   placeholder: string;
   inputType?: FormInputType;
+  /** A grid's columns. */
   options?: FormFieldOption[];
+  /** A grid's rows. */
+  rows?: FormFieldOption[];
   hiddenAt?: string | null;
 };
 
@@ -79,8 +93,16 @@ export type FormFileAnswer = {
   size: number;
 };
 
+/** Column ids keyed by row id: one per row for `radio_grid`, a list for `checkbox_grid`. */
+export type FormGridAnswer = Record<string, string | string[]>;
+
 /** Phone answers are stored in international form (`+959…`). */
-export type FormAnswer = string | number | string[] | FormFileAnswer;
+export type FormAnswer =
+  | string
+  | number
+  | string[]
+  | FormFileAnswer
+  | FormGridAnswer;
 export type FormAnswers = Record<string, FormAnswer>;
 
 /** A file answer as the API shows it: no storage key, so files open only through the short-lived file link. */
@@ -146,6 +168,7 @@ export const FormFieldInput = z
     placeholder: z.string().trim().max(200).default(''),
     inputType: z.enum(FORM_INPUT_TYPES).optional(),
     options: z.array(FieldOptionInput).max(FORM_OPTIONS_MAX).optional(),
+    rows: z.array(FieldOptionInput).max(FORM_GRID_ROWS_MAX).optional(),
   })
   .superRefine((field, context) => {
     if (field.type === 'input' && !field.inputType) {
@@ -161,6 +184,29 @@ export const FormFieldInput = z
         path: ['options'],
         message: 'Add at least one option.',
       });
+    }
+    if (isGridField(field.type)) {
+      if (!field.rows?.length) {
+        context.addIssue({
+          code: 'custom',
+          path: ['rows'],
+          message: 'Add at least one row.',
+        });
+      }
+      if (!field.options?.length) {
+        context.addIssue({
+          code: 'custom',
+          path: ['options'],
+          message: 'Add at least one column.',
+        });
+      }
+      if ((field.options?.length ?? 0) > FORM_GRID_COLUMNS_MAX) {
+        context.addIssue({
+          code: 'custom',
+          path: ['options'],
+          message: `Add up to ${FORM_GRID_COLUMNS_MAX} columns.`,
+        });
+      }
     }
   });
 export type FormFieldInput = z.input<typeof FormFieldInput>;
@@ -375,6 +421,15 @@ export type FormStats = {
     answered: number;
     options: { id: string; label: string; count: number }[];
   }[];
+  grids: {
+    fieldId: string;
+    label: string;
+    type: FormGridFieldType;
+    answered: number;
+    columns: { id: string; label: string }[];
+    /** `answered` counts responses that answered the row; `counts` follows `columns`. */
+    rows: { id: string; label: string; answered: number; counts: number[] }[];
+  }[];
 };
 
 export type PublicForm = {
@@ -438,6 +493,24 @@ export function visibleFieldOptions(field: FormField) {
   return (field.options ?? []).filter((option) => !option.hiddenAt);
 }
 
+/** Grid answers are objects too; only a file answer has a content type. */
+export function isFormFileAnswer(answer: unknown): answer is FormFileAnswer {
+  return !!answer && typeof answer === 'object' && 'contentType' in answer;
+}
+
+export function visibleFieldRows(field: FormField) {
+  return (field.rows ?? []).filter((row) => !row.hiddenAt);
+}
+
+/** Questions as visitors see them: nothing removed, down to options and rows. */
+export function visitorFormFields(fields: FormField[]): FormField[] {
+  return visibleFormFields(fields).map((field) => ({
+    ...field,
+    options: field.options ? visibleFieldOptions(field) : undefined,
+    rows: field.rows ? visibleFieldRows(field) : undefined,
+  }));
+}
+
 export function formClosedReason(
   form: {
     isOpen: boolean;
@@ -463,9 +536,21 @@ export function formatFormAnswer(
   answer: FormAnswerSummary | undefined
 ): string {
   if (answer === undefined || answer === null || answer === '') return '';
-  if (typeof answer === 'object' && !Array.isArray(answer)) return answer.name;
   const optionLabel = (id: string) =>
     field.options?.find((option) => option.id === id)?.label ?? '';
+  if (isGridField(field.type) && typeof answer === 'object') {
+    const picks = answer as FormGridAnswer;
+    return (field.rows ?? [])
+      .flatMap((row) => {
+        const columns = [picks[row.id] ?? []].flat().map(optionLabel);
+        const value = columns.filter(Boolean).join(', ');
+        return value ? [`${row.label}: ${value}`] : [];
+      })
+      .join('\n');
+  }
+  if (typeof answer === 'object' && !Array.isArray(answer)) {
+    return (answer as FormFileAnswerSummary).name;
+  }
   if (field.type === 'radio' || field.type === 'dropdown') {
     return optionLabel(String(answer));
   }

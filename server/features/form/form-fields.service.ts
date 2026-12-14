@@ -11,10 +11,20 @@ import {
   FORM_TEXTAREA_ANSWER_MAX,
   FORM_TEXT_ANSWER_MAX,
   isChoiceField,
+  formatFormAnswer,
+  isFormFileAnswer,
+  isGridField,
   visibleFieldOptions,
+  visibleFieldRows,
+  visibleFormFields,
+  type FormAnswerSummary,
   type FormAnswers,
   type FormField,
+  type FormGridAnswer,
+  type FormGridFieldType,
+  type FormStats,
   type FormFieldInput,
+  type FormFieldOption,
   type FormFileAnswer,
   type FormFileContentType,
 } from '~~/shared/contracts/form';
@@ -68,13 +78,16 @@ export function mergeFields(
       );
     }
 
-    let options: FormField['options'];
-    if (isChoiceField(field.type)) {
+    // Same rule as fields: removed options and rows keep their id once answered.
+    const mergeOptions = (
+      currentList: FormFieldOption[] = [],
+      inputList: FormFieldInput['options'] = []
+    ) => {
       const currentOptions = new Map(
-        (existing?.options ?? []).map((option) => [option.id, option])
+        currentList.map((option) => [option.id, option])
       );
       const keptOptionIds = new Set<string>();
-      const visible = (field.options ?? []).map((option) => {
+      const visible = inputList.map((option) => {
         if (option.id && currentOptions.has(option.id)) {
           keptOptionIds.add(option.id);
           return { id: option.id, label: option.label, hiddenAt: null };
@@ -86,8 +99,14 @@ export function mergeFields(
             .filter((option) => !keptOptionIds.has(option.id))
             .map((option) => ({ ...option, hiddenAt: option.hiddenAt ?? now }))
         : [];
-      options = [...visible, ...hidden];
-    }
+      return [...visible, ...hidden];
+    };
+    const isGrid = isGridField(field.type);
+    const options =
+      isChoiceField(field.type) || isGrid
+        ? mergeOptions(existing?.options, field.options)
+        : undefined;
+    const rows = isGrid ? mergeOptions(existing?.rows, field.rows) : undefined;
 
     return {
       id: existing?.id ?? nanoid(10),
@@ -98,6 +117,7 @@ export function mergeFields(
       placeholder: field.placeholder ?? '',
       ...(inputType ? { inputType } : {}),
       ...(options ? { options } : {}),
+      ...(rows ? { rows } : {}),
       hiddenAt: null,
     };
   });
@@ -110,12 +130,96 @@ export function mergeFields(
   return [...next, ...hidden];
 }
 
+/**
+ * Answer columns for a CSV export: current questions, then removed ones,
+ * which still have answers. A grid gets a column per row, like Google Forms,
+ * so each row sorts and filters on its own.
+ */
+export function answerCsvColumns(fields: FormField[]) {
+  const ordered = [
+    ...visibleFormFields(fields),
+    ...fields.filter((field) => field.hiddenAt),
+  ];
+  const deleted = (label: string, hiddenAt?: string | null) =>
+    hiddenAt ? `${label} (deleted)` : label;
+  return ordered.flatMap((field) => {
+    if (!isGridField(field.type)) {
+      return [
+        {
+          header: deleted(field.label, field.hiddenAt),
+          value: (answers: Record<string, FormAnswerSummary>) =>
+            formatFormAnswer(field, answers[field.id]),
+        },
+      ];
+    }
+    const rows = [
+      ...visibleFieldRows(field),
+      ...(field.rows ?? []).filter((row) => row.hiddenAt),
+    ];
+    return rows.map((row) => ({
+      header: deleted(
+        `${field.label} [${row.label}]`,
+        field.hiddenAt ?? row.hiddenAt
+      ),
+      value: (answers: Record<string, FormAnswerSummary>) =>
+        [(answers[field.id] as FormGridAnswer | undefined)?.[row.id] ?? []]
+          .flat()
+          .map((id) => field.options?.find((option) => option.id === id)?.label)
+          .filter(Boolean)
+          .join(', '),
+    }));
+  });
+}
+
+/** Insights for grid questions, from the per-row counts of `countGridAnswers`. */
+export function toGridStats(
+  fields: FormField[],
+  answered: { field_id: string; answered: number }[],
+  picks: {
+    field_id: string;
+    row_id: string;
+    column_id: string | null;
+    picks: number;
+    answered: number;
+  }[]
+): FormStats['grids'] {
+  const count = (fieldId: string, rowId: string, columnId: string | null) =>
+    picks.find(
+      (row) =>
+        row.field_id === fieldId &&
+        row.row_id === rowId &&
+        row.column_id === columnId
+    );
+  return visibleFormFields(fields)
+    .filter((field) => isGridField(field.type))
+    .map((field) => {
+      const columns = visibleFieldOptions(field).map(({ id, label }) => ({
+        id,
+        label,
+      }));
+      return {
+        fieldId: field.id,
+        label: field.label,
+        type: field.type as FormGridFieldType,
+        answered:
+          answered.find((row) => row.field_id === field.id)?.answered ?? 0,
+        columns,
+        rows: visibleFieldRows(field).map((row) => ({
+          id: row.id,
+          label: row.label,
+          answered: count(field.id, row.id, null)?.answered ?? 0,
+          counts: columns.map(
+            (column) => count(field.id, row.id, column.id)?.picks ?? 0
+          ),
+        })),
+      };
+    });
+}
+
 export function fileKeysOf(submissions: { answers: FormAnswers }[]) {
   return submissions.flatMap((submission) =>
     Object.values(submission.answers).flatMap((answer) =>
-      answer && typeof answer === 'object' && 'key' in answer
-        ? [answer.key]
-        : []
+      isFormFileAnswer(answer) ? [answer.key] : []
     )
   );
 }
@@ -124,7 +228,8 @@ const blankToUndefined = (value: unknown) =>
   value === null ||
   value === '' ||
   (typeof value === 'string' && !value.trim()) ||
-  (Array.isArray(value) && !value.length)
+  (Array.isArray(value) && !value.length) ||
+  (typeof value === 'object' && !Object.keys(value).length)
     ? undefined
     : value;
 
@@ -149,6 +254,33 @@ function answerSchema(field: FormField, prefix: string): z.ZodType {
             new Set(ids).size === ids.length,
           'Choose from the options.'
         );
+    case 'radio_grid':
+    case 'checkbox_grid': {
+      const rows = visibleFieldRows(field);
+      const rowIds = new Set(rows.map((row) => row.id));
+      const pick =
+        field.type === 'radio_grid'
+          ? z.string().refine((id) => options.has(id))
+          : z
+              .array(z.string())
+              .min(1)
+              .max(options.size)
+              .refine(
+                (ids) =>
+                  ids.every((id) => options.has(id)) &&
+                  new Set(ids).size === ids.length
+              );
+      return z
+        .record(z.string(), pick, 'Choose from the options.')
+        .refine(
+          (picks) => Object.keys(picks).every((id) => rowIds.has(id)),
+          'Choose from the options.'
+        )
+        .refine(
+          (picks) => !field.required || rows.every((row) => row.id in picks),
+          'Please choose an answer for each row.'
+        );
+    }
     case 'file':
       return z
         .object({

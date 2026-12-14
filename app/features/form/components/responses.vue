@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui';
 import { format } from 'date-fns';
-import {
-  formatFormAnswer,
-  type FormField,
-  type FormFileAnswerSummary,
-  type FormSubmissionRow,
+import type {
+  FormField,
+  FormFileAnswerSummary,
+  FormSubmissionRow,
 } from '~~/shared/contracts/form';
+import { formAnswerPreview } from '~/features/form/utils/form-answers';
 
 const props = defineProps<{
   fields: FormField[];
@@ -21,6 +21,7 @@ const page = defineModel<number>('page', { default: 1 });
 
 const emit = defineEmits<{
   'open-file': [submissionId: string, fieldId: string];
+  open: [row: FormSubmissionRow];
   delete: [row: FormSubmissionRow];
 }>();
 
@@ -53,7 +54,7 @@ const columns = computed<TableColumn<FormSubmissionRow>[]>(() => [
 
 function fileAnswer(row: FormSubmissionRow, field: FormField) {
   const answer = row.answers[field.id];
-  return answer && typeof answer === 'object' && !Array.isArray(answer)
+  return field.type === 'file' && answer
     ? (answer as FormFileAnswerSummary)
     : null;
 }
@@ -85,12 +86,13 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
         :loading="loading"
         :ui="{
           th: 'px-4 py-4 border-b border-raised text-xs font-medium tracking-wide uppercase text-ink whitespace-nowrap',
-          td: 'px-4 py-4 border-b border-raised text-sm align-top',
-          tr: 'bg-transparent',
+          td: 'px-4 py-4 border-b border-raised text-sm align-middle',
+          tr: 'bg-transparent data-[selectable=true]:cursor-pointer data-[selectable=true]:hover:bg-ink/3',
           empty: 'py-16 text-center text-sm text-muted',
         }"
         empty="No responses yet. Share a QR to start collecting leads."
         class="hide-scrollbar w-full"
+        @select="(_event, row) => emit('open', row.original)"
       >
         <template #submittedAt-cell="{ row }">
           <span class="whitespace-nowrap text-ink">
@@ -113,7 +115,7 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
             v-if="fileAnswer(row.original, field)"
             type="button"
             class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
-            @click="emit('open-file', row.original.id, field.id)"
+            @click.stop="emit('open-file', row.original.id, field.id)"
           >
             <UIcon name="i-lucide-paperclip" class="size-3.5 shrink-0" />
             <span class="truncate">{{
@@ -122,15 +124,22 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
           </button>
           <span
             v-else
-            class="line-clamp-3 whitespace-pre-line"
+            class="block max-w-60 truncate"
             :class="field.hiddenAt ? 'text-subtle' : 'text-ink'"
           >
-            {{ formatFormAnswer(field, row.original.answers[field.id]) || '—' }}
+            {{
+              formAnswerPreview(field, row.original.answers[field.id]) || '—'
+            }}
           </span>
         </template>
         <template #actions-cell="{ row }">
           <UDropdownMenu
             :items="[
+              {
+                label: 'View Answers',
+                icon: 'i-lucide-eye',
+                onSelect: () => emit('open', row.original),
+              },
               {
                 label: 'Delete',
                 icon: 'i-lucide-trash-2',

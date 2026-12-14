@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui';
+import { onClickOutside } from '@vueuse/core';
 import { useSortable } from '@vueuse/integrations/useSortable';
 import {
   FORM_FIELDS_MAX,
+  FORM_GRID_COLUMNS_MAX,
+  FORM_GRID_ROWS_MAX,
   FORM_OPTIONS_MAX,
   type FormTemplate,
 } from '~~/shared/contracts/form';
@@ -70,7 +73,48 @@ async function openQuestion(key: string) {
   document.getElementById(`question-${key}`)?.focus();
 }
 const hasOptions = hasFieldOptions;
+const hasRows = hasFieldRows;
 const hasPlaceholder = hasFieldPlaceholder;
+
+type OptionList = {
+  title?: string;
+  singular: 'Option' | 'Row' | 'Column';
+  items: FormDraftField['options'];
+  max: number;
+};
+/** The lists a question edits: its options, or a grid's rows and columns. */
+function optionLists(field: FormDraftField): OptionList[] {
+  if (!hasRows(field.kind)) {
+    return [
+      { singular: 'Option', items: field.options, max: FORM_OPTIONS_MAX },
+    ];
+  }
+  return [
+    {
+      title: 'Rows',
+      singular: 'Row',
+      items: field.rows,
+      max: FORM_GRID_ROWS_MAX,
+    },
+    {
+      title: 'Columns',
+      singular: 'Column',
+      items: field.options,
+      max: FORM_GRID_COLUMNS_MAX,
+    },
+  ];
+}
+// Dropdown options and grid rows are numbered; the rest show the control.
+function optionMarker(field: FormDraftField, list: OptionList) {
+  if (field.kind === 'dropdown' || list.singular === 'Row') return null;
+  return field.kind === 'radio' || field.kind === 'radio_grid'
+    ? 'i-lucide-circle'
+    : 'i-lucide-square';
+}
+const starterItems = (singular: OptionList['singular']) => [
+  { key: newKey(), label: `${singular} 1` },
+  { key: newKey(), label: `${singular} 2` },
+];
 
 function newKey() {
   return crypto.randomUUID();
@@ -119,17 +163,27 @@ function addField(kind: FormFieldKind) {
     required: false,
     helpText: '',
     placeholder: '',
-    options: hasOptions(kind)
-      ? [
-          { key: newKey(), label: 'Option 1' },
-          { key: newKey(), label: 'Option 2' },
-        ]
-      : [],
+    options: hasRows(kind)
+      ? starterItems('Column')
+      : hasOptions(kind)
+        ? starterItems('Option')
+        : [],
+    rows: hasRows(kind) ? starterItems('Row') : [],
   });
   openQuestion(key);
 }
 
 const questionsEl = ref<HTMLElement | null>(null);
+
+// Clicking away closes the open question. Menus and selects render in a
+// portal outside the list, so picking from them must not count as away.
+onClickOutside(
+  questionsEl,
+  () => {
+    activeKey.value = null;
+  },
+  { ignore: ['[data-reka-popper-content-wrapper]'] }
+);
 
 watch(questionsEl, (el) => {
   if (!el) return;
@@ -157,6 +211,7 @@ function duplicateField(index: number) {
       label: option.label,
       key: newKey(),
     })),
+    rows: source.rows.map((row) => ({ label: row.label, key: newKey() })),
   });
   openQuestion(key);
 }
@@ -168,11 +223,9 @@ function removeField(index: number) {
 function changeKind(field: FormDraftField, kind: FormFieldKind) {
   field.kind = kind;
   if (hasOptions(kind) && !field.options.length) {
-    field.options = [
-      { key: newKey(), label: 'Option 1' },
-      { key: newKey(), label: 'Option 2' },
-    ];
+    field.options = starterItems(hasRows(kind) ? 'Column' : 'Option');
   }
+  if (hasRows(kind) && !field.rows.length) field.rows = starterItems('Row');
 }
 
 /** A saved field with answers keeps its kind; text ↔ email would break old rows. */
@@ -186,16 +239,16 @@ function kindItems(field: FormDraftField) {
     : kinds;
 }
 
-function addOption(field: FormDraftField) {
-  if (field.options.length >= FORM_OPTIONS_MAX) return;
-  field.options.push({
+function addOption(list: OptionList) {
+  if (list.items.length >= list.max) return;
+  list.items.push({
     key: newKey(),
-    label: `Option ${field.options.length + 1}`,
+    label: `${list.singular} ${list.items.length + 1}`,
   });
 }
 
-function removeOption(field: FormDraftField, index: number) {
-  field.options.splice(index, 1);
+function removeOption(list: OptionList, index: number) {
+  list.items.splice(index, 1);
 }
 </script>
 
@@ -272,7 +325,27 @@ function removeOption(field: FormDraftField, index: number) {
           <p v-if="field.helpText.trim()" class="mt-1 text-sm text-subtle">
             {{ field.helpText }}
           </p>
-          <ul v-if="hasOptions(field.kind)" class="mt-4 flex flex-col gap-2.5">
+          <div v-if="hasRows(field.kind)" class="mt-4 flex flex-col gap-2.5">
+            <p class="text-xs text-subtle">
+              {{ field.options.map((option) => option.label).join(' · ') }}
+            </p>
+            <ul class="flex flex-col gap-2.5">
+              <li
+                v-for="(row, rowIndex) in field.rows"
+                :key="row.key"
+                class="flex items-center gap-3 text-sm text-ink/80"
+              >
+                <span class="w-4 text-subtle tabular-nums">
+                  {{ rowIndex + 1 }}.
+                </span>
+                <span class="min-w-0 truncate">{{ row.label }}</span>
+              </li>
+            </ul>
+          </div>
+          <ul
+            v-else-if="hasOptions(field.kind)"
+            class="mt-4 flex flex-col gap-2.5"
+          >
             <li
               v-for="(option, optionIndex) in field.options"
               :key="option.key"
@@ -371,53 +444,64 @@ function removeOption(field: FormDraftField, index: number) {
             />
           </div>
 
-          <div v-if="hasOptions(field.kind)" class="flex flex-col gap-1">
+          <div
+            v-if="hasOptions(field.kind)"
+            class="grid grid-cols-1 gap-x-8 gap-y-4"
+            :class="hasRows(field.kind) && 'sm:grid-cols-2'"
+          >
             <div
-              v-for="(option, optionIndex) in field.options"
-              :key="option.key"
-              class="group/option flex items-center gap-3"
+              v-for="list in optionLists(field)"
+              :key="list.singular"
+              class="flex min-w-0 flex-col gap-1"
             >
-              <span
-                v-if="field.kind === 'dropdown'"
-                class="w-4 shrink-0 text-sm text-subtle tabular-nums"
+              <p v-if="list.title" class="text-sm font-medium text-ink">
+                {{ list.title }}
+              </p>
+              <div
+                v-for="(option, optionIndex) in list.items"
+                :key="option.key"
+                class="group/option flex items-center gap-3"
               >
-                {{ optionIndex + 1 }}.
-              </span>
-              <UIcon
-                v-else
-                :name="
-                  field.kind === 'radio' ? 'i-lucide-circle' : 'i-lucide-square'
-                "
-                class="size-4 shrink-0 text-subtle"
-              />
-              <UInput
-                v-model="option.label"
-                variant="none"
-                maxlength="200"
-                :aria-label="`Option ${optionIndex + 1}`"
-                class="min-w-0 flex-1"
-                :ui="lineInputUi"
-              />
-              <UButton
-                icon="i-lucide-x"
-                color="neutral"
-                variant="ghost"
-                :ui="{ leadingIcon: 'size-4' }"
-                class="size-8 shrink-0 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-ink/5 hover:text-ink focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/option:opacity-100"
-                aria-label="Remove option"
-                :disabled="field.options.length <= 1"
-                @click="removeOption(field, optionIndex)"
-              />
+                <UIcon
+                  v-if="optionMarker(field, list)"
+                  :name="optionMarker(field, list)!"
+                  class="size-4 shrink-0 text-subtle"
+                />
+                <span
+                  v-else
+                  class="w-4 shrink-0 text-sm text-subtle tabular-nums"
+                >
+                  {{ optionIndex + 1 }}.
+                </span>
+                <UInput
+                  v-model="option.label"
+                  variant="none"
+                  maxlength="200"
+                  :aria-label="`${list.singular} ${optionIndex + 1}`"
+                  class="min-w-0 flex-1"
+                  :ui="lineInputUi"
+                />
+                <UButton
+                  icon="i-lucide-x"
+                  color="neutral"
+                  variant="ghost"
+                  :ui="{ leadingIcon: 'size-4' }"
+                  class="size-8 shrink-0 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-ink/5 hover:text-ink focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/option:opacity-100"
+                  :aria-label="`Remove ${list.singular.toLowerCase()}`"
+                  :disabled="list.items.length <= 1"
+                  @click="removeOption(list, optionIndex)"
+                />
+              </div>
+              <button
+                v-if="list.items.length < list.max"
+                type="button"
+                class="flex h-10 w-fit cursor-pointer items-center gap-3 text-sm text-subtle hover:text-ink"
+                @click="addOption(list)"
+              >
+                <UIcon name="i-lucide-plus" class="size-4" />
+                Add {{ list.singular.toLowerCase() }}
+              </button>
             </div>
-            <button
-              v-if="field.options.length < FORM_OPTIONS_MAX"
-              type="button"
-              class="flex h-10 w-fit cursor-pointer items-center gap-3 text-sm text-subtle hover:text-ink"
-              @click="addOption(field)"
-            >
-              <UIcon name="i-lucide-plus" class="size-4" />
-              Add option
-            </button>
           </div>
 
           <div

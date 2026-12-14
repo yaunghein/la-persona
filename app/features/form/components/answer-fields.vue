@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { parseDate, type DateValue } from '@internationalized/date';
 import { format } from 'date-fns';
-import type { FormField } from '~~/shared/contracts/form';
+import {
+  isGridField,
+  type FormField,
+  type FormFieldOption,
+  type FormGridAnswer,
+} from '~~/shared/contracts/form';
 import {
   formAnswerErrors,
   type FormAnswerValue,
@@ -83,6 +88,33 @@ function inputType(field: FormField) {
   if (field.inputType === 'email') return 'email';
   if (field.inputType === 'number') return 'number';
   return 'text';
+}
+
+const gridPicks = (field: FormField, row: FormFieldOption) =>
+  [(answers.value[field.id] as FormGridAnswer)[row.id] ?? []].flat();
+
+function pickGridColumn(
+  field: FormField,
+  row: FormFieldOption,
+  column: FormFieldOption,
+  checked: boolean
+) {
+  const picks = { ...(answers.value[field.id] as FormGridAnswer) };
+  if (field.type === 'radio_grid') {
+    picks[row.id] = column.id;
+  } else {
+    // Kept in column order, so the stored list doesn't depend on click order.
+    const ids = (field.options ?? [])
+      .filter((option) =>
+        option.id === column.id
+          ? checked
+          : gridPicks(field, row).includes(option.id)
+      )
+      .map((option) => option.id);
+    if (ids.length) picks[row.id] = ids;
+    else delete picks[row.id];
+  }
+  answers.value[field.id] = picks;
 }
 
 function onFileChange(field: FormField, event: Event) {
@@ -213,6 +245,83 @@ function onFileChange(field: FormField, event: Event) {
           item: 'text-ink data-[highlighted]:bg-raised',
         }"
       />
+      <!-- Same table on every screen; narrow ones scroll sideways with the row labels pinned. -->
+      <div
+        v-else-if="isGridField(field.type)"
+        class="hide-scrollbar relative overflow-x-auto"
+      >
+        <div
+          class="w-full [--grid-template:minmax(8rem,12rem)_repeat(var(--grid-columns),minmax(5.5rem,1fr))]"
+          :style="{
+            '--grid-columns': field.options?.length ?? 1,
+            minWidth: `calc(8rem + ${field.options?.length ?? 1} * 5.5rem)`,
+          }"
+        >
+          <div
+            class="grid grid-cols-(--grid-template) items-end pb-2"
+            aria-hidden="true"
+          >
+            <span
+              class="sticky left-0 z-1 self-stretch border-r border-line bg-surface"
+            />
+            <span
+              v-for="column in field.options"
+              :key="column.id"
+              class="px-1 text-center text-xs break-words text-subtle"
+            >
+              {{ column.label }}
+            </span>
+          </div>
+          <div
+            v-for="row in field.rows"
+            :key="row.id"
+            :role="field.type === 'radio_grid' ? 'radiogroup' : 'group'"
+            :aria-labelledby="`grid-row-${field.id}-${row.id}`"
+            class="grid grid-cols-(--grid-template) items-stretch border-t border-line"
+          >
+            <span
+              :id="`grid-row-${field.id}-${row.id}`"
+              class="sticky left-0 z-1 flex items-center border-r border-line bg-surface py-3 pr-3 text-sm break-words text-ink"
+            >
+              {{ row.label }}
+            </span>
+            <label
+              v-for="column in field.options"
+              :key="column.id"
+              class="flex cursor-pointer items-center justify-center py-3"
+            >
+              <span class="relative flex shrink-0">
+                <input
+                  :type="field.type === 'radio_grid' ? 'radio' : 'checkbox'"
+                  :name="`grid-${field.id}-${row.id}`"
+                  :value="column.id"
+                  :checked="gridPicks(field, row).includes(column.id)"
+                  class="peer size-5 cursor-pointer appearance-none border-2 border-ink/30 bg-raised transition-colors checked:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/40"
+                  :class="
+                    field.type === 'radio_grid'
+                      ? 'rounded-full checked:border-6'
+                      : 'rounded-[4px] checked:bg-ink'
+                  "
+                  @change="
+                    pickGridColumn(
+                      field,
+                      row,
+                      column,
+                      ($event.target as HTMLInputElement).checked
+                    )
+                  "
+                />
+                <UIcon
+                  v-if="field.type === 'checkbox_grid'"
+                  name="i-lucide-check"
+                  class="pointer-events-none absolute inset-0.5 hidden size-4 text-ink-inverse peer-checked:block"
+                />
+              </span>
+              <span class="sr-only">{{ column.label }}</span>
+            </label>
+          </div>
+        </div>
+      </div>
       <div v-else-if="field.type === 'file'">
         <div
           v-if="fileAnswer(field)"

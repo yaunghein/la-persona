@@ -474,6 +474,45 @@ export async function countChoiceAnswers(
   return result.rows;
 }
 
+/**
+ * Grid picks per row and column. The `(field, row)` grouping set has no
+ * column: its `answered` is how many submissions answered that row.
+ */
+export async function countGridAnswers(
+  formId: string,
+  fieldIds: string[],
+  sourceId?: string
+) {
+  if (!fieldIds.length) return [];
+  const result = await db.execute<{
+    field_id: string;
+    row_id: string;
+    column_id: string | null;
+    picks: number;
+    answered: number;
+  }>(sql`
+    select answer.key as field_id, grid_row.key as row_id,
+      pick.value as column_id, count(*)::int as picks,
+      count(distinct ${formSubmission.id})::int as answered
+    from ${formSubmission},
+      jsonb_each(${formSubmission.answers}) as answer,
+      jsonb_each(
+        case jsonb_typeof(answer.value) when 'object' then answer.value else '{}'::jsonb end
+      ) as grid_row,
+      jsonb_array_elements_text(
+        case jsonb_typeof(grid_row.value)
+          when 'array' then grid_row.value
+          else jsonb_build_array(grid_row.value)
+        end
+      ) as pick
+    where ${formSubmission.formId} = ${formId}
+      and answer.key in ${fieldIds}
+      ${sourceId ? sql`and ${formSubmission.sourceId} = ${sourceId}` : sql``}
+    group by grouping sets ((answer.key, grid_row.key, pick.value), (answer.key, grid_row.key))
+  `);
+  return result.rows;
+}
+
 /** How many submissions answered each field at all. */
 export async function countAnsweredFields(
   formId: string,

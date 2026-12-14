@@ -12,6 +12,7 @@ import {
 import { auth } from '~~/server/auth';
 import { updateUserName } from '~~/server/features/auth/user-admin.repository';
 import {
+  answerCsvColumns,
   mergeFields,
   submissionSchema,
 } from '~~/server/features/form/form-fields.service';
@@ -90,8 +91,8 @@ import {
   registrationBlockReason,
 } from '~~/shared/utils/event-datetime';
 import {
-  formatFormAnswer,
   visibleFormFields,
+  visitorFormFields,
   type FormAnswers,
 } from '~~/shared/contracts/form';
 import { ROUTES } from '~~/shared/utils/routes';
@@ -221,11 +222,7 @@ export async function exportAttendeesCsv(
   if (roster === 'checked_in') items.sort(compareCheckedInDesc);
   const when = (value: string | null) =>
     value ? formatEventDateTime(new Date(value), record.timeZone) : '';
-  // Removed questions still have answers, so they come after the current ones.
-  const fields = [
-    ...visibleFormFields(record.fields),
-    ...record.fields.filter((field) => field.hiddenAt),
-  ];
+  const columns = answerCsvColumns(record.fields);
   return {
     rows: items.length,
     csv: toCsv([
@@ -240,7 +237,7 @@ export async function exportAttendeesCsv(
         'Checked in at',
         'Labels',
         'Walk-in',
-        ...fields.map((field) => field.label),
+        ...columns.map((column) => column.header),
       ],
       ...items.map((attendee) => [
         attendee.name,
@@ -253,9 +250,7 @@ export async function exportAttendeesCsv(
         when(attendee.checkedInAt),
         attendee.labels.map((label) => label.name).join(', '),
         attendee.isWalkIn ? 'Yes' : '',
-        ...fields.map((field) =>
-          formatFormAnswer(field, attendee.answers[field.id])
-        ),
+        ...columns.map((column) => column.value(attendee.answers)),
       ]),
     ]),
   };
@@ -846,7 +841,7 @@ export async function describePublicEvent(
   ]);
   return {
     ...toEventDTO(row.event),
-    fields: visibleFormFields(row.event.fields),
+    fields: visitorFormFields(row.event.fields),
     organizer: {
       name: row.organizationName,
       logoUrl: row.organizationLogo,

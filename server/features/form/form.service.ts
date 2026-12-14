@@ -6,6 +6,7 @@ import {
   countSubmissionsWithFileKeys,
   countChoiceAnswers,
   countFormSubmissions,
+  countGridAnswers,
   deleteForm,
   deleteFormSourceWithSubmissions,
   deleteFormSubmission,
@@ -34,7 +35,9 @@ import { sendFormResponseToOrganizer } from '~~/server/features/form/form.notifi
 import { readImageSizes } from '~~/server/lib/image-dimensions';
 import {
   FILE_EXTENSIONS,
+  answerCsvColumns,
   fileKeysOf,
+  toGridStats,
   mergeFields,
   resolveFileAnswers,
   submissionSchema,
@@ -52,9 +55,11 @@ import type { Page } from '~~/shared/contracts/collection';
 import {
   FORM_SOURCES_MAX,
   formClosedReason,
-  formatFormAnswer,
   isChoiceField,
+  isFormFileAnswer,
+  isGridField,
   visibleFieldOptions,
+  visibleFieldRows,
   visibleFormFields,
   type CreateFormUploadRequest,
   type FormChoiceFieldType,
@@ -187,6 +192,9 @@ export async function duplicateForm(record: FormRecord, userId: string) {
           id: nanoid(10),
         }))
       : undefined,
+    rows: field.rows
+      ? visibleFieldRows(field).map((row) => ({ ...row, id: nanoid(10) }))
+      : undefined,
   }));
   const copy = await insertFormWithDefaultSource({
     organizationId: record.organizationId,
@@ -307,26 +315,15 @@ export async function exportSubmissionsCsv(
   sourceId?: string
 ) {
   const { items } = await listFormSubmissions(record.id, { sourceId });
-  const fields = [
-    ...visibleFormFields(record.fields),
-    ...record.fields.filter((field) => field.hiddenAt),
-  ];
+  const columns = answerCsvColumns(record.fields);
   return {
     rows: items.length,
     csv: toCsv([
-      [
-        'Submitted at',
-        'QR',
-        ...fields.map((field) =>
-          field.hiddenAt ? `${field.label} (deleted)` : field.label
-        ),
-      ],
+      ['Submitted at', 'QR', ...columns.map((column) => column.header)],
       ...items.map((item) => [
         formatEventDateTime(item.submittedAt, timeZone),
         item.sourceName,
-        ...fields.map((field) =>
-          formatFormAnswer(field, item.answers[field.id])
-        ),
+        ...columns.map((column) => column.value(item.answers)),
       ]),
     ]),
   };
@@ -344,8 +341,12 @@ export async function summarizeForm(
     isChoiceField(field.type)
   );
   const choiceFieldIds = choiceFields.map((field) => field.id);
+  const gridFields = visibleFormFields(record.fields).filter((field) =>
+    isGridField(field.type)
+  );
+  const gridFieldIds = gridFields.map((field) => field.id);
 
-  const [activity, sources, picks, answered] = await Promise.all([
+  const [activity, sources, picks, answered, gridPicks] = await Promise.all([
     summarizeFormActivity(record.id, {
       sourceId: options.sourceId,
       since: days[0]?.start ?? since,
@@ -353,9 +354,13 @@ export async function summarizeForm(
     }),
     listFormSources(record.id),
     countChoiceAnswers(record.id, choiceFieldIds, options.sourceId),
-    countAnsweredFields(record.id, choiceFieldIds, options.sourceId),
+    countAnsweredFields(
+      record.id,
+      [...choiceFieldIds, ...gridFieldIds],
+      options.sourceId
+    ),
+    countGridAnswers(record.id, gridFieldIds, options.sourceId),
   ]);
-
   const byDay = (rows: { date: string; value: number }[]) => {
     const values = new Map(rows.map((row) => [row.date, Number(row.value)]));
     return days.map((day) => values.get(day.key) ?? 0);
@@ -394,6 +399,7 @@ export async function summarizeForm(
           )?.picks ?? 0,
       })),
     })),
+    grids: toGridStats(gridFields, answered, gridPicks),
   };
 }
 
@@ -405,9 +411,7 @@ export async function createFileLink(
 ) {
   const submission = await findFormSubmission(record.id, submissionId);
   const answer = submission?.answers[fieldId];
-  if (!answer || typeof answer !== 'object' || Array.isArray(answer)) {
-    throw notFound('File');
-  }
+  if (!isFormFileAnswer(answer)) throw notFound('File');
   return {
     url: await createDownloadUrl({
       key: answer.key,

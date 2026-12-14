@@ -4,7 +4,10 @@ import {
   eventFormDraftKey,
 } from '~/features/event/utils/event-form-draft';
 import type { FormField } from '~~/shared/contracts/form';
-import type { FormAnswerValue } from '~/features/form/utils/form-answers';
+import {
+  withoutRemovedPicks,
+  type FormAnswerValue,
+} from '~/features/form/utils/form-answers';
 
 const props = defineProps<{
   event: {
@@ -98,7 +101,10 @@ onMounted(() => {
     if (saved.email && !props.account) email.value = saved.email;
     for (const field of props.event.fields) {
       if (saved.answers?.[field.id] !== undefined) {
-        answers.value[field.id] = saved.answers[field.id];
+        answers.value[field.id] = withoutRemovedPicks(
+          field,
+          saved.answers[field.id]
+        );
       }
     }
     if (saved.sentAt) sentAt.value = saved.sentAt;

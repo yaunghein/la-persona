@@ -8,7 +8,9 @@ import {
 import {
   FILE_EXTENSIONS,
   fileKeysOf,
+  answerCsvColumns,
   mergeFields,
+  toGridStats,
   resolveFileAnswers,
   submissionSchema,
 } from '~~/server/features/form/form-fields.service';
@@ -33,6 +35,7 @@ import {
   countApplications,
   countApplicationsWithFileKeys,
   countChoiceAnswers,
+  countGridAnswers,
   declineRemainingApplications,
   deleteOpportunityWithoutApplications,
   findApplicationWithApplicant,
@@ -63,9 +66,11 @@ import {
   listObjectsUnder,
 } from '~~/server/lib/object-storage';
 import {
-  formatFormAnswer,
   isChoiceField,
+  isFormFileAnswer,
+  isGridField,
   visibleFieldOptions,
+  visitorFormFields,
   visibleFormFields,
   type CreateFormUploadRequest,
   type FormChoiceFieldType,
@@ -210,13 +215,7 @@ export async function getOpportunityDetail(
     openings: record.openings,
     maxApplications: record.maxApplications,
     // Members only see live questions; deleted ones stay for the builder and CSV.
-    fields: viewer.canManage
-      ? record.fields
-      : visibleFormFields(record.fields).map((field) =>
-          field.options
-            ? { ...field, options: visibleFieldOptions(field) }
-            : field
-        ),
+    fields: viewer.canManage ? record.fields : visitorFormFields(record.fields),
     isOpen: record.isOpen,
     postedBy:
       postedByIsOrganizer && record.postedByUserId
@@ -739,10 +738,7 @@ export async function exportApplicationsCsv(
   timeZone: string
 ) {
   const { items } = await listApplications(record.id, {});
-  const fields = [
-    ...visibleFormFields(record.fields),
-    ...record.fields.filter((field) => field.hiddenAt),
-  ];
+  const columns = answerCsvColumns(record.fields);
   return {
     rows: items.length,
     csv: toCsv([
@@ -755,9 +751,7 @@ export async function exportApplicationsCsv(
         'Position',
         'Company',
         'Card',
-        ...fields.map((field) =>
-          field.hiddenAt ? `${field.label} (deleted)` : field.label
-        ),
+        ...columns.map((column) => column.header),
       ],
       ...items.map((item) => {
         const person = toPerson(item.applicant)!;
@@ -770,9 +764,7 @@ export async function exportApplicationsCsv(
           person.position ?? '',
           person.company ?? '',
           person.cardSlug ?? '',
-          ...fields.map((field) =>
-            formatFormAnswer(field, item.application.answers[field.id])
-          ),
+          ...columns.map((column) => column.value(item.application.answers)),
         ];
       }),
     ]),
@@ -785,9 +777,7 @@ export async function createApplicationFileLink(
   fieldId: string
 ) {
   const answer = application.answers[fieldId];
-  if (!answer || typeof answer !== 'object' || Array.isArray(answer)) {
-    throw notFound('File');
-  }
+  if (!isFormFileAnswer(answer)) throw notFound('File');
   return {
     url: await createDownloadUrl({
       key: answer.key,
@@ -853,14 +843,18 @@ export async function summarizeOpportunity(
     isChoiceField(field.type)
   );
   const choiceFieldIds = choiceFields.map((field) => field.id);
+  const gridFieldIds = visibleFormFields(record.fields)
+    .filter((field) => isGridField(field.type))
+    .map((field) => field.id);
 
-  const [activity, picks, answered] = await Promise.all([
+  const [activity, picks, answered, gridPicks] = await Promise.all([
     summarizeOpportunityActivity(record.id, {
       since: days[0]?.start ?? since,
       timezoneOffset,
     }),
     countChoiceAnswers(record.id, choiceFieldIds),
-    countAnsweredFields(record.id, choiceFieldIds),
+    countAnsweredFields(record.id, [...choiceFieldIds, ...gridFieldIds]),
+    countGridAnswers(record.id, gridFieldIds),
   ]);
 
   const byDay = (rows: { date: string; value: number }[]) => {
@@ -892,6 +886,7 @@ export async function summarizeOpportunity(
           )?.picks ?? 0,
       })),
     })),
+    grids: toGridStats(record.fields, answered, gridPicks),
   };
 }
 

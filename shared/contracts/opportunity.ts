@@ -373,6 +373,7 @@ export type OpportunityStats = {
   statusCounts: Record<ApplicationStatus, number>;
   trend: { labels: string[]; applications: number[]; views: number[] };
   choices: FormStats['choices'];
+  grids: FormStats['grids'];
 };
 
 export type OpportunityOrganizer = { userId: string; name: string };
