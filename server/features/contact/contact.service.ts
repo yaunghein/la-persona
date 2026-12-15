@@ -39,6 +39,7 @@ import { toCsv } from '~~/server/lib/csv';
 import {
   buildVcard,
   loadVcardPhoto,
+  PLATFORM_VCARD_PHOTO,
   vcardFileName,
   vcardLinkSignature,
 } from '~~/server/lib/vcard';
@@ -128,15 +129,15 @@ function cardVcardEmailUrl(card: {
   return `${env.BASE_URL}/api/public/cards/${card.slug}/vcard?signature=${vcardLinkSignature(`card:${card.id}:${card.userId}`)}`;
 }
 
-/** A seamless contact gets the photo of the live card it mirrors; other contacts have none. */
+/** A seamless contact gets the photo of the live card it mirrors; other contacts get the iconmark. */
 export async function contactVcard(contactId: string) {
   const contact = toContactSummary(await getContactRow(contactId), []);
   const liveCard = contact.personaCardSlug
     ? await findCardWithContextBySlug(contact.personaCardSlug)
     : null;
-  const photo = liveCard
-    ? await loadVcardPhoto(cardPhotoCandidates(liveCard))
-    : null;
+  const photo = await loadVcardPhoto(
+    liveCard ? cardPhotoCandidates(liveCard) : [PLATFORM_VCARD_PHOTO]
+  );
   const parts = contact.name.trim().split(/\s+/).filter(Boolean);
   return {
     vcard: buildVcard(

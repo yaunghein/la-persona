@@ -39,11 +39,18 @@
   - `decline-modal.vue` (new).
   - The Decline button in the attendee slideover uses the house secondary style.
 
+### Signed-in members registering in the app
+
+- Register on an event card still opens the details slideover first.
+- No questions: Register there registers in one click, as before.
+- With questions: the slideover swaps to the form (account email locked) instead of sending them to the public page. Cancel returns to the details; success shows the usual screen.
+
 ### Slideover state in the URL and email deep links
 
 - **Attendee profile:** `?attendee=<registrationId>`. The organizer's "pending request" email links here.
 - **Opportunity application:** `?application=<id>`, backed by the new `GET /api/opportunity-applications/{id}`. The new-application email links here.
 - **Members list:** `?member=<id>`.
+- **Thakhin organizations:** Brand Assets `?assets=<orgId>`, Company Cards `?cards=<orgId>`.
 
 ### Modals above slideovers (project-wide)
 
@@ -74,6 +81,7 @@
 ### vCard
 
 - If there is no card photo and no org photo, the vCard falls back to the LA PERSONA iconmark (`public/images/iconmark_light.jpg`).
+- Contacts with no live card get the iconmark too.
 
 ### Other
 
@@ -83,14 +91,10 @@
 - **`server/plugins/strip-ignored-html-attributes.ts`:** removes the `onerror` that the CSP blocks and the `integrity` attribute on fetch preloads.
 - **Event create slideover:** reworked.
 
-## Open questions
-
-- Should contacts with no live card also get the iconmark as their vCard photo?
-- Should the admin Brand Assets and Company Cards slideovers also keep their state in the URL?
-
 ## Not yet verified
 
 - Signed-in organizer pages (the attendee, application and member deep links) haven't been checked in a browser. Sign-in needs a real magic link sent through SES.
+- Registering with questions from the in-app slideover hasn't been clicked through in a browser.
 - The full magic-link round trip to the success screen hasn't been run end to end.
 
 ## Next

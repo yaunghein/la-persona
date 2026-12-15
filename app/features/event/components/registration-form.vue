@@ -9,23 +9,27 @@ import {
   type FormAnswerValue,
 } from '~/features/form/utils/form-answers';
 
-const props = defineProps<{
-  event: {
-    id: string;
-    title: string;
-    fields: FormField[];
-    updatedAt: string;
-    approvalMode: 'everyone' | 'manual';
-  };
-  organizerName: string;
-  organizerLogoUrl: string | null;
-  isWalkIn: boolean;
-  /** The signed-in visitor; their email is locked to the account. */
-  account: { name: string; email: string } | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    event: {
+      id: string;
+      title: string;
+      fields: FormField[];
+      updatedAt: string;
+      approvalMode: 'everyone' | 'manual';
+    };
+    organizerName: string;
+    organizerLogoUrl: string | null;
+    isWalkIn: boolean;
+    /** The signed-in visitor; their email is locked to the account. */
+    account: { name: string; email: string } | null;
+    variant?: 'page' | 'slideover';
+  }>(),
+  { variant: 'page' }
+);
 
 const emit = defineEmits<{
-  registered: [];
+  registered: [status: string];
   /** Registration closed or filled up while they were on the form. */
   blocked: [];
   cancel: [];
@@ -239,7 +243,7 @@ async function submit() {
 
   isSubmitting.value = true;
   try {
-    await registerForEvent({
+    const result = await registerForEvent({
       eventId: props.event.id,
       isWalkIn: props.isWalkIn,
       body: {
@@ -249,7 +253,7 @@ async function submit() {
       },
     });
     clearEventFormDraft(props.event.id);
-    emit('registered');
+    emit('registered', result.status);
   } catch (error) {
     showSubmitError(error);
   } finally {
@@ -368,7 +372,8 @@ function reloadPage() {
 
     <template v-else>
       <div
-        class="hide-scrollbar min-h-0 flex-1 overflow-y-auto p-6 sm:p-8 lg:px-16 lg:py-10"
+        class="hide-scrollbar min-h-0 flex-1 overflow-y-auto p-6"
+        :class="variant === 'page' && 'sm:p-8 lg:px-16 lg:py-10'"
       >
         <form
           id="event-registration-form"
@@ -473,7 +478,14 @@ function reloadPage() {
         </form>
       </div>
 
-      <div class="shrink-0 border-t border-line px-6 py-4 sm:px-8 lg:px-16">
+      <div
+        class="shrink-0 px-6 py-4"
+        :class="
+          variant === 'page'
+            ? 'border-t border-line sm:px-8 lg:px-16'
+            : 'border-t-2 border-raised'
+        "
+      >
         <div
           class="mx-auto flex w-full max-w-120 flex-col items-center gap-4 sm:max-w-md"
         >

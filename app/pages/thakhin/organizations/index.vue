@@ -41,8 +41,6 @@ const isCreating = ref(false);
 const isDeleteOpen = ref(false);
 const isDeleting = ref(false);
 const orgToDelete = ref<OrgRow | null>(null);
-const isAssetsOpen = ref(false);
-const assetsOrg = ref<OrgRow | null>(null);
 
 const editForm = reactive({
   name: '',
@@ -107,8 +105,6 @@ const isCreatingCommunity = computed(
 const isCreatingPersonal = computed(
   () => createForm.type === ORGANIZATION_TYPES.PERSONAL
 );
-const isCardsOpen = ref(false);
-const cardsOrganizationId = ref<string | null>(null);
 
 const typeItems = [
   {
@@ -131,6 +127,49 @@ const { data: usersData, isLoading: usersPending } = useAdminUsersQuery();
 const userItems = computed(() => usersData.value || []);
 
 const rows = computed(() => orgsData.value || []);
+
+// In the URL so a refresh or a shared link reopens them.
+const assetsParam = useQueryState<string>('assets', '');
+const cardsParam = useQueryState<string>('cards', '');
+// Kept after closing, so the slideover doesn't empty while it slides out.
+const shownAssetsId = ref('');
+const shownCardsId = ref('');
+watch(
+  [assetsParam, cardsParam],
+  ([assetsId, cardsId]) => {
+    if (assetsId) shownAssetsId.value = assetsId;
+    if (cardsId) shownCardsId.value = cardsId;
+  },
+  { immediate: true }
+);
+const assetsOrg = computed(
+  () =>
+    rows.value.find(
+      (row) =>
+        row.id === shownAssetsId.value &&
+        (row.type === ORGANIZATION_TYPES.COMMUNITY ||
+          row.type === ORGANIZATION_TYPES.COMPANY)
+    ) ?? null
+);
+const cardsOrganizationId = computed(
+  () =>
+    rows.value.find(
+      (row) =>
+        row.id === shownCardsId.value && row.type === ORGANIZATION_TYPES.COMPANY
+    )?.id ?? null
+);
+const isAssetsOpen = computed({
+  get: () => !!assetsParam.value && !!assetsOrg.value,
+  set: (open) => {
+    if (!open) assetsParam.value = '';
+  },
+});
+const isCardsOpen = computed({
+  get: () => !!cardsParam.value && !!cardsOrganizationId.value,
+  set: (open) => {
+    if (!open) cardsParam.value = '';
+  },
+});
 const typeFilter = useQueryState<'all' | OrganizationType>('type', 'all');
 
 const typeFilterItems = [{ label: 'All types', value: 'all' }, ...typeItems];
@@ -373,8 +412,7 @@ function getActionItems(row: OrgRow): DropdownMenuItem[][] {
                     label: 'Cards',
                     icon: 'i-lucide-id-card',
                     onSelect: () => {
-                      cardsOrganizationId.value = row.id;
-                      isCardsOpen.value = true;
+                      cardsParam.value = row.id;
                     },
                   },
                 ]
@@ -392,8 +430,7 @@ function getActionItems(row: OrgRow): DropdownMenuItem[][] {
 }
 
 function openAssets(row: OrgRow) {
-  assetsOrg.value = row;
-  isAssetsOpen.value = true;
+  assetsParam.value = row.id;
 }
 
 watch(

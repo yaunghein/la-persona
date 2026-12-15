@@ -14,6 +14,7 @@ import { isUniqueViolation } from '~~/server/lib/db-errors';
 import {
   buildVcard,
   loadVcardPhoto,
+  PLATFORM_VCARD_PHOTO,
   vcardFileName,
   type VcardPhotoCandidate,
 } from '~~/server/lib/vcard';
@@ -75,7 +76,7 @@ export function cardPhotoCandidates(
     ...(row.organization.type === ORGANIZATION_TYPES.PERSONAL
       ? []
       : [{ source: 'organization' as const, image: row.organization.logo }]),
-    { source: 'platform', image: '/images/iconmark_light.jpg' },
+    PLATFORM_VCARD_PHOTO,
   ];
 }
 

@@ -13,6 +13,12 @@ export type VcardPhotoCandidate = {
   image: string | null | undefined;
 };
 
+/** The last resort when a contact or card has no photo of its own. */
+export const PLATFORM_VCARD_PHOTO: VcardPhotoCandidate = {
+  source: 'platform',
+  image: '/images/iconmark_light.jpg',
+};
+
 export type VcardFields = {
   firstName: string;
   lastName: string;
