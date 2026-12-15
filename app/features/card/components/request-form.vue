@@ -311,47 +311,8 @@ function closeSocialSlideover() {
   resetSocialDraft();
 }
 
-function resolveSocialLabel(link: SocialFormLink) {
-  return link.label === 'Custom' ? link.customLabel || 'Custom' : link.label;
-}
-
-function validateSocialDraft(): FormError[] {
-  const errors: FormError[] = [];
-
-  if (!String(socialDraft.label || '').trim()) {
-    errors.push({
-      name: 'socialDraft.label',
-      message: 'Please choose a link type.',
-    });
-  }
-
-  if (
-    socialDraft.label === 'Custom' &&
-    !String(socialDraft.customLabel || '').trim()
-  ) {
-    errors.push({
-      name: 'socialDraft.customLabel',
-      message: 'Custom label is required.',
-    });
-  }
-
-  if (!String(socialDraft.value || '').trim()) {
-    errors.push({
-      name: 'socialDraft.value',
-      message: 'Please enter a link.',
-    });
-  } else if (!isValidCardLinkValue(socialDraft.value, socialDraft.label)) {
-    errors.push({
-      name: 'socialDraft.value',
-      message: 'Please enter a valid link.',
-    });
-  }
-
-  return errors;
-}
-
 function saveSocialDraft() {
-  const errors = validateSocialDraft();
+  const errors = validateCardLinkDraft(socialDraft);
 
   if (errors.length > 0) {
     toast.add({
@@ -887,14 +848,14 @@ function onFormError(event: FormErrorEvent) {
           </UTooltip>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-medium text-ink">
-              {{ resolveSocialLabel(link) || 'Untitled Link' }}
+              {{ socialLinkLabel(link) || 'Untitled Link' }}
             </p>
             <p class="mt-1 truncate text-sm text-subtle">
               {{ link.value || 'No URL added yet' }}
             </p>
           </div>
           <div class="flex items-center gap-1">
-            <UTooltip :text="`Edit ${resolveSocialLabel(link) || 'link'}`">
+            <UTooltip :text="`Edit ${socialLinkLabel(link) || 'link'}`">
               <UButton
                 type="button"
                 size="sm"
@@ -902,11 +863,11 @@ function onFormError(event: FormErrorEvent) {
                 color="neutral"
                 variant="ghost"
                 class="text-subtle hover:bg-surface hover:text-ink"
-                :aria-label="`Edit ${resolveSocialLabel(link) || 'link'}`"
+                :aria-label="`Edit ${socialLinkLabel(link) || 'link'}`"
                 @click="openEditLinkSlideover(index)"
               />
             </UTooltip>
-            <UTooltip :text="`Remove ${resolveSocialLabel(link) || 'link'}`">
+            <UTooltip :text="`Remove ${socialLinkLabel(link) || 'link'}`">
               <UButton
                 type="button"
                 size="sm"
@@ -914,7 +875,7 @@ function onFormError(event: FormErrorEvent) {
                 color="error"
                 variant="ghost"
                 class="hover:bg-error/10"
-                :aria-label="`Remove ${resolveSocialLabel(link) || 'link'}`"
+                :aria-label="`Remove ${socialLinkLabel(link) || 'link'}`"
                 @click="requestRemoveLink(index)"
               />
             </UTooltip>

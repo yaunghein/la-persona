@@ -111,10 +111,10 @@ async function onConfirmDelete() {
     if (selected.value?.id === messageToDelete.value.id) selected.value = null;
     isDeleteOpen.value = false;
     messageToDelete.value = null;
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Delete failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {

@@ -30,11 +30,6 @@ const props = defineProps<{
   stats: OpportunityStats;
 }>();
 
-function percent(part: number, whole: number) {
-  if (!whole) return 0;
-  return Math.min(100, Math.round((part / whole) * 100));
-}
-
 const metrics = computed(() => [
   { label: 'Applications', value: props.stats.applications.toLocaleString() },
   { label: 'Views', value: props.stats.views.toLocaleString() },
@@ -122,7 +117,7 @@ function leadingOption(choice: OpportunityStats['choices'][number]) {
         <Line
           class="absolute inset-0 size-full"
           :data="chartData"
-          :options="chartOptions as any"
+          :options="chartOptions"
         />
       </div>
     </div>

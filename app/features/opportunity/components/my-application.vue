@@ -4,7 +4,6 @@ import {
   formatFormAnswer,
   visibleFormFields,
   type FormField,
-  type FormFileAnswerSummary,
 } from '~~/shared/contracts/form';
 import {
   APPLICATION_STATUS_LABELS,
@@ -88,13 +87,6 @@ const answeredFields = computed(() =>
     (field) => props.application.answers[field.id] !== undefined
   )
 );
-
-function fileAnswer(field: FormField) {
-  const answer = props.application.answers[field.id];
-  return field.type === 'file' && answer
-    ? (answer as FormFileAnswerSummary)
-    : null;
-}
 
 const interview = computed(() => props.application.interview);
 </script>
@@ -295,13 +287,15 @@ const interview = computed(() => props.application.interview);
           <dt class="text-xs text-subtle">{{ field.label }}</dt>
           <dd class="text-sm text-ink">
             <button
-              v-if="fileAnswer(field)"
+              v-if="fileAnswerSummary(application.answers, field)"
               type="button"
               class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
               @click="emit('open-file', field.id)"
             >
               <UIcon name="i-lucide-paperclip" class="size-3.5 shrink-0" />
-              <span class="truncate">{{ fileAnswer(field)!.name }}</span>
+              <span class="truncate">{{
+                fileAnswerSummary(application.answers, field)!.name
+              }}</span>
             </button>
             <span v-else class="whitespace-pre-line">{{
               formatFormAnswer(field, application.answers[field.id])

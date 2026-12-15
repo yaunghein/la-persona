@@ -122,8 +122,8 @@ watch(
           <UiSkeletonImage
             :src="communityLogoSrc(org.logo, org.name)"
             :alt="org.name"
-            width="20"
-            height="20"
+            width="40"
+            height="40"
             class="size-5 rounded-full object-cover"
           />
         </UButton>
@@ -164,8 +164,8 @@ watch(
           <UiSkeletonImage
             :src="communityLogoSrc(org.logo, org.name)"
             :alt="org.name"
-            width="20"
-            height="20"
+            width="40"
+            height="40"
             class="size-5 shrink-0 rounded-full object-cover"
           />
           <UiOverflowMarquee

@@ -2,10 +2,7 @@
 import { useMutation } from '@tanstack/vue-query';
 import type { FormErrorEvent, FormSubmitEvent } from '@nuxt/ui';
 import type { FeedbackKind } from '~~/shared/contracts/feedback';
-import {
-  FEEDBACK_KIND_LABELS,
-  CreateFeedbackRequest,
-} from '~~/shared/contracts/feedback';
+import { CreateFeedbackRequest } from '~~/shared/contracts/feedback';
 
 type FeedbackSubmissionFormState = {
   kind: FeedbackKind;
@@ -36,7 +33,6 @@ const { state, reset: resetForm } = useFormDraft<FeedbackSubmissionFormState>(
   })
 );
 
-const titleLabel = computed(() => FEEDBACK_KIND_LABELS[state.kind]);
 const submitLabelByKind: Record<FeedbackKind, string> = {
   feedback: 'Submit Feedback',
   bug_report: 'Submit Bug Report',
@@ -79,11 +75,13 @@ const { mutate: submitFeedback, isPending: isSubmitting } = useMutation({
 
     emit('submitted');
   },
-  onError: (err: any) => {
+  onError: (err) => {
     const fallbackMessage =
       'Please try again in a moment. If the issue continues, contact support and we will help you right away.';
-    serverErrorMessage.value =
-      err?.data?.statusMessage || err?.message || fallbackMessage;
+    serverErrorMessage.value = apiErrorMessage(
+      err,
+      (err instanceof Error && err.message) || fallbackMessage
+    );
 
     toast.add({
       title: 'Submission Failed',

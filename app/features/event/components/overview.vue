@@ -86,7 +86,7 @@ const chartOptions = computed(() =>
         <Line
           class="absolute inset-0 size-full"
           :data="chartData"
-          :options="chartOptions as any"
+          :options="chartOptions"
         />
       </div>
     </div>

@@ -46,6 +46,7 @@ import type {
 import { receiptKeyPrefix } from '~~/server/features/media/media.service';
 import type { Collection, Page } from '~~/shared/contracts/collection';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
+import { fullName } from '~~/shared/utils/person-name';
 
 export async function listPlans(): Promise<
   Collection<SubscriptionPlanSummary>
@@ -131,12 +132,6 @@ export async function quoteCardPaymentFor(
   );
 }
 
-function cardHolderName(target: CardWithContext) {
-  return [target.card.firstName, target.card.lastName]
-    .filter(Boolean)
-    .join(' ');
-}
-
 /**
  * A receipt must sit in the paying organization's private receipts folder and
  * not be a screenshot already used for an earlier payment. Keys there are
@@ -197,7 +192,7 @@ export async function submitCardPayment(params: {
           paymentReceiptUrl: params.receiptUrl,
           userId: payer.userId,
           cardData: {
-            name: cardHolderName(target),
+            name: fullName(target.card.firstName, target.card.lastName),
             position: card.position || undefined,
             company: card.company || undefined,
             phone: card.phone || undefined,
@@ -232,7 +227,7 @@ export async function submitCardPayment(params: {
     teamDetailLines: [
       `Payment ID: ${receipt.paymentId}`,
       `Organization: ${target.organization.name}`,
-      `Card: ${cardHolderName(target)} — plan: ${quote.planCode}`,
+      `Card: ${fullName(target.card.firstName, target.card.lastName)} — plan: ${quote.planCode}`,
       ...(receipt.cardRequestId
         ? [`Card request ID: ${receipt.cardRequestId}`]
         : []),

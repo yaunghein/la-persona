@@ -238,7 +238,7 @@ async function startRegister() {
     step.value = 'success';
     await queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
     emit('register', props.event);
-  } catch (error: any) {
+  } catch (error) {
     step.value = 'confirm';
     toast.add({
       title: 'Could not register',

@@ -112,7 +112,9 @@ onMounted(() => {
       }
     }
     if (saved.sentAt) sentAt.value = saved.sentAt;
-  } catch {}
+  } catch {
+    // A corrupt or unreadable saved draft just starts the form empty.
+  }
   // A later step needs a filled form; a shared or stale URL starts over.
   if (
     step.value !== 'form' &&

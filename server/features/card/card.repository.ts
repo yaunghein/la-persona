@@ -146,15 +146,6 @@ export async function listContactCardIds(userId: string) {
   ];
 }
 
-export async function findCardBySlug(slug: string): Promise<CardRecord | null> {
-  const [row] = await db
-    .select()
-    .from(card)
-    .where(and(eq(card.slug, slug), isNull(card.removedAt)))
-    .limit(1);
-  return row ?? null;
-}
-
 /** The account email of the card's holder, if the card is claimed. */
 export async function findCardOwnerEmail(cardId: string) {
   const [row] = await db

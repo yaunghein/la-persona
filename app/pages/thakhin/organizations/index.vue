@@ -191,10 +191,6 @@ const {
 
 watch(typeFilter, resetPage);
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleString();
-}
-
 async function openEdit(row: OrgRow) {
   editingRow.value = row;
   editForm.name = row.name;
@@ -334,7 +330,7 @@ async function onSaveEdit() {
       color: 'success',
     });
     closeEdit();
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Update failed',
       description: apiErrorMessage(error),
@@ -379,7 +375,7 @@ async function onCreate() {
       color: 'success',
     });
     closeCreate();
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Create failed',
       description: apiErrorMessage(error),
@@ -467,10 +463,10 @@ async function onConfirmDelete() {
     });
     isDeleteOpen.value = false;
     orgToDelete.value = null;
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Delete failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {
@@ -619,7 +615,7 @@ const selectMenuUi = {
         </template>
         <template #createdAt-cell="{ row }">
           <span class="text-muted">{{
-            formatDate(row.original.createdAt)
+            formatDateTime(row.original.createdAt)
           }}</span>
         </template>
         <template #actions-cell="{ row }">

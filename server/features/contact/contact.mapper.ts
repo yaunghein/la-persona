@@ -5,10 +5,7 @@ import type {
 } from '~~/shared/contracts/contact';
 import type { Label } from '~~/shared/contracts/label';
 import { normalizePhoneCountryCode } from '~~/shared/utils/phone';
-
-function fullName(firstName: string | null, lastName: string | null) {
-  return [firstName, lastName].filter(Boolean).join(' ').trim();
-}
+import { fullName } from '~~/shared/utils/person-name';
 
 /**
  * Seamless contacts mirror the other member's live card, so edits they make

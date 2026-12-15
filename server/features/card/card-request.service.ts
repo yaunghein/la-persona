@@ -32,14 +32,9 @@ import type { Page } from '~~/shared/contracts/collection';
 import { resolvedPhoneFields } from '~~/shared/utils/phone';
 import { slugify } from '~~/shared/utils/slugify';
 import { derivePlanCodeFromSource } from '~~/shared/utils/subscription';
+import { addYears } from '~~/shared/utils/datetime';
 
 const NEW_DESIGN_PLAN_CODE = 'premium';
-
-function addYears(base: Date, years: number) {
-  const result = new Date(base);
-  result.setFullYear(result.getFullYear() + years);
-  return result;
-}
 
 async function requireActivePlan(planCode: string) {
   const [plan] = await listActivePlansByCode([planCode]);

@@ -128,7 +128,8 @@ async function createStyledQrCanvas(
   colorHex: string
 ) {
   const qrModule = await import('qrcode');
-  const qrFactory = (qrModule as any).default || qrModule;
+  const qrFactory =
+    (qrModule as { default?: typeof import('qrcode') }).default || qrModule;
   const qr = qrFactory.create(cardUrl, {
     errorCorrectionLevel: 'H',
     margin: 0,

@@ -356,10 +356,10 @@ async function confirmDelete() {
       color: 'success',
     });
     contactToDelete.value = null;
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Delete failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   }
@@ -386,10 +386,10 @@ async function exportContacts() {
       blob,
       fileName: `contacts-${orgSlug.value || 'org'}-${format(new Date(), 'yyyy-MM-dd')}.csv`,
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Export failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   }

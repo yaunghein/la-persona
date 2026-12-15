@@ -363,10 +363,6 @@ function displayName(row: CardRow) {
   return `${row.firstName} ${row.lastName || ''}`.trim();
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleString();
-}
-
 const slideTitle = computed(() =>
   editingId.value ? 'EDIT CARD' : 'CREATE CARD'
 );
@@ -505,7 +501,7 @@ async function onSubmitForm() {
     editingId.value = null;
     resetForm();
     clearPremiumImageChoices();
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: editingId.value ? 'Update failed' : 'Create failed',
       description: apiErrorMessage(
@@ -531,13 +527,10 @@ async function onConfirmDelete(withUser: boolean) {
       color: 'success',
     });
     closeDelete();
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Delete failed',
-      description:
-        error?.data?.statusMessage ||
-        error?.statusMessage ||
-        'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {
@@ -638,13 +631,10 @@ async function onExtend() {
     await invalidateAdmin();
     extendOpen.value = false;
     toast.add({ title: 'Period added', color: 'success' });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Could not add the period',
-      description:
-        error?.data?.statusMessage ||
-        error?.statusMessage ||
-        'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {
@@ -921,7 +911,7 @@ const BACKGROUND_THEME_ITEMS: { label: string; value: BackgroundTheme }[] = [
         </template>
         <template #createdAt-cell="{ row }">
           <span class="text-muted">{{
-            formatDate(row.original.createdAt)
+            formatDateTime(row.original.createdAt)
           }}</span>
         </template>
         <template #actions-cell="{ row }">

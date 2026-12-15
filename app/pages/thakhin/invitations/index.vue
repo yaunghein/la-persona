@@ -131,11 +131,6 @@ function formatAmount(amountMinor: number, currency: string) {
   return `${amountMinor.toLocaleString()} ${currency}`;
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return '-';
-  return new Date(value).toLocaleString();
-}
-
 function openCreate() {
   isCreateOpen.value = true;
 }
@@ -159,7 +154,7 @@ async function onCreateInvitation() {
       description: 'A new onboarding invitation has been created.',
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Create failed',
       description: apiErrorMessage(error),
@@ -196,7 +191,7 @@ async function onUpdateInvitation() {
       title: 'Invitation updated',
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Update failed',
       description: apiErrorMessage(error),
@@ -217,7 +212,7 @@ async function onSendInvitation(row: InvitationRow) {
       description: `Email sent to ${row.email}.`,
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Send failed',
       description: apiErrorMessage(error),
@@ -238,10 +233,10 @@ async function onCancelInvitation(row: InvitationRow) {
         'The card was returned and the temporary organization was removed.',
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Cancel failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   }
@@ -402,17 +397,17 @@ const selectUi = {
         </template>
         <template #createdAt-cell="{ row }">
           <span class="text-muted">{{
-            formatDate(row.original.createdAt)
+            formatDateTime(row.original.createdAt)
           }}</span>
         </template>
         <template #expiresAt-cell="{ row }">
           <span class="text-muted">{{
-            formatDate(row.original.expiresAt)
+            formatDateTime(row.original.expiresAt)
           }}</span>
         </template>
         <template #lastSentAt-cell="{ row }">
           <span class="text-muted">{{
-            formatDate(row.original.lastSentAt)
+            formatDateTime(row.original.lastSentAt)
           }}</span>
         </template>
         <template #status-cell="{ row }">

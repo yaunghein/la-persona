@@ -235,10 +235,7 @@ function onBlocked() {
         class="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center"
       >
         <p class="text-sm text-subtle">
-          {{
-            (error as { data?: { statusMessage?: string } })?.data
-              ?.statusMessage || 'This event could not be found.'
-          }}
+          {{ apiErrorMessage(error, 'This event could not be found.') }}
         </p>
       </div>
 

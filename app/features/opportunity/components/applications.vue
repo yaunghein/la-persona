@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, TabsItem, TableColumn } from '@nuxt/ui';
 import { format } from 'date-fns';
-import {
-  visibleFormFields,
-  type FormField,
-  type FormFileAnswerSummary,
-} from '~~/shared/contracts/form';
+import { visibleFormFields, type FormField } from '~~/shared/contracts/form';
 import { formAnswerPreview } from '~/features/form/utils/form-answers';
 import {
   APPLICATION_STATUS_LABELS,
@@ -127,13 +123,6 @@ const statusEmptyState = computed(() =>
     ? STATUS_EMPTY_STATES[status.value]
     : null
 );
-
-function fileAnswer(row: OpportunityApplicationRow, field: FormField) {
-  const answer = row.answers[field.id];
-  return field.type === 'file' && answer
-    ? (answer as FormFileAnswerSummary)
-    : null;
-}
 </script>
 
 <template>
@@ -256,14 +245,14 @@ function fileAnswer(row: OpportunityApplicationRow, field: FormField) {
           #[`field-${field.id}-cell`]="{ row }"
         >
           <button
-            v-if="fileAnswer(row.original, field)"
+            v-if="fileAnswerSummary(row.original.answers, field)"
             type="button"
             class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
             @click.stop="emit('open-file', row.original.id, field.id)"
           >
             <UIcon name="i-lucide-paperclip" class="size-3.5 shrink-0" />
             <span class="truncate">{{
-              fileAnswer(row.original, field)!.name
+              fileAnswerSummary(row.original.answers, field)!.name
             }}</span>
           </button>
           <span v-else class="line-clamp-3 whitespace-pre-line text-ink">

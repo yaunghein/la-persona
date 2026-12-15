@@ -104,10 +104,6 @@ function closeCreate() {
   isCreateOpen.value = false;
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleString();
-}
-
 async function openDetail(row: UserRow) {
   detailOpen.value = true;
   detail.value = null;
@@ -144,13 +140,10 @@ async function onConfirmDelete() {
     });
     isDeleteOpen.value = false;
     userToDelete.value = null;
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Delete failed',
-      description:
-        error?.data?.statusMessage ||
-        error?.statusMessage ||
-        'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {
@@ -209,10 +202,10 @@ async function patchUser(
     await invalidateAdmin();
     toast.add({ title: 'User updated', color: 'success' });
     if (detail.value?.id === row.id) await openDetail(row);
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Update failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {
@@ -278,10 +271,10 @@ async function onCreate() {
       color: 'success',
     });
     isCreateOpen.value = false;
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Create failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {
@@ -409,7 +402,7 @@ const columns: TableColumn<UserRow>[] = [
         </template>
         <template #createdAt-cell="{ row }">
           <span class="text-muted">{{
-            formatDate(row.original.createdAt)
+            formatDateTime(row.original.createdAt)
           }}</span>
         </template>
         <template #actions-cell="{ row }">

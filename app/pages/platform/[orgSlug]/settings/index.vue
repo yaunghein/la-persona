@@ -424,8 +424,8 @@ function retry() {
               v-else
               :src="displayLogo"
               :alt="companyForm.name || 'Company logo'"
-              width="96"
-              height="96"
+              width="192"
+              height="192"
               class="size-full object-cover"
             />
           </div>

@@ -425,9 +425,8 @@ async function lookupCode(code: string) {
     };
 
     state.value = result.status === 'already' ? 'already' : 'success';
-  } catch (error: any) {
-    const status = error?.statusCode || error?.status;
-    if (status === 409) {
+  } catch (error) {
+    if (apiErrorStatus(error) === 409) {
       toast.add({
         title: 'Check-in unavailable',
         description: apiErrorMessage(error, 'Check-in is not open.'),
@@ -466,7 +465,7 @@ async function confirmCheckIn() {
     });
     emit('checkedIn');
     await resumeScanning();
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Check-in failed',
       description: apiErrorMessage(error, 'Try again.'),

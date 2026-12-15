@@ -61,6 +61,8 @@ const organizerItems = computed(() =>
     avatar: {
       src: resolveMediaUrl(organizer.avatarUrl ?? '') ?? undefined,
       alt: organizer.name,
+      width: 48,
+      height: 48,
     },
   }))
 );
@@ -217,13 +219,14 @@ async function onUpdate() {
         'community-cover-input'
       );
     }
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Upload failed',
-      description:
-        error?.data?.statusMessage ||
-        error?.message ||
-        'Could not upload the image.',
+      description: apiErrorMessage(
+        error,
+        (error instanceof Error && error.message) ||
+          'Could not upload the image.'
+      ),
       color: 'error',
     });
     return;
@@ -319,8 +322,8 @@ onUnmounted(() => {
                 v-else
                 :src="displayLogo"
                 :alt="form.name || 'Organization logo'"
-                width="96"
-                height="96"
+                width="192"
+                height="192"
                 class="size-full object-cover"
               />
             </div>

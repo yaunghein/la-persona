@@ -8,6 +8,7 @@ import {
   isSubscriptionLapsed,
   type CardSubscriptionState,
 } from '~~/server/features/billing/card-subscription-state';
+import { addYears } from '~~/shared/utils/datetime';
 
 export type CardPricingTable = {
   currency: string;
@@ -97,12 +98,6 @@ export function quoteCardPayment(
     lines,
     totalAmountMinor: lines.reduce((sum, line) => sum + line.amountMinor, 0),
   };
-}
-
-function addYears(base: Date, years: number) {
-  const result = new Date(base);
-  result.setFullYear(result.getFullYear() + years);
-  return result;
 }
 
 /**

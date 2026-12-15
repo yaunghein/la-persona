@@ -21,7 +21,7 @@ const toast = useToast();
 const slug = computed(() => route.params.slug as string);
 const { normalizeUrlWithHttps, isValidPublicWebUrl } = useUrlNormalization();
 
-const { data: card, isLoading } = useCardQuery(slug);
+const { data: card } = useCardQuery(slug);
 
 const {
   state,
@@ -72,10 +72,10 @@ function saveContactInfo(form: SetupContactForm) {
         clearDraft();
         emit('continued');
       },
-      onError: (err: any) => {
+      onError: (err) => {
         toast.add({
           title: 'Submission Failed',
-          description: err.data?.statusMessage || 'Action failed',
+          description: apiErrorMessage(err, 'Action failed'),
           color: 'error',
         });
       },

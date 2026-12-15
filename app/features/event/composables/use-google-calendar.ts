@@ -100,15 +100,14 @@ export function useGoogleCalendar(
           : undefined,
       });
       return true;
-    } catch (error: any) {
+    } catch (error) {
       redirecting = false;
       toast.add({
         title: 'Could not add to Google Calendar',
-        description:
-          error?.data?.statusMessage ||
-          error?.statusMessage ||
-          error?.message ||
-          'Try again.',
+        description: apiErrorMessage(
+          error,
+          (error instanceof Error && error.message) || 'Try again.'
+        ),
         color: 'error',
       });
     } finally {

@@ -10,3 +10,8 @@ export function splitPersonName(fullName: string | null | undefined) {
     lastName: parts.length > 1 ? parts.slice(1).join(' ') : 'Card',
   };
 }
+
+/** "First Last", skipping a missing part. */
+export function fullName(firstName?: string | null, lastName?: string | null) {
+  return [firstName, lastName].filter(Boolean).join(' ').trim();
+}

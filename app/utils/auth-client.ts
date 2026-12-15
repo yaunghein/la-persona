@@ -90,9 +90,6 @@ export const signInWithMagicLink = async (email: string, name?: string) => {
   });
 };
 
-// Backward-compatible alias for existing usages.
-export const signIn = signInWithGoogle;
-
 export const signOut = async () => {
   const route = useRoute();
   await authClient.signOut({

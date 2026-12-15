@@ -93,10 +93,10 @@ async function onSubmit(event: FormSubmitEvent<CreateManualContactRequest>) {
     });
     resetForm();
     emit('created');
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Failed to create contact',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   }

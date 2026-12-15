@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useQuery, useQueryClient } from '@tanstack/vue-query';
+import { useQueryClient } from '@tanstack/vue-query';
 import type { CardPeriod } from '~~/shared/contracts/billing';
 import {
   ADMIN_SLIDEOVER_BUTTON_CLASS,
@@ -18,20 +18,10 @@ const toast = useToast();
 const invalidateAdmin = useInvalidateAdmin();
 const queryClient = useQueryClient();
 
-const { data, isLoading } = useQuery({
-  queryKey: computed(() => [
-    'admin',
-    'periods',
-    props.cardId ?? null,
-    props.userId ?? null,
-  ]),
-  queryFn: () =>
-    props.cardId
-      ? adminApi.listCardPeriods(props.cardId)
-      : adminApi.listUserPeriods(props.userId || ''),
-  enabled: () => open.value && Boolean(props.cardId || props.userId),
-  select: (collection) => collection.items,
-});
+const { data, isLoading } = useAdminPeriodsQuery(
+  () => ({ cardId: props.cardId, userId: props.userId }),
+  open
+);
 
 const drafts = ref<Record<string, number>>({});
 const rows = computed(() =>
@@ -77,17 +67,13 @@ async function save(row: CardPeriod) {
     await adminApi.updatePaymentItem(row.id, { amountMinor });
     await Promise.all([
       invalidateAdmin(),
-      queryClient.invalidateQueries({ queryKey: ['admin', 'periods'] }),
-      queryClient.invalidateQueries({ queryKey: ['billing'] }),
+      queryClient.invalidateQueries({ queryKey: billingQueryKeys.all }),
     ]);
     toast.add({ title: 'Period updated', color: 'success' });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Could not update the period',
-      description:
-        error?.data?.statusMessage ||
-        error?.statusMessage ||
-        'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {

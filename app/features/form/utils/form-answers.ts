@@ -4,6 +4,7 @@ import {
   visibleFieldRows,
   type FormAnswerSummary,
   type FormField,
+  type FormFileAnswerSummary,
   type FormGridAnswer,
 } from '~~/shared/contracts/form';
 import { DEFAULT_PHONE_COUNTRY_CODE } from '~~/shared/utils/phone';
@@ -180,4 +181,15 @@ export function formAnswerErrors(
     if (message) errors[field.id] = message;
   }
   return errors;
+}
+
+/** A submitted `file` answer, or null for other fields and empty answers. */
+export function fileAnswerSummary(
+  answers: Record<string, unknown> | undefined,
+  field: FormField
+) {
+  const answer = answers?.[field.id];
+  return field.type === 'file' && answer
+    ? (answer as FormFileAnswerSummary)
+    : null;
 }

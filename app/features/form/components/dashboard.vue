@@ -25,11 +25,6 @@ const props = defineProps<{
   stats: FormStats;
 }>();
 
-function percent(part: number, whole: number) {
-  if (!whole) return 0;
-  return Math.min(100, Math.round((part / whole) * 100));
-}
-
 const metrics = computed(() => [
   { label: 'Responses', value: props.stats.submissions.toLocaleString() },
   { label: 'Opens', value: props.stats.views.toLocaleString() },
@@ -146,7 +141,7 @@ function leadingOption(choice: FormStats['choices'][number]) {
         <Line
           class="absolute inset-0 size-full"
           :data="chartData"
-          :options="chartOptions as any"
+          :options="chartOptions"
         />
       </div>
     </div>

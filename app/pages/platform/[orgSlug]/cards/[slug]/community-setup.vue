@@ -77,7 +77,7 @@ async function onCreateCard(payload: {
       socials: payload.socials,
     });
     clearFormDraft(createCardDraftKey.value);
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Could not save card',
       description: apiErrorMessage(error, 'Try again.'),

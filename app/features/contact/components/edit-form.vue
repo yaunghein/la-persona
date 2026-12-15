@@ -134,10 +134,10 @@ async function onSubmit(event: FormSubmitEvent<UpdateContactRequest>) {
     });
     toast.add({ title: 'Contact updated', color: 'success' });
     emit('saved');
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Failed to update contact',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   }

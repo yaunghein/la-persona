@@ -69,13 +69,10 @@ async function saveAmount(itemId: string) {
     });
     await queryClient.invalidateQueries({ queryKey: billingQueryKeys.all });
     toast.add({ title: 'Amount updated', color: 'success' });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Could not update the amount',
-      description:
-        error?.data?.statusMessage ||
-        error?.statusMessage ||
-        'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   } finally {
@@ -116,10 +113,6 @@ const {
 
 watch([filterPayer, filterStatus, filterLink], resetPage);
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleString();
-}
-
 function formatMoney(amountMinor: number, currency?: string | null) {
   const suffix = currency || 'MMK';
   return `${amountMinor.toLocaleString()} ${suffix}`;
@@ -136,11 +129,13 @@ async function approvePayment(row: PaymentRow) {
       description: `${row.id} is now approved.`,
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Approve failed',
-      description:
-        error?.data?.statusMessage || error?.message || 'Please try again.',
+      description: apiErrorMessage(
+        error,
+        (error instanceof Error && error.message) || 'Please try again.'
+      ),
       color: 'error',
     });
   }
@@ -157,11 +152,13 @@ async function rejectPayment(row: PaymentRow) {
       description: `${row.id} was marked rejected.`,
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Reject failed',
-      description:
-        error?.data?.statusMessage || error?.message || 'Please try again.',
+      description: apiErrorMessage(
+        error,
+        (error instanceof Error && error.message) || 'Please try again.'
+      ),
       color: 'error',
     });
   }
@@ -369,7 +366,7 @@ const columns: TableColumn<PaymentRow>[] = [
 
         <template #createdAt-cell="{ row }">
           <span class="text-muted">{{
-            formatDate(row.original.createdAt)
+            formatDateTime(row.original.createdAt)
           }}</span>
         </template>
 

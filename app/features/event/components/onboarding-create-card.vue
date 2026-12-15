@@ -105,10 +105,6 @@ const inputUi = {
   base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
 };
 
-function resolveSocialLabel(link: SocialFormLink) {
-  return link.label === 'Custom' ? link.customLabel || 'Custom' : link.label;
-}
-
 function validate(formData: Partial<typeof state>): FormError[] {
   const errors: FormError[] = [];
 
@@ -143,7 +139,7 @@ function validate(formData: Partial<typeof state>): FormError[] {
   }
 
   state.socials.forEach((link, index) => {
-    const label = resolveSocialLabel(link) || 'Social link';
+    const label = socialLinkLabel(link) || 'Social link';
     if (link.label === 'Custom' && !String(link.customLabel || '').trim()) {
       errors.push({
         name: `socials.${index}.customLabel`,
@@ -410,14 +406,14 @@ watch(
                 >
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-medium text-ink">
-                      {{ resolveSocialLabel(link) || 'Untitled Link' }}
+                      {{ socialLinkLabel(link) || 'Untitled Link' }}
                     </p>
                     <p class="truncate text-sm text-subtle">
                       {{ link.value || 'No URL added yet' }}
                     </p>
                   </div>
                   <div class="flex items-center gap-1">
-                    <UTooltip :text="`Edit ${resolveSocialLabel(link)}`">
+                    <UTooltip :text="`Edit ${socialLinkLabel(link)}`">
                       <UButton
                         type="button"
                         size="sm"
@@ -425,11 +421,11 @@ watch(
                         color="neutral"
                         variant="ghost"
                         class="text-subtle hover:bg-surface hover:text-ink"
-                        :aria-label="`Edit ${resolveSocialLabel(link)}`"
+                        :aria-label="`Edit ${socialLinkLabel(link)}`"
                         @click="openEditLinkSlideover(index)"
                       />
                     </UTooltip>
-                    <UTooltip :text="`Remove ${resolveSocialLabel(link)}`">
+                    <UTooltip :text="`Remove ${socialLinkLabel(link)}`">
                       <UButton
                         type="button"
                         size="sm"
@@ -437,7 +433,7 @@ watch(
                         color="error"
                         variant="ghost"
                         class="hover:bg-error/10"
-                        :aria-label="`Remove ${resolveSocialLabel(link)}`"
+                        :aria-label="`Remove ${socialLinkLabel(link)}`"
                         @click="requestRemoveLink(index)"
                       />
                     </UTooltip>

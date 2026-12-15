@@ -3,7 +3,6 @@ import type {
   PublicCard,
   UnavailablePublicCard,
 } from '~~/shared/contracts/card';
-import type { CreateContactExchangeRequest } from '~~/shared/contracts/contact';
 import { Application } from '@splinetool/runtime';
 import type { ConcreteComponent } from 'vue';
 import {
@@ -68,6 +67,9 @@ if (!card.value && !unavailable.value && !isMembersOnly) {
 }
 
 const { data: session } = await authClient.useSession(useFetch);
+const { mutateAsync: createContactExchange } = useCreateContactExchangeMutation(
+  () => card.value?.slug ?? ''
+);
 const { data: myCards, refetch: refetchMyCards } = useWorkspaceCardsQuery({
   enabled: () => !!session.value,
 });
@@ -328,10 +330,7 @@ const exchangeSeamlessly = async (cardId?: string) => {
 
   isSeamlessExchanging.value = true;
   try {
-    await $fetch(`/api/public/cards/${card.value.slug}/contact-exchanges`, {
-      method: 'POST',
-      body: { mode: 'seamless', cardId } satisfies CreateContactExchangeRequest,
-    });
+    await createContactExchange({ mode: 'seamless', cardId });
 
     recordCardInteraction(card.value!.slug, {
       type: 'save_action',
@@ -383,17 +382,14 @@ const onSubmit = async (e: SubmitEvent) => {
   isSubmitting.value = true;
 
   try {
-    await $fetch(`/api/public/cards/${card.value!.slug}/contact-exchanges`, {
-      method: 'POST',
-      body: {
-        mode: 'form',
-        name: String(data.name ?? ''),
-        email: String(data.email ?? ''),
-        phone: String(data.phone ?? ''),
-        phoneCountryCode: String(data.phoneCountryCode ?? '') || null,
-        company: String(data.company ?? ''),
-        position: String(data.position ?? ''),
-      },
+    await createContactExchange({
+      mode: 'form',
+      name: String(data.name ?? ''),
+      email: String(data.email ?? ''),
+      phone: String(data.phone ?? ''),
+      phoneCountryCode: String(data.phoneCountryCode ?? '') || null,
+      company: String(data.company ?? ''),
+      position: String(data.position ?? ''),
     });
 
     recordCardInteraction(card.value!.slug, {
@@ -403,10 +399,10 @@ const onSubmit = async (e: SubmitEvent) => {
 
     successMode.value = 'visitor';
     isSuccess.value = true;
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Error while sending request.',
-      description: error.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
       icon: 'i-heroicons-x-circle',
       progress: false,

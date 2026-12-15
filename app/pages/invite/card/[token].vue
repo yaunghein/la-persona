@@ -1,18 +1,6 @@
 <script setup lang="ts">
-import { useQuery, useQueryClient } from '@tanstack/vue-query';
-import type { OnboardingInvitationPreview } from '~~/shared/contracts/onboarding';
-
-type InvitationDetails = OnboardingInvitationPreview;
-
-type AcceptResult = {
-  organizationSlug: string;
-  cardSlug: string;
-  needsSetup: boolean;
-};
-
 const route = useRoute();
 const toast = useToast();
-const queryClient = useQueryClient();
 const { data: session } = await authClient.useSession(useFetch);
 const isAccepting = ref(false);
 const hasAccepted = ref(false);
@@ -26,29 +14,17 @@ const {
   isLoading: pending,
   error,
   refetch: refresh,
-} = useQuery({
-  queryKey: ['onboarding-invitation', invitationId],
-  queryFn: () =>
-    $fetch<InvitationDetails>(
-      `/api/onboarding-invitations/${invitationId.value}` as string
-    ),
-  enabled: () => !!invitationId.value,
-});
+} = useOnboardingInvitationQuery(invitationId);
+const { mutateAsync: acceptInvitation } =
+  useAcceptOnboardingInvitationMutation();
 
 async function onAccept() {
   if (!invitationId.value) return;
 
   isAccepting.value = true;
   try {
-    const accepted = await $fetch<AcceptResult>(
-      `/api/onboarding-invitations/${invitationId.value}` as string,
-      { method: 'PATCH', body: { status: 'accepted' } }
-    );
+    const accepted = await acceptInvitation(invitationId.value);
     hasAccepted.value = true;
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: organizationQueryKeys.all }),
-      queryClient.invalidateQueries({ queryKey: cardQueryKeys.all }),
-    ]);
     toast.add({
       title: 'Invitation accepted',
       description: 'Your workspace is now ready.',
@@ -61,13 +37,10 @@ async function onAccept() {
         ? `${ROUTES.PLATFORM.ROOT}/${slug}/cards/${accepted.cardSlug}/setup`
         : `${ROUTES.PLATFORM.ROOT}/${slug}/cards`;
     await navigateTo(dest);
-  } catch (acceptError: any) {
+  } catch (acceptError) {
     toast.add({
       title: 'Accept failed',
-      description:
-        acceptError?.data?.statusMessage ||
-        acceptError?.statusMessage ||
-        'Please try again.',
+      description: apiErrorMessage(acceptError),
       color: 'error',
     });
     await refresh();

@@ -1,4 +1,4 @@
-import { type TooltipItem } from 'chart.js';
+import type { ChartOptions, TooltipItem } from 'chart.js';
 
 type LinePalette = {
   ink: string;
@@ -56,7 +56,7 @@ export function lineChartOptions(
     tooltipLabel?: (value: number) => string;
     legend?: boolean;
   }
-) {
+): ChartOptions<'line'> {
   return {
     responsive: true,
     maintainAspectRatio: false,

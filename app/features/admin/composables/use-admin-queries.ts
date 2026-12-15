@@ -99,6 +99,13 @@ export const adminQueryKeys = {
   onboardingInvitations: () =>
     [...adminQueryKeys.all, 'onboarding-invitations'] as const,
   faqSections: () => [...adminQueryKeys.all, 'faq-sections'] as const,
+  periods: (owner: { cardId?: string | null; userId?: string | null }) =>
+    [
+      ...adminQueryKeys.all,
+      'periods',
+      owner.cardId ?? null,
+      owner.userId ?? null,
+    ] as const,
 };
 
 const url = (path: string): string => `/api/admin/${path}`;
@@ -229,6 +236,27 @@ export function useAdminBrandAssetsQuery(
       ),
     select: (collection) => collection.items,
     enabled: () => !!toValue(organizationId),
+  });
+}
+
+/** A card's billing periods, or every period of a user's cards. */
+export function useAdminPeriodsQuery(
+  owner: MaybeRefOrGetter<{ cardId?: string | null; userId?: string | null }>,
+  enabled: MaybeRefOrGetter<boolean>
+) {
+  return useQuery({
+    queryKey: computed(() => adminQueryKeys.periods(toValue(owner))),
+    queryFn: () => {
+      const { cardId, userId } = toValue(owner);
+      return $fetch<Collection<CardPeriod>>(
+        cardId ? url(`cards/${cardId}/periods`) : url(`users/${userId}/periods`)
+      );
+    },
+    select: (collection) => collection.items,
+    enabled: () => {
+      const { cardId, userId } = toValue(owner);
+      return toValue(enabled) && Boolean(cardId || userId);
+    },
   });
 }
 
@@ -415,15 +443,11 @@ export const adminApi = {
     $fetch<void>(url(`users/${userId}`), { method: 'DELETE' }),
 
   getCard: (cardId: string) => $fetch<AdminCardDetail>(url(`cards/${cardId}`)),
-  listCardPeriods: (cardId: string) =>
-    $fetch<Collection<CardPeriod>>(url(`cards/${cardId}/periods`)),
   addCardPeriod: (cardId: string, request: AddCardPeriodRequest) =>
     $fetch<{ id: string }>(url(`cards/${cardId}/periods`), {
       method: 'POST',
       body: request,
     }),
-  listUserPeriods: (userId: string) =>
-    $fetch<Collection<CardPeriod>>(url(`users/${userId}/periods`)),
   updatePaymentItem: (itemId: string, request: UpdatePaymentItemRequest) =>
     $fetch(url(`payment-items/${itemId}`), { method: 'PATCH', body: request }),
   createCard: (request: CreateAdminCardRequest) =>

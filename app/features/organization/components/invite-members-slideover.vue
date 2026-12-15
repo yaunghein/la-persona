@@ -35,7 +35,8 @@ watch(
     if (!link || !import.meta.client) return;
     try {
       const qrModule = await import('qrcode');
-      const qrFactory = (qrModule as any).default || qrModule;
+      const qrFactory =
+        (qrModule as { default?: typeof import('qrcode') }).default || qrModule;
       qrDataUrl.value = await qrFactory.toDataURL(link, {
         width: 200,
         margin: 1,

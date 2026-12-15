@@ -98,10 +98,6 @@ const {
 
 watch([filterName, filterEmail, filterType, filterStatus], resetPage);
 
-function showTab(value: 'design' | 'updates') {
-  tab.value = value;
-}
-
 function typeLabel(type: CardRequestRow['type']) {
   return type === 'existing_design' ? 'Existing Design' : 'New Design';
 }
@@ -143,10 +139,10 @@ async function decideUpdate(row: UpdateRow, decision: 'approve' | 'decline') {
       title: decision === 'approve' ? 'Update applied' : 'Update declined',
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Update failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   }
@@ -186,10 +182,6 @@ function updateActions(row: UpdateRow): DropdownMenuItem[][] {
   ];
 }
 
-function formatDate(value: string) {
-  return new Date(value).toLocaleString();
-}
-
 async function approveRequest(row: CardRequestRow) {
   try {
     await reviewCardRequest({ requestId: row.id, status: 'approved' });
@@ -198,11 +190,13 @@ async function approveRequest(row: CardRequestRow) {
       description: `${row.cardData?.name || 'Request'} is now approved.`,
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Approve failed',
-      description:
-        error?.data?.statusMessage || error?.message || 'Please try again.',
+      description: apiErrorMessage(
+        error,
+        (error instanceof Error && error.message) || 'Please try again.'
+      ),
       color: 'error',
     });
   }
@@ -216,10 +210,10 @@ async function declineRequest(row: CardRequestRow) {
       description: 'Linked submitted payments were rejected.',
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Decline failed',
-      description: error?.data?.statusMessage || 'Please try again.',
+      description: apiErrorMessage(error),
       color: 'error',
     });
   }
@@ -414,7 +408,7 @@ const columns: TableColumn<CardRequestRow>[] = [
           </template>
           <template #createdAt-cell="{ row }">
             <span class="text-muted">{{
-              formatDate(row.original.createdAt)
+              formatDateTime(row.original.createdAt)
             }}</span>
           </template>
           <template #actions-cell="{ row }">
@@ -478,7 +472,7 @@ const columns: TableColumn<CardRequestRow>[] = [
         </template>
         <template #createdAt-cell="{ row }">
           <span class="text-muted">{{
-            formatDate(row.original.createdAt)
+            formatDateTime(row.original.createdAt)
           }}</span>
         </template>
         <template #actions-cell="{ row }">

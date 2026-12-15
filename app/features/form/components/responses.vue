@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui';
 import { format } from 'date-fns';
-import type {
-  FormField,
-  FormFileAnswerSummary,
-  FormSubmissionRow,
-} from '~~/shared/contracts/form';
+import type { FormField, FormSubmissionRow } from '~~/shared/contracts/form';
 import { formAnswerPreview } from '~/features/form/utils/form-answers';
 
 const props = defineProps<{
@@ -51,13 +47,6 @@ const columns = computed<TableColumn<FormSubmissionRow>[]>(() => [
     meta: { class: { th: STICKY_ACTIONS_CELL, td: STICKY_ACTIONS_CELL } },
   },
 ]);
-
-function fileAnswer(row: FormSubmissionRow, field: FormField) {
-  const answer = row.answers[field.id];
-  return field.type === 'file' && answer
-    ? (answer as FormFileAnswerSummary)
-    : null;
-}
 </script>
 
 <template>
@@ -112,14 +101,14 @@ function fileAnswer(row: FormSubmissionRow, field: FormField) {
           #[`field-${field.id}-cell`]="{ row }"
         >
           <button
-            v-if="fileAnswer(row.original, field)"
+            v-if="fileAnswerSummary(row.original.answers, field)"
             type="button"
             class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
             @click.stop="emit('open-file', row.original.id, field.id)"
           >
             <UIcon name="i-lucide-paperclip" class="size-3.5 shrink-0" />
             <span class="truncate">{{
-              fileAnswer(row.original, field)!.name
+              fileAnswerSummary(row.original.answers, field)!.name
             }}</span>
           </button>
           <span

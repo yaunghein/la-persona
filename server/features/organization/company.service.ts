@@ -54,7 +54,7 @@ import {
   analyticsChartDays,
   analyticsPeriodStart,
 } from '~~/shared/utils/analytics-period';
-import type { TimezoneOffset } from '~~/shared/utils/datetime';
+import { addYears, type TimezoneOffset } from '~~/shared/utils/datetime';
 import { resolvedPhoneFields } from '~~/shared/utils/phone';
 import { slugify } from '~~/shared/utils/slugify';
 import { viewerDaySql } from '~~/server/utils/request-timezone';
@@ -62,12 +62,6 @@ import { effectiveSubscriptionStatus } from '~~/shared/utils/subscription';
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 const INVITE_DAYS = 14;
-
-function addYears(base: Date, years: number) {
-  const result = new Date(base);
-  result.setFullYear(result.getFullYear() + years);
-  return result;
-}
 
 function addMonth(base: Date) {
   return new Date(base.getTime() + MONTH_MS);
@@ -423,7 +417,6 @@ export async function createCompanyCards(params: {
   const plan = await standardPlan();
   const now = new Date();
   const paidCards = params.request.cards.filter((item) => item.paid);
-  const freeCards = params.request.cards.filter((item) => item.freeMonth);
   const payerId = await currentAdminUserId(company.id);
   const amount =
     params.request.amountMinor ??

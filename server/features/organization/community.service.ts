@@ -35,7 +35,7 @@ import {
 } from '~~/server/features/organization/community-setting.repository';
 import { toCsv } from '~~/server/lib/csv';
 import { sanitizeRichText } from '~~/server/lib/html-sanitizer';
-import { splitPersonName } from '~~/shared/utils/person-name';
+import { fullName, splitPersonName } from '~~/shared/utils/person-name';
 import type { Collection } from '~~/shared/contracts/collection';
 import type {
   CommunityAbout,
@@ -246,10 +246,6 @@ export async function assertMemberRoleChangeable(
     );
   }
   return target;
-}
-
-function fullName(firstName: string, lastName?: string | null) {
-  return [firstName, lastName].filter(Boolean).join(' ').trim();
 }
 
 /** Active members with their card, connections and attendance, plus pending invitations. */

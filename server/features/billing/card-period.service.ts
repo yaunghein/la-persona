@@ -20,10 +20,8 @@ import type {
   UpdatePaymentItemRequest,
 } from '~~/shared/contracts/billing';
 import type { Collection } from '~~/shared/contracts/collection';
-
-function cardName(firstName: string | null, lastName: string | null) {
-  return [firstName, lastName].filter(Boolean).join(' ');
-}
+import { addYears } from '~~/shared/utils/datetime';
+import { fullName } from '~~/shared/utils/person-name';
 
 function toPeriod(row: {
   id: string;
@@ -43,7 +41,7 @@ function toPeriod(row: {
     id: row.id,
     paymentId: row.paymentId,
     cardId: row.cardId ?? '',
-    cardName: cardName(row.cardFirstName, row.cardLastName) || 'Deleted card',
+    cardName: fullName(row.cardFirstName, row.cardLastName) || 'Deleted card',
     planCode: row.planCode,
     planName: row.planName,
     amountMinor: row.amountMinor,
@@ -69,12 +67,6 @@ export async function listUserPeriods(
 function addMonths(base: Date, months: number) {
   const result = new Date(base);
   result.setMonth(result.getMonth() + months);
-  return result;
-}
-
-function addYears(base: Date, years: number) {
-  const result = new Date(base);
-  result.setFullYear(result.getFullYear() + years);
   return result;
 }
 

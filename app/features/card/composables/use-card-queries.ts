@@ -169,7 +169,7 @@ export function useReviewCardRequestMutation(
       Promise.all([
         queryClient.invalidateQueries({ queryKey: cardQueryKeys.all }),
         // Review queues and counters on the Thakhin overview.
-        queryClient.invalidateQueries({ queryKey: ['admin'] }),
+        queryClient.invalidateQueries({ queryKey: adminQueryKeys.all }),
       ]),
   });
 }

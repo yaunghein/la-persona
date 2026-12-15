@@ -9,6 +9,7 @@ import type { Collection, Page } from '~~/shared/contracts/collection';
 import type {
   ContactEvent,
   ContactSummary,
+  CreateContactExchangeRequest,
   CreateManualContactRequest,
   UpdateContactRequest,
 } from '~~/shared/contracts/contact';
@@ -96,6 +97,19 @@ export function useCreateManualContactMutation(
       ),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: contactQueryKeys.all }),
+  });
+}
+
+/** A public card visitor shares their details, or their own card when signed in. */
+export function useCreateContactExchangeMutation(
+  cardSlug: MaybeRefOrGetter<string>
+) {
+  return useMutation({
+    mutationFn: (request: CreateContactExchangeRequest) =>
+      $fetch(
+        `/api/public/cards/${toValue(cardSlug)}/contact-exchanges` as string,
+        { method: 'POST', body: request }
+      ),
   });
 }
 

@@ -5,11 +5,6 @@ import type { FormStats } from '~~/shared/contracts/form';
 // people who answered that row, shaded by size. Forms and opportunities.
 defineProps<{ grid: FormStats['grids'][number] }>();
 
-function percent(part: number, whole: number) {
-  if (!whole) return 0;
-  return Math.min(100, Math.round((part / whole) * 100));
-}
-
 function cellStyle(count: number, answered: number) {
   return {
     backgroundColor: `color-mix(in oklab, var(--color-ink) ${3 + Math.round(percent(count, answered) * 0.27)}%, transparent)`,

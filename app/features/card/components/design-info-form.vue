@@ -44,10 +44,10 @@ function onSubmit(event: FormSubmitEvent<UpdateCardRequest>) {
         color: 'success',
       });
     },
-    onError: (err: any) => {
+    onError: (err) => {
       toast.add({
         title: 'Submission Failed',
-        description: err.data?.statusMessage || 'Action failed',
+        description: apiErrorMessage(err, 'Action failed'),
         color: 'error',
       });
     },

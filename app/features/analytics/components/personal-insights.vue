@@ -414,7 +414,7 @@ function openInfo() {
         </template>
       </p>
       <div class="mt-4 h-60">
-        <Line :data="chartData" :options="chartOptions as any" />
+        <Line :data="chartData" :options="chartOptions" />
       </div>
     </div>
 

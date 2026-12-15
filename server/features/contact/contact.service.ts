@@ -62,6 +62,7 @@ import {
   normalizePhoneCountryCode,
   resolvedPhoneFields,
 } from '~~/shared/utils/phone';
+import { fullName } from '~~/shared/utils/person-name';
 
 type FormExchangeInput = Extract<
   CreateContactExchangeRequest,
@@ -74,16 +75,12 @@ export type EmailDeliveries = {
   deliveries: Promise<EmailSendResult[]>;
 };
 
-function cardHolderName(value: Pick<CardRecord, 'firstName' | 'lastName'>) {
-  return [value.firstName, value.lastName].filter(Boolean).join(' ').trim();
-}
-
 function cardAsExchangedContact(
   value: CardRecord,
   fallbackEmail: string | null
 ): ExchangedContact {
   return {
-    name: cardHolderName(value),
+    name: fullName(value.firstName, value.lastName),
     email: value.email || fallbackEmail || '',
     phone: value.phone
       ? internationalPhone(value.phone, value.phoneCountryCode)
@@ -522,7 +519,7 @@ export async function exchangeContactSeamlessly(
 
   const toSide = (holderCard: CardRecord, contactCard: CardRecord) => ({
     cardId: holderCard.id,
-    name: cardHolderName(contactCard),
+    name: fullName(contactCard.firstName, contactCard.lastName),
     phone: contactCard.phone || '',
     phoneCountryCode: contactCard.phone
       ? normalizePhoneCountryCode(contactCard.phoneCountryCode)

@@ -1,5 +1,6 @@
 import type { CardDetail } from '~~/shared/contracts/card';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
+import { fullName } from '~~/shared/utils/person-name';
 
 export function isCommunityCard(card: Pick<CardDetail, 'organization'>) {
   return card.organization.type === ORGANIZATION_TYPES.COMMUNITY;
@@ -51,7 +52,7 @@ export function cardBadgeColor(card: CardDetail) {
 export function cardHolderName(
   card: Pick<CardDetail, 'firstName' | 'lastName'>
 ) {
-  return [card.firstName, card.lastName].filter(Boolean).join(' ').trim();
+  return fullName(card.firstName, card.lastName);
 }
 
 /** Cards are edited inside the organization that owns them. */

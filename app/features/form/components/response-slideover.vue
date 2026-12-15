@@ -4,7 +4,6 @@ import {
   formatFormAnswer,
   isGridField,
   type FormField,
-  type FormFileAnswerSummary,
   type FormGridAnswer,
   type FormSubmissionRow,
 } from '~~/shared/contracts/form';
@@ -27,13 +26,6 @@ const shownFields = computed(() =>
     (field) => !field.hiddenAt || props.submission?.answers[field.id]
   )
 );
-
-function fileAnswer(field: FormField) {
-  const answer = props.submission?.answers[field.id];
-  return field.type === 'file' && answer
-    ? (answer as FormFileAnswerSummary)
-    : null;
-}
 
 function gridRows(field: FormField) {
   const picks = (props.submission?.answers[field.id] ?? {}) as FormGridAnswer;
@@ -100,13 +92,15 @@ function gridRows(field: FormField) {
               </dt>
               <dd class="text-sm text-ink">
                 <button
-                  v-if="fileAnswer(field)"
+                  v-if="fileAnswerSummary(submission?.answers, field)"
                   type="button"
                   class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
                   @click="emit('open-file', submission.id, field.id)"
                 >
                   <UIcon name="i-lucide-paperclip" class="size-3.5 shrink-0" />
-                  <span class="truncate">{{ fileAnswer(field)!.name }}</span>
+                  <span class="truncate">{{
+                    fileAnswerSummary(submission?.answers, field)!.name
+                  }}</span>
                 </button>
                 <ul
                   v-else-if="isGridField(field.type)"

@@ -84,3 +84,8 @@ export const ADMIN_TABS_UI = {
   trigger:
     'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-md px-4 py-2.5 grow-0 whitespace-nowrap text-center sm:text-left',
 } as const;
+
+/** Back-office timestamps, in the viewer's locale; `-` when missing. */
+export function formatDateTime(value?: string | null) {
+  return value ? new Date(value).toLocaleString() : '-';
+}

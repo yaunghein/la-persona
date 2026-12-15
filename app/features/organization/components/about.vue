@@ -106,8 +106,8 @@ const logoSrc = computed(() =>
             <UiSkeletonImage
               :src="logoSrc"
               :alt="data.name"
-              width="96"
-              height="96"
+              width="192"
+              height="192"
               class="size-full object-cover"
             />
           </div>

@@ -89,8 +89,8 @@ const emit = defineEmits<{
                 v-if="logoSrc"
                 :src="logoSrc"
                 :alt="organizationName || ''"
-                width="72"
-                height="72"
+                width="144"
+                height="144"
                 class="size-full object-cover"
               />
               <UIcon v-else name="i-lucide-users" class="size-7 text-subtle" />

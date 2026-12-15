@@ -167,10 +167,12 @@ async function downloadWallpaper() {
       blob,
       fileName: `${cardSlug}-wallpaper-${modelSlug}.png`,
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Wallpaper download failed',
-      description: error?.message || 'Unable to prepare wallpaper.',
+      description:
+        (error instanceof Error && error.message) ||
+        'Unable to prepare wallpaper.',
       color: 'error',
     });
   } finally {
@@ -202,10 +204,12 @@ async function downloadQr() {
       blob,
       fileName: `${cardSlug}-qr.png`,
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'QR download failed',
-      description: error?.message || 'Unable to download QR code.',
+      description:
+        (error instanceof Error && error.message) ||
+        'Unable to download QR code.',
       color: 'error',
     });
   } finally {

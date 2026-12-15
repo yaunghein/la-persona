@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError, FormErrorEvent, FormSubmitEvent } from '#ui/types';
+import type { FormError, FormErrorEvent } from '#ui/types';
 import { useSortable } from '@vueuse/integrations/useSortable';
 import {
   CARD_LINK_SELECT_ITEMS,
@@ -88,10 +88,10 @@ function saveLinks() {
         clearDraft();
         emit('completed');
       },
-      onError: (err: any) => {
+      onError: (err) => {
         toast.add({
           title: 'Submission Failed',
-          description: err.data?.statusMessage || 'Action failed',
+          description: apiErrorMessage(err, 'Action failed'),
           color: 'error',
         });
       },
@@ -173,47 +173,8 @@ function closeSocialSlideover() {
   resetSocialDraft();
 }
 
-function resolveSocialLabel(link: SocialFormLink) {
-  return link.label === 'Custom' ? link.customLabel || 'Custom' : link.label;
-}
-
-function validateSocialDraft(): FormError[] {
-  const errors: FormError[] = [];
-
-  if (!String(socialDraft.label || '').trim()) {
-    errors.push({
-      name: 'socialDraft.label',
-      message: 'Please choose a link type.',
-    });
-  }
-
-  if (
-    socialDraft.label === 'Custom' &&
-    !String(socialDraft.customLabel || '').trim()
-  ) {
-    errors.push({
-      name: 'socialDraft.customLabel',
-      message: 'Custom label is required.',
-    });
-  }
-
-  if (!String(socialDraft.value || '').trim()) {
-    errors.push({
-      name: 'socialDraft.value',
-      message: 'Please enter a link.',
-    });
-  } else if (!isValidCardLinkValue(socialDraft.value, socialDraft.label)) {
-    errors.push({
-      name: 'socialDraft.value',
-      message: 'Please enter a valid link.',
-    });
-  }
-
-  return errors;
-}
-
 function saveSocialDraft() {
-  const errors = validateSocialDraft();
+  const errors = validateCardLinkDraft(socialDraft);
 
   if (errors.length > 0) {
     toast.add({
@@ -349,25 +310,25 @@ watch(isSocialSlideoverOpen, (open) => {
             </UTooltip>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-ink">
-                {{ resolveSocialLabel(link) || 'Untitled Link' }}
+                {{ socialLinkLabel(link) || 'Untitled Link' }}
               </p>
               <p class="mt-1 truncate text-sm text-muted">
                 {{ link.value || 'No URL added yet' }}
               </p>
             </div>
             <div class="flex items-center gap-1">
-              <UTooltip :text="`Edit ${resolveSocialLabel(link) || 'link'}`">
+              <UTooltip :text="`Edit ${socialLinkLabel(link) || 'link'}`">
                 <UButton
                   type="button"
                   size="sm"
                   icon="i-lucide-pen-square"
                   variant="ghost"
                   class="text-muted hover:bg-ink/5 hover:text-ink"
-                  :aria-label="`Edit ${resolveSocialLabel(link) || 'link'}`"
+                  :aria-label="`Edit ${socialLinkLabel(link) || 'link'}`"
                   @click="openEditLinkSlideover(index)"
                 />
               </UTooltip>
-              <UTooltip :text="`Remove ${resolveSocialLabel(link) || 'link'}`">
+              <UTooltip :text="`Remove ${socialLinkLabel(link) || 'link'}`">
                 <UButton
                   type="button"
                   size="sm"
@@ -375,7 +336,7 @@ watch(isSocialSlideoverOpen, (open) => {
                   color="error"
                   variant="ghost"
                   class="hover:bg-error/10"
-                  :aria-label="`Remove ${resolveSocialLabel(link) || 'link'}`"
+                  :aria-label="`Remove ${socialLinkLabel(link) || 'link'}`"
                   @click="requestRemoveLink(index)"
                 />
               </UTooltip>

@@ -97,3 +97,10 @@ export function viewerDaysBetween(
   }
   return days;
 }
+
+/** Same calendar day and time, `years` later. */
+export function addYears(base: Date, years: number) {
+  const result = new Date(base);
+  result.setFullYear(result.getFullYear() + years);
+  return result;
+}

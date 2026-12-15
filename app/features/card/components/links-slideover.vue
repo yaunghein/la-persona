@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { FormError } from '#ui/types';
 import type { CardSocialLink } from '~~/shared/contracts/card';
 import {
   CARD_LINK_SELECT_ITEMS,
@@ -26,8 +25,7 @@ const open = defineModel<boolean>('open', { required: true });
 const emit = defineEmits<{ saved: [] }>();
 
 const toast = useToast();
-const { normalizeLinkValuesWithHttps, isValidCardLinkValue } =
-  useUrlNormalization();
+const { normalizeLinkValuesWithHttps } = useUrlNormalization();
 const { mutateAsync: updateCard } = useUpdateCardMutation(() => props.slug);
 
 const linkTypeItems = computed(() =>
@@ -56,43 +54,8 @@ function resetSocialDraft() {
   socialDraft.customLabel = '';
 }
 
-function validateSocialDraft(): FormError[] {
-  const errors: FormError[] = [];
-
-  if (!String(socialDraft.label || '').trim()) {
-    errors.push({
-      name: 'socialDraft.label',
-      message: 'Please choose a link type.',
-    });
-  }
-
-  if (
-    socialDraft.label === CUSTOM_SOCIAL_LABEL &&
-    !String(socialDraft.customLabel || '').trim()
-  ) {
-    errors.push({
-      name: 'socialDraft.customLabel',
-      message: 'Custom label is required.',
-    });
-  }
-
-  if (!String(socialDraft.value || '').trim()) {
-    errors.push({
-      name: 'socialDraft.value',
-      message: 'Please enter a link.',
-    });
-  } else if (!isValidCardLinkValue(socialDraft.value, socialDraft.label)) {
-    errors.push({
-      name: 'socialDraft.value',
-      message: 'Please enter a valid link.',
-    });
-  }
-
-  return errors;
-}
-
 async function saveSocialDraft() {
-  const errors = validateSocialDraft();
+  const errors = validateCardLinkDraft(socialDraft);
   if (errors.length > 0) {
     toast.add({
       title: 'Please check this link',

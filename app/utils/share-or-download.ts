@@ -87,14 +87,3 @@ export async function shareOrDownloadFile(input: {
 
   downloadFile(input);
 }
-
-export async function shareOrDownloadUrl(input: {
-  url: string;
-  fileName: string;
-}) {
-  const blob = await fetchTypedBlob(input.url, input.fileName);
-  await shareOrDownloadFile({
-    blob,
-    fileName: input.fileName,
-  });
-}

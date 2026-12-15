@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError } from '@nuxt/ui';
+import type { FormError, FormErrorEvent } from '@nuxt/ui';
 import { useSortable } from '@vueuse/integrations/useSortable';
 import {
   CARD_LINK_LABELS,
@@ -36,7 +36,6 @@ const {
   normalizeUrlWithHttps,
   normalizeLinkValuesWithHttps,
   isValidPublicWebUrl,
-  isValidCardLinkValue,
 } = useUrlNormalization();
 
 const selectedFile = ref<File | null>(null);
@@ -268,7 +267,7 @@ async function saveCardInfo(form: CardInfoForm) {
       description: 'Your card details were updated successfully.',
       color: 'success',
     });
-  } catch (err: any) {
+  } catch (err) {
     toast.add({
       title: 'Unable to update card',
       description: buildHelpfulApiErrorMessage(err),
@@ -305,7 +304,7 @@ function validate(formData: Partial<CardInfoForm>): FormError[] {
   return errors;
 }
 
-function onFormError(event: any) {
+function onFormError(event: FormErrorEvent) {
   toast.add({
     title: 'Please review the form',
     description: buildHelpfulFormErrorMessage(event.errors),
@@ -347,47 +346,8 @@ function closeSocialSlideover() {
   resetSocialDraft();
 }
 
-function resolveSocialLabel(link: SocialFormLink) {
-  return link.label === 'Custom' ? link.customLabel || 'Custom' : link.label;
-}
-
-function validateSocialDraft(): FormError[] {
-  const errors: FormError[] = [];
-
-  if (!String(socialDraft.label || '').trim()) {
-    errors.push({
-      name: 'socialDraft.label',
-      message: 'Please choose a link type.',
-    });
-  }
-
-  if (
-    socialDraft.label === 'Custom' &&
-    !String(socialDraft.customLabel || '').trim()
-  ) {
-    errors.push({
-      name: 'socialDraft.customLabel',
-      message: 'Custom label is required.',
-    });
-  }
-
-  if (!String(socialDraft.value || '').trim()) {
-    errors.push({
-      name: 'socialDraft.value',
-      message: 'Please enter a link.',
-    });
-  } else if (!isValidCardLinkValue(socialDraft.value, socialDraft.label)) {
-    errors.push({
-      name: 'socialDraft.value',
-      message: 'Please enter a valid link.',
-    });
-  }
-
-  return errors;
-}
-
 function saveSocialDraft() {
-  const errors = validateSocialDraft();
+  const errors = validateCardLinkDraft(socialDraft);
 
   if (errors.length > 0) {
     toast.add({
@@ -790,14 +750,14 @@ watch(isSocialSlideoverOpen, (open) => {
             </UTooltip>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-ink">
-                {{ resolveSocialLabel(link) || 'Untitled Link' }}
+                {{ socialLinkLabel(link) || 'Untitled Link' }}
               </p>
               <p class="truncate text-sm text-subtle">
                 {{ link.value || 'No URL added yet' }}
               </p>
             </div>
             <div class="flex items-center gap-1">
-              <UTooltip :text="`Edit ${resolveSocialLabel(link) || 'link'}`">
+              <UTooltip :text="`Edit ${socialLinkLabel(link) || 'link'}`">
                 <UButton
                   type="button"
                   size="sm"
@@ -805,11 +765,11 @@ watch(isSocialSlideoverOpen, (open) => {
                   color="neutral"
                   variant="ghost"
                   class="text-subtle hover:bg-surface hover:text-ink"
-                  :aria-label="`Edit ${resolveSocialLabel(link) || 'link'}`"
+                  :aria-label="`Edit ${socialLinkLabel(link) || 'link'}`"
                   @click="openEditLinkSlideover(index)"
                 />
               </UTooltip>
-              <UTooltip :text="`Remove ${resolveSocialLabel(link) || 'link'}`">
+              <UTooltip :text="`Remove ${socialLinkLabel(link) || 'link'}`">
                 <UButton
                   type="button"
                   size="sm"
@@ -817,7 +777,7 @@ watch(isSocialSlideoverOpen, (open) => {
                   color="error"
                   variant="ghost"
                   class="hover:bg-error/10"
-                  :aria-label="`Remove ${resolveSocialLabel(link) || 'link'}`"
+                  :aria-label="`Remove ${socialLinkLabel(link) || 'link'}`"
                   @click="requestRemoveLink(index)"
                 />
               </UTooltip>

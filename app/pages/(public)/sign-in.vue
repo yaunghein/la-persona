@@ -69,11 +69,11 @@ const onGoogle = async () => {
   isGoogleSigningIn.value = true;
   try {
     await signInWithGoogle();
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Sign-in failed',
       description:
-        error?.message ||
+        (error instanceof Error && error.message) ||
         'Could not continue with Google login. Please try again.',
       color: 'error',
     });
@@ -86,11 +86,11 @@ const onLinkedIn = async () => {
   isLinkedInSigningIn.value = true;
   try {
     await signInWithLinkedIn();
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: 'Sign-in failed',
       description:
-        error?.message ||
+        (error instanceof Error && error.message) ||
         'Could not continue with LinkedIn login. Please try again.',
       color: 'error',
     });
@@ -136,11 +136,12 @@ const onMagicLink = async () => {
       description: `We sent a sign-in link to ${normalizedEmail}. It expires in 30\u00a0minutes.`,
       color: 'success',
     });
-  } catch (error: any) {
+  } catch (error) {
     toast.add({
       title: "Couldn't send the link",
       description:
-        error?.message || 'Check your email address and try\u00a0again.',
+        (error instanceof Error && error.message) ||
+        'Check your email address and try\u00a0again.',
       color: 'error',
     });
   } finally {

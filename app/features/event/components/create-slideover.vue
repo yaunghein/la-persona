@@ -472,7 +472,7 @@ const { mutate: createEvent, isPending: isCreating } = useMutation({
     queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
     emit('created', created);
   },
-  onError: (error: any) => {
+  onError: (error) => {
     toast.add({
       title: 'Failed to create event',
       description: apiErrorMessage(error),
@@ -505,7 +505,7 @@ const { mutate: updateEvent, isPending: isUpdating } = useMutation({
       color: 'success',
     });
   },
-  onError: (error: any) => {
+  onError: (error) => {
     toast.add({
       title: 'Failed to update event',
       description: apiErrorMessage(error),

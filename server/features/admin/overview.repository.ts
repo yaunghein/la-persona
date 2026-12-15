@@ -1,4 +1,15 @@
-import { and, count, eq, gte, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { db } from '~~/server/db';
 import {
   analytics,
@@ -36,7 +47,7 @@ function asNumber(value: unknown) {
   return Number(value ?? 0);
 }
 
-async function countWhere(table: any, where?: any) {
+async function countWhere(table: PgTable, where?: SQL) {
   const query = db.select({ value: count() }).from(table);
   const [row] = where ? await query.where(where) : await query;
   return asNumber(row?.value);
@@ -60,7 +71,7 @@ export async function getAdminOverview(): Promise<
   const expiringBefore = new Date(Date.now() + 48 * 60 * 60 * 1000);
   const now = new Date();
 
-  const between = (column: any, start: Date, end: Date) =>
+  const between = (column: PgColumn, start: Date, end: Date) =>
     and(gte(column, start), lt(column, end));
 
   const [
@@ -259,7 +270,7 @@ export async function getAdminCharts(
 
   // A literal unit keeps the select and group-by expressions identical for Postgres.
   const unit = sql.raw(`'${bucket}'`);
-  const yangonBucket = (column: any) =>
+  const yangonBucket = (column: PgColumn) =>
     sql<string>`to_char(date_trunc(${unit}, ${column} AT TIME ZONE 'Asia/Yangon'), 'YYYY-MM-DD')`;
   const dayBucket = sql<string>`to_char(date_trunc(${unit}, ${userDailyActivity.day}::timestamp), 'YYYY-MM-DD')`;
 
