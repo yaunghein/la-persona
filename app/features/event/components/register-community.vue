@@ -28,6 +28,8 @@ const SLIDES = [
         class="mx-auto flex w-full max-w-120 flex-col gap-6 px-6 pt-13 pb-4 sm:max-w-md"
       >
         <UAvatar
+          width="92"
+          height="92"
           :src="resolveObjectStorageUrl(logoUrl) || undefined"
           :alt="organizerName"
           icon="i-lucide-users"

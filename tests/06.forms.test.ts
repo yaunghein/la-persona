@@ -42,6 +42,7 @@ type Field = {
   required: boolean;
   inputType?: string;
   options?: { id: string; label: string }[];
+  rows?: { id: string; label: string }[];
   hiddenAt?: string | null;
 };
 
@@ -120,6 +121,40 @@ function asInput(fields: Field[]) {
       ...field,
       options: field.options?.map(({ id, label }) => ({ id, label })),
     }));
+}
+
+/** Adds the guide's grids: Rate (required) and Days (optional checkboxes). */
+async function withGrids(organizer: Person, form: BoothForm) {
+  const detail = await update(organizer, form.id, {
+    fields: [
+      ...asInput(form.fields),
+      {
+        type: 'radio_grid',
+        label: 'Rate',
+        required: true,
+        rows: [{ label: 'Food' }, { label: 'Venue' }],
+        options: [{ label: 'Good' }, { label: 'Bad' }],
+      },
+      {
+        type: 'checkbox_grid',
+        label: 'Days',
+        required: false,
+        rows: [{ label: 'AM' }, { label: 'PM' }],
+        options: [{ label: 'Mon' }, { label: 'Tue' }, { label: 'Wed' }],
+      },
+    ],
+  });
+  const grid = (label: string) => {
+    const field = detail.fields.find((item: Field) => item.label === label);
+    const idOf = (list: { id: string; label: string }[]) =>
+      Object.fromEntries(list.map((item) => [item.label, item.id]));
+    return {
+      field: field as Field,
+      row: idOf(field.rows),
+      column: idOf(field.options),
+    };
+  };
+  return { rate: grid('Rate'), days: grid('Days') };
 }
 
 function answers(form: BoothForm, overrides: Record<string, unknown> = {}) {
@@ -558,6 +593,200 @@ test.describe('Part 6.2: Visitor submits', () => {
     expect((await submit(request, form.sourceId, answers(form))).status()).toBe(
       201
     );
+  });
+
+  test('6.2.5 grid answers', async ({ world }) => {
+    const { community, O } = await createCommunity(world);
+    const form = await boothLeads(O, community.slug);
+    const { rate, days } = await withGrids(O, form);
+    const request = await visitor(world);
+    const send = (grids: Record<string, unknown>) =>
+      submit(request, form.sourceId, answers(form, grids));
+
+    // Step 1: answers that don't fit the grid are refused.
+    for (const grids of [
+      { [rate.field.id]: { [rate.row.Food!]: rate.column.Good } },
+      {
+        [rate.field.id]: {
+          [rate.row.Food!]: rate.column.Good,
+          [rate.row.Venue!]: 'not-a-column',
+        },
+      },
+      {
+        [rate.field.id]: {
+          [rate.row.Food!]: rate.column.Good,
+          [rate.row.Venue!]: rate.column.Good,
+          notARow: rate.column.Good,
+        },
+      },
+      {
+        [rate.field.id]: {
+          [rate.row.Food!]: rate.column.Good,
+          [rate.row.Venue!]: rate.column.Good,
+        },
+        [days.field.id]: { [days.row.AM!]: [days.column.Mon, days.column.Mon] },
+      },
+    ]) {
+      await expectError(await send(grids), 400);
+    }
+    expect(await responseCount(form.id)).toBe(0);
+
+    // Step 2: two visitors answer.
+    const first = await send({
+      [rate.field.id]: {
+        [rate.row.Food!]: rate.column.Good,
+        [rate.row.Venue!]: rate.column.Bad,
+      },
+      [days.field.id]: { [days.row.AM!]: [days.column.Mon, days.column.Wed] },
+    });
+    expect(first.status(), await first.text()).toBe(201);
+    const second = await send({
+      [rate.field.id]: {
+        [rate.row.Food!]: rate.column.Good,
+        [rate.row.Venue!]: rate.column.Good,
+      },
+    });
+    expect(second.status(), await second.text()).toBe(201);
+
+    // Step 3: Insights count each cell, and each row's answers.
+    const stats = await (await O.api.get(`/api/forms/${form.id}/stats`)).json();
+    const cells = (label: string) => {
+      const grid = stats.grids.find(
+        (item: { label: string }) => item.label === label
+      );
+      return [
+        grid.answered,
+        grid.rows.map(
+          (row: { label: string; answered: number; counts: number[] }) => [
+            row.label,
+            row.answered,
+            row.counts,
+          ]
+        ),
+      ];
+    };
+    expect(cells('Rate')).toEqual([
+      2,
+      [
+        ['Food', 2, [2, 0]],
+        ['Venue', 2, [1, 1]],
+      ],
+    ]);
+    expect(cells('Days')).toEqual([
+      1,
+      [
+        ['AM', 1, [1, 0, 1]],
+        ['PM', 0, [0, 0, 0]],
+      ],
+    ]);
+
+    // Step 4: the CSV has a column per row.
+    const firstRow = (csv: string) =>
+      csv.split('\r\n').find((line) => line.includes('"Mon, Wed"'));
+    const csv = await exportCsv(O, form.id);
+    expect(csv).toContain(
+      '"Rate [Food]","Rate [Venue]","Days [AM]","Days [PM]"'
+    );
+    expect(firstRow(csv)).toContain('"Good","Bad","Mon, Wed",""');
+
+    // Step 5: a removed row and column keep their answers, and take no new ones.
+    await update(O, form.id, {
+      fields: [
+        ...asInput(form.fields),
+        {
+          ...rate.field,
+          rows: [{ id: rate.row.Food, label: 'Food' }],
+          options: [{ id: rate.column.Good, label: 'Good' }],
+        },
+        {
+          ...days.field,
+          rows: days.field.rows,
+          options: days.field.options,
+        },
+      ],
+    });
+    await expectError(
+      await submit(
+        await visitor(world),
+        form.sourceId,
+        answers(form, {
+          [rate.field.id]: { [rate.row.Food!]: rate.column.Bad },
+        })
+      ),
+      400
+    );
+    expect(await responseCount(form.id)).toBe(2);
+    const after = await exportCsv(O, form.id);
+    expect(after).toContain(
+      '"Rate [Food]","Rate [Venue] (deleted)","Days [AM]","Days [PM]"'
+    );
+    expect(firstRow(after)).toContain('"Good","Bad","Mon, Wed",""');
+  });
+
+  test('6.2.6 visitor fills a grid', async ({ world }) => {
+    const { community, O } = await createCommunity(world);
+    const form = await boothLeads(O, community.slug);
+    const { rate, days } = await withGrids(O, form);
+
+    // Steps 1–2: a required row left empty blocks the submit.
+    const page = await (await world.anonymous()).newPage();
+    await gotoHydrated(page, `/f/${form.sourceId}`);
+    await page.getByLabel('Name').fill('Aye Aye');
+    await page.getByLabel('Email').fill(uniqueEmail('grid'));
+    const cell = (row: string, column: string) =>
+      page
+        .getByRole(row === 'AM' || row === 'PM' ? 'group' : 'radiogroup', {
+          name: row,
+          exact: true,
+        })
+        .getByLabel(column, { exact: true });
+    await cell('Food', 'Good').check();
+    await page.getByLabel('Name').click();
+    await expect(
+      page.getByText('Please choose an answer for each row.')
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Submit' })).toBeDisabled();
+
+    // Step 3: unticking a row's last box leaves the row unanswered.
+    await cell('Venue', 'Bad').check();
+    await cell('AM', 'Mon').check();
+    await cell('AM', 'Wed').check();
+    await cell('AM', 'Mon').uncheck();
+    await cell('PM', 'Tue').check();
+    await cell('PM', 'Tue').uncheck();
+    await expect(
+      page.getByText('Please choose an answer for each row.')
+    ).toBeHidden();
+    await expect(
+      page.locator('input[name="cf-turnstile-response"]')
+    ).not.toHaveValue('', { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByText('Thank you!')).toBeVisible();
+
+    const [row] = await sql(
+      `select answers from form_submission where form_id = $1`,
+      [form.id]
+    );
+    expect(row?.answers[rate.field.id]).toEqual({
+      [rate.row.Food!]: rate.column.Good,
+      [rate.row.Venue!]: rate.column.Bad,
+    });
+    expect(row?.answers[days.field.id]).toEqual({
+      [days.row.AM!]: [days.column.Wed],
+    });
+
+    // Step 4: the organizer opens the response, laid out row by row.
+    const organizer = await O.context.newPage();
+    await gotoHydrated(
+      organizer,
+      `/platform/${community.slug}/forms/${form.id}?tab=responses`
+    );
+    await organizer.getByRole('cell', { name: 'Good (1), Bad (1)' }).click();
+    const answer = organizer
+      .getByRole('dialog')
+      .getByRole('listitem')
+      .filter({ hasText: 'Venue' });
+    await expect(answer).toHaveText(/Venue\s*Bad/);
   });
 });
 

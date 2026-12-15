@@ -213,6 +213,8 @@ function onViewPersona() {
       <div class="flex flex-col gap-8 py-2">
         <div class="flex flex-col items-center gap-4 pt-2 text-center">
           <UAvatar
+            width="96"
+            height="96"
             :src="displayAvatar || undefined"
             :alt="attendee.name"
             icon="i-lucide-user"

@@ -205,6 +205,8 @@ function fileAnswer(row: OpportunityApplicationRow, field: FormField) {
         <template #applicant-cell="{ row }">
           <div class="flex min-w-52 items-center gap-3">
             <UAvatar
+              width="36"
+              height="36"
               :src="row.original.applicant.avatarUrl || undefined"
               :alt="row.original.applicant.name"
               icon="i-lucide-user"

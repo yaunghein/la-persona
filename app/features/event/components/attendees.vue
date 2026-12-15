@@ -399,6 +399,8 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
           />
           <div v-else class="flex items-center gap-3">
             <UAvatar
+              width="36"
+              height="36"
               :src="
                 resolveObjectStorageUrl(row.original.item.avatarUrl) ||
                 undefined

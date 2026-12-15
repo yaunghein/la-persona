@@ -336,6 +336,8 @@ function footerLabel({ opportunity, application }: Card) {
           <div class="flex items-start justify-between gap-3">
             <div class="flex min-w-0 items-start gap-3">
               <UAvatar
+                width="40"
+                height="40"
                 v-if="card.opportunity.companyLogoUrl"
                 :src="card.opportunity.companyLogoUrl"
                 :alt="card.opportunity.companyName ?? ''"

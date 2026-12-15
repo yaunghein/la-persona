@@ -55,6 +55,8 @@ const meta = computed(() =>
     <div class="flex flex-col gap-4 rounded-lg bg-surface p-6">
       <div class="flex items-center gap-3">
         <UAvatar
+          width="40"
+          height="40"
           :src="opportunity.companyLogoUrl || undefined"
           :alt="opportunity.companyName || communityName"
           icon="i-lucide-building-2"
