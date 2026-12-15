@@ -14,8 +14,8 @@ defineProps<{
     class="flex w-full flex-col items-center gap-5 rounded-lg bg-raised/60 px-6 py-8 text-center"
   >
     <UAvatar
-      width="64"
-      height="64"
+      width="128"
+      height="128"
       :src="logoUrl || undefined"
       :alt="name"
       icon="i-lucide-users"

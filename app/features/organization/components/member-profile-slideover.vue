@@ -139,8 +139,8 @@ function onViewPersona() {
       <div v-else class="flex flex-col gap-8 py-2">
         <div class="flex flex-col items-center gap-4 pt-2 text-center">
           <UAvatar
-            width="80"
-            height="80"
+            width="160"
+            height="160"
             :src="displayAvatar || undefined"
             :alt="member.name"
             icon="i-lucide-user"

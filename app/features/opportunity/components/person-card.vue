@@ -38,8 +38,8 @@ defineProps<{
     </div>
     <div class="flex items-center gap-4">
       <UAvatar
-        width="56"
-        height="56"
+        width="112"
+        height="112"
         :src="person.avatarUrl || undefined"
         :alt="person.name"
         icon="i-lucide-user"

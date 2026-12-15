@@ -365,6 +365,8 @@ function reloadPage() {
                 :class="isCommunity && 'group cursor-pointer'"
               >
                 <UAvatar
+                  width="64"
+                  height="64"
                   :src="form.organization.logoUrl || undefined"
                   :alt="form.organization.name"
                   icon="i-lucide-users"

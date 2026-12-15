@@ -411,8 +411,8 @@ defineExpose({ clearDraft: clearDraftAndStep });
           <template v-if="state.postingFor === 'company'">
             <div class="flex items-center gap-4">
               <UAvatar
-                width="64"
-                height="64"
+                width="128"
+                height="128"
                 :src="logo?.previewUrl || undefined"
                 icon="i-lucide-building-2"
                 alt="Company logo"

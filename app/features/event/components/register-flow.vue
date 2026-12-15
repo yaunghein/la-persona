@@ -426,6 +426,8 @@ watch(
                 :class="organizer.slug && 'text-ink hover:text-ink/80'"
               >
                 <UAvatar
+                  width="48"
+                  height="48"
                   :src="resolveObjectStorageUrl(organizer.logoUrl) || undefined"
                   :alt="organizer.name"
                   icon="i-lucide-users"

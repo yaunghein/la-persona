@@ -379,6 +379,8 @@ const columns: TableColumn<UserRow>[] = [
         <template #name-cell="{ row }">
           <div class="flex items-center gap-3">
             <UAvatar
+              width="64"
+              height="64"
               :src="
                 resolveObjectStorageUrl(row.original.avatar?.src) || undefined
               "

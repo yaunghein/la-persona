@@ -321,8 +321,8 @@ function closeInfo() {
         <template #name-cell="{ row }">
           <div class="flex items-center gap-3">
             <UAvatar
-              width="36"
-              height="36"
+              width="72"
+              height="72"
               :src="
                 resolveObjectStorageUrl(row.original.avatarUrl) || undefined
               "

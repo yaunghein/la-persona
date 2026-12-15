@@ -92,6 +92,8 @@ const items = computed<DropdownMenuItem[][]>(() => [
       >
         <template v-if="collapsed">
           <UAvatar
+            width="64"
+            height="64"
             :src="user.avatar.src"
             :alt="user.avatar.alt"
             size="md"
@@ -102,6 +104,8 @@ const items = computed<DropdownMenuItem[][]>(() => [
           <div class="flex w-full items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3">
               <UAvatar
+                width="64"
+                height="64"
                 :src="user.avatar.src"
                 :alt="user.avatar.alt"
                 size="md"

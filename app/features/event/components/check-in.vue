@@ -240,8 +240,8 @@ async function checkIn(attendee: EventAttendee) {
         @keydown.enter.self="emit('select', attendee)"
       >
         <UAvatar
-          width="48"
-          height="48"
+          width="96"
+          height="96"
           :src="displayAvatar(attendee)"
           :alt="attendee.name"
           icon="i-lucide-user"
