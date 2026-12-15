@@ -1,4 +1,3 @@
-import { env } from '~~/env';
 import { createAuthClient } from 'better-auth/vue';
 import {
   magicLinkClient,
@@ -11,8 +10,7 @@ import {
   organizationRoles,
 } from '~~/shared/permissions/organization';
 import { getSafeInternalPath } from '~~/shared/utils/safe-redirect';
-import { GOOGLE_CALENDAR_SCOPE } from '~~/shared/constants/google-calendar';
-import { isCommunitySetupBootstrapPath, ROUTES } from '~~/shared/utils/routes';
+import { ROUTES } from '~~/shared/utils/routes';
 
 export const authClient = createAuthClient({
   plugins: [
@@ -56,28 +54,16 @@ function getAuthErrorCallbackURL() {
   return `${ROUTES.SIGN_IN}?redirectTo=${encodeURIComponent(redirectTo)}`;
 }
 
-export const signInWithSocial = async (
-  provider: SocialProvider,
-  scopes?: string[]
-) => {
+export const signInWithSocial = async (provider: SocialProvider) => {
   await authClient.signIn.social({
     provider,
-    scopes,
     callbackURL: getAuthCallbackURL(),
     newUserCallbackURL: getAuthCallbackURL(),
     errorCallbackURL: getAuthErrorCallbackURL(),
   });
 };
 
-// Signing in to register for an event is the one place calendar access is asked up front.
-function googleSignInScopes() {
-  if (!env.GOOGLE_CALENDAR_ENABLED) return undefined;
-  if (!isCommunitySetupBootstrapPath(getAuthRedirectTo())) return undefined;
-  return [GOOGLE_CALENDAR_SCOPE];
-}
-
-export const signInWithGoogle = async () =>
-  signInWithSocial('google', googleSignInScopes());
+export const signInWithGoogle = async () => signInWithSocial('google');
 export const signInWithLinkedIn = async () => signInWithSocial('linkedin');
 
 export const signInWithMagicLink = async (email: string, name?: string) => {

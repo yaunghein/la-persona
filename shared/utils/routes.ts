@@ -102,12 +102,6 @@ export function parsePlatformEventDetailPath(path: string) {
   return { orgSlug: match[1]!, eventId: match[2]! };
 }
 
-export function isCommunitySetupBootstrapPath(path: string) {
-  return /^\/platform\/[^/?#]+\/community-setup\/[^/?#]+\/?(?:[?#]|$)/.test(
-    path
-  );
-}
-
 export function publicEventAbsoluteUrl(eventId: string) {
   return `${env.BASE_URL.replace(/\/$/, '')}${ROUTES.EVENTS.PUBLIC(eventId)}`;
 }
