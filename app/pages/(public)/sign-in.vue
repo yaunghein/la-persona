@@ -11,10 +11,19 @@ usePageSeo({
 
 import { Application } from '@splinetool/runtime';
 import { z } from 'zod';
+import type { SignInPartner } from '~~/shared/contracts/auth';
 import { getSafeInternalPath } from '~~/shared/utils/safe-redirect';
 
 const toast = useToast();
 const route = useRoute();
+
+// Signing in for a community or company page (emails, invites, deep links)
+// shows that partner's co-branded screen; anything else keeps the default one.
+const returnPath = getSafeInternalPath(route.query.redirectTo) || '';
+const { data: partner } = await useFetch<SignInPartner>(
+  '/api/public/sign-in-partner',
+  { query: { path: returnPath }, immediate: !!returnPath }
+);
 const loading = ref(false);
 const email = ref('');
 
@@ -31,6 +40,7 @@ watch(
 const isGoogleSigningIn = ref(false);
 const isLinkedInSigningIn = ref(false);
 const isMagicLinkSending = ref(false);
+const magicLinkSentAt = ref(0);
 
 watch(
   () => route.query.error,
@@ -56,6 +66,11 @@ watch(
 );
 
 onMounted(async () => {
+  if (partner.value) {
+    // Visitors often arrive here right after answering one of the partner's forms.
+    if (!email.value) email.value = recallSignInEmail();
+    return;
+  }
   loading.value = true;
   const canvas = document.querySelector('#login-spline') as HTMLCanvasElement;
   const spline = new Application(canvas);
@@ -131,6 +146,15 @@ const onMagicLink = async () => {
       return;
     }
 
+    // The partner screen moves on to its own "Check your inbox" step.
+    if (partner.value) {
+      if (magicLinkSentAt.value) {
+        toast.add({ title: 'Link sent again', color: 'success' });
+      }
+      magicLinkSentAt.value = Date.now();
+      return;
+    }
+
     toast.add({
       title: 'Check your inbox',
       description: `We sent a sign-in link to ${normalizedEmail}. It expires in 30\u00a0minutes.`,
@@ -151,7 +175,22 @@ const onMagicLink = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-canvas">
+  <div v-if="partner && magicLinkSentAt" class="min-h-dvh bg-canvas">
+    <UiCheckInbox
+      :sent-at="magicLinkSentAt"
+      :sending="isMagicLinkSending"
+      @resend="onMagicLink"
+    />
+  </div>
+  <AuthPartnerSignIn
+    v-else-if="partner"
+    v-model:email="email"
+    :partner-name="partner.name"
+    :logo-src="communityLogoSrc(partner.logoUrl, partner.name)"
+    :sending="isMagicLinkSending"
+    @send="onMagicLink"
+  />
+  <div v-else class="min-h-screen bg-canvas">
     <div class="mx-auto flex min-h-screen flex-col sm:flex-row p-4 sm:p-0">
       <div
         class="w-full sm:w-1/2 bg-canvas relative overflow-hidden min-h-[28dvh] flex-1 sm:flex-none sm:min-h-full"

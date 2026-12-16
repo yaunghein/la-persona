@@ -42,6 +42,15 @@ const currentOrg = computed(() =>
   (userOrgs.value || []).find((org) => org.slug === orgSlug.value)
 );
 const canManageEvents = computed(() => isCommunityManager(currentOrg.value));
+
+const justJoined = useJustJoinedCommunity();
+// Shown once on landing after joining; leaving the page clears it.
+const joinedName = computed(() =>
+  justJoined.value === orgSlug.value ? currentOrg.value?.name : undefined
+);
+onBeforeUnmount(() => {
+  if (justJoined.value === orgSlug.value) justJoined.value = null;
+});
 const canOpenEventDetail = computed(() =>
   canRunCommunityCheckIn(currentOrg.value)
 );
@@ -247,6 +256,11 @@ function onRegister(event: { id: string }) {
 
 <template>
   <div class="flex flex-1 flex-col">
+    <OrganizationJoinedBanner
+      v-if="joinedName"
+      :name="joinedName"
+      @close="justJoined = null"
+    />
     <div v-if="isLoading" class="flex flex-1 flex-col gap-6 pt-2 sm:pt-0">
       <USkeleton class="h-8 w-64 rounded-md" />
       <USkeleton class="h-10 w-full rounded-full" />

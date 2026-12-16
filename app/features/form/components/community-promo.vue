@@ -1,43 +1,49 @@
 <script setup lang="ts">
-import { ROUTES } from '~~/shared/utils/routes';
+const reducedMotion = usePreferredReducedMotion();
 
-defineProps<{
-  name: string;
-  slug: string;
-  logoUrl: string | null;
-  isMember: boolean;
-}>();
+const SLIDES = [
+  { src: '/carousel/events_form.webp', alt: 'Discover more events' },
+  {
+    src: '/carousel/participants.webp',
+    alt: 'Connect with other participants',
+  },
+  { src: '/carousel/opportunities.webp', alt: 'Explore opportunities' },
+];
 </script>
 
 <template>
-  <section
-    class="flex w-full flex-col items-center gap-5 rounded-lg bg-raised/60 px-6 py-8 text-center"
-  >
-    <UAvatar
-      width="128"
-      height="128"
-      :src="logoUrl || undefined"
-      :alt="name"
-      icon="i-lucide-users"
-      :ui="{ root: 'size-16 bg-raised', icon: 'size-7 text-subtle' }"
-    />
-    <div class="flex flex-col gap-2">
-      <p
-        class="text-base font-medium leading-[1.35] tracking-[0.125rem] uppercase text-ink"
-      >
-        {{ isMember ? name : `Join ${name}` }}
-      </p>
-      <p class="text-sm leading-normal text-subtle">
-        Meet the community, see upcoming events and connect with members through
-        your own digital business&nbsp;card.
-      </p>
-    </div>
-    <UButton
-      :label="isMember ? 'View Community' : 'Join Community'"
-      trailing-icon="i-lucide-arrow-right"
-      color="neutral"
-      :to="ROUTES.COMMUNITY.PUBLIC(slug)"
-      class="h-11 cursor-pointer rounded-full bg-ink pr-5 pl-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-    />
+  <section class="flex w-full flex-col items-center gap-6 text-center">
+    <p class="max-w-69 text-sm leading-normal text-subtle">
+      We're working on new ways to help you connect with&nbsp;participants.
+    </p>
+    <UCarousel
+      v-slot="{ item }"
+      loop
+      dots
+      :autoplay="
+        reducedMotion === 'reduce'
+          ? false
+          : { delay: 3000, stopOnInteraction: false }
+      "
+      :items="SLIDES"
+      :ui="{
+        root: 'w-full',
+        // The frame clips and rounds, so slides pass under one rounded edge.
+        viewport: 'isolate overflow-hidden rounded-2xl',
+        container: 'ms-0',
+        item: 'basis-full ps-0',
+        // Nuxt UI positions dots absolutely below the frame; keep them in flow so they take up space.
+        dots: 'static mt-4 flex items-center justify-center gap-2',
+        dot: 'size-1.5 rounded-full bg-ink/30 data-[state=active]:bg-ink',
+      }"
+    >
+      <img
+        :src="item.src"
+        :alt="item.alt"
+        width="684"
+        height="568"
+        class="aspect-[1/0.83] w-full object-cover"
+      />
+    </UCarousel>
   </section>
 </template>

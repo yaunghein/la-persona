@@ -12,6 +12,19 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!orgs) return;
 
   const org = orgs.find((item) => item.slug === orgSlug);
+  if (!org) {
+    // Not (or no longer) a member: a community's public page lets them join again.
+    const isCommunity = await $fetch(
+      `/api/public/communities/${orgSlug}` as string
+    ).then(
+      () => true,
+      () => false
+    );
+    return navigateTo(
+      isCommunity ? ROUTES.COMMUNITY.PUBLIC(orgSlug) : ROUTES.PLATFORM.ROOT,
+      { replace: true }
+    );
+  }
   const access = { type: org?.type, role: org?.role };
   const isVolunteer = isCommunityVolunteer(access);
   if (!isCommunityMemberOnly(access) && !isVolunteer) return;

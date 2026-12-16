@@ -17,6 +17,7 @@ import {
   findPersonalOrganization,
 } from '~~/server/features/auth/account.repository';
 import { provisionPersonalOrganization } from '~~/server/features/auth/account.service';
+import { findSignInPartner } from '~~/server/features/auth/sign-in-partner.service';
 import { findOrganizationById } from '~~/server/features/organization/community.repository';
 import { findPublicEventById } from '~~/server/features/event/event.repository';
 import { firstName } from '~~/server/features/event/event-email-content';
@@ -75,33 +76,50 @@ export const auth = betterAuth({
       // Library default is 5 per minute per IP, which stalls a walk-in queue on venue Wi-Fi.
       rateLimit: { window: 60, max: 30 },
       sendMagicLink: async ({ email, url }, ctx) => {
+        const callbackURL = String(ctx?.body?.callbackURL ?? '');
         // A link back to an event page confirms the form sent there.
-        const eventId = String(ctx?.body?.callbackURL ?? '').match(
-          /^\/events\/([^/?#]+)/
-        )?.[1];
+        const eventId = callbackURL.match(/^\/events\/([^/?#]+)/)?.[1];
         const row = eventId ? await findPublicEventById(eventId) : null;
-        const organizer = row
-          ? await findOrganizationById(row.event.organizationId)
-          : null;
+        if (row) {
+          const organizer = await findOrganizationById(
+            row.event.organizationId
+          );
+          await sendEmail({
+            to: [email],
+            fromName: organizationSender({
+              name: row.organizationName,
+              type: 'community',
+            }),
+            subject: `Confirm your registration for ${row.event.title}`,
+            html: await renderEmailComponent('MagicLink', {
+              url,
+              eventTitle: row.event.title,
+              recipientName: firstName(null, String(ctx?.body?.name ?? '')),
+              brand: emailBrand(organizer),
+              reason: `You received this because someone registered for ${row.event.title} with this email. If this wasn't you, you can safely ignore\u00a0it.`,
+            }),
+          });
+          return;
+        }
+
+        // A community or company sign-in speaks for it. Only the Join button
+        // on a community's public page signs in back to that page.
+        const partner = await findSignInPartner(callbackURL);
+        const isJoining = !!partner && callbackURL.startsWith('/community/');
         await sendEmail({
           to: [email],
-          fromName: row
-            ? organizationSender({
-                name: row.organizationName,
-                type: 'community',
-              })
-            : PLATFORM_SENDER,
-          subject: row
-            ? `Confirm your registration for ${row.event.title}`
-            : 'Your sign-in link',
+          fromName: partner ? organizationSender(partner) : PLATFORM_SENDER,
+          subject: !partner
+            ? 'Your sign-in link'
+            : isJoining
+              ? `Join ${partner.name} on LA PERSONA`
+              : `Sign in to ${partner.name}`,
           html: await renderEmailComponent('MagicLink', {
             url,
-            eventTitle: row?.event.title,
-            recipientName: firstName(null, String(ctx?.body?.name ?? '')),
-            brand: emailBrand(organizer),
-            reason: row
-              ? `You received this because someone registered for ${row.event.title} with this email. If this wasn't you, you can safely ignore\u00a0it.`
-              : "You received this because someone tried to sign in to LA PERSONA with this email. If this wasn't you, you can safely ignore\u00a0it.",
+            partnerName: partner?.name,
+            isJoining,
+            brand: emailBrand(partner),
+            reason: `You received this because someone tried to ${isJoining ? `join ${partner?.name}` : 'sign in to LA PERSONA'} with this email. If this wasn't you, you can safely ignore\u00a0it.`,
           }),
         });
       },

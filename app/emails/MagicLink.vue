@@ -11,7 +11,17 @@ import {
 } from './components/email-styles';
 
 // With `eventTitle`, the link confirms an event form sent before signing in.
-defineProps<{ url: string; eventTitle?: string; recipientName?: string }>();
+// With `partnerName`, it signs in to (or, `isJoining`, joins) that community
+// or company.
+const props = defineProps<{
+  url: string;
+  eventTitle?: string;
+  recipientName?: string;
+  partnerName?: string;
+  isJoining?: boolean;
+}>();
+
+const destination = props.partnerName ?? 'LA PERSONA';
 </script>
 
 <template>
@@ -43,12 +53,31 @@ defineProps<{ url: string; eventTitle?: string; recipientName?: string }>();
     <EmailFallbackLink :href="url" />
   </EmailLayout>
 
-  <EmailLayout v-else preview="Your secure sign-in link for LA PERSONA">
-    <EText :style="titleStyle">Sign in to LA&nbsp;PERSONA</EText>
+  <EmailLayout
+    v-else-if="isJoining"
+    :preview="`Your link to join ${destination}`"
+  >
+    <EText :style="titleStyle">{{ noWidows(`Join ${destination}`) }}</EText>
+    <EText :style="bodyStyle">
+      {{
+        noWidows(
+          `Tap the button below to sign in and join ${destination} on LA PERSONA. No password needed.`
+        )
+      }}
+    </EText>
+    <EmailButton :href="url">Join {{ destination }}</EmailButton>
+    <EText :style="noteStyle">This link expires in 30&nbsp;minutes.</EText>
+    <EmailFallbackLink :href="url" />
+  </EmailLayout>
+
+  <EmailLayout v-else :preview="`Your secure sign-in link for ${destination}`">
+    <EText :style="titleStyle">{{
+      noWidows(`Sign in to ${destination}`)
+    }}</EText>
     <EText :style="bodyStyle">
       Tap the button below to sign in securely. No password&nbsp;needed.
     </EText>
-    <EmailButton :href="url">Sign In to LA PERSONA</EmailButton>
+    <EmailButton :href="url">Sign In to {{ destination }}</EmailButton>
     <EText :style="noteStyle">This link expires in 30&nbsp;minutes.</EText>
     <EmailFallbackLink :href="url" />
   </EmailLayout>

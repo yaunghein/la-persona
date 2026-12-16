@@ -7,12 +7,16 @@ const props = withDefaults(
     data: PublicCommunity;
     /** `page` is the public community page: mobile layout, no member actions. */
     variant?: 'platform' | 'page';
+    /** The public page's join (or open) button. */
+    actionLabel?: string;
+    actionLoading?: boolean;
   }>(),
-  { variant: 'platform' }
+  { variant: 'platform', actionLabel: undefined, actionLoading: false }
 );
 
 const emit = defineEmits<{
   quit: [];
+  action: [];
 }>();
 
 const isPage = computed(() => props.variant === 'page');
@@ -69,7 +73,11 @@ const logoSrc = computed(() =>
           variant="ghost"
           class="size-5 cursor-pointer p-0 text-ink hover:bg-transparent"
           aria-label="About this community"
-          @click="() => { isInfoOpen = true }"
+          @click="
+            () => {
+              isInfoOpen = true;
+            }
+          "
         />
       </UTooltip>
     </div>
@@ -190,10 +198,13 @@ const logoSrc = computed(() =>
           </section>
         </div>
 
-        <div v-if="!isPage || organizerCardUrl" class="h-px w-full bg-raised" />
+        <div
+          v-if="!isPage || actionLabel || organizerCardUrl"
+          class="h-px w-full bg-raised"
+        />
 
         <div
-          v-if="!isPage || organizerCardUrl"
+          v-if="!isPage || actionLabel || organizerCardUrl"
           class="flex flex-col-reverse items-stretch justify-end gap-2.5"
           :class="!isPage && 'sm:flex-row sm:items-center'"
         >
@@ -206,14 +217,32 @@ const logoSrc = computed(() =>
             class="h-10 cursor-pointer justify-center rounded-full pr-6 pl-5 text-sm font-medium"
             @click="emit('quit')"
           />
+          <!-- Next to the join button, the organizer link steps back to a text link. -->
+          <NuxtLink
+            v-if="organizerCardUrl && actionLabel"
+            :to="organizerCardUrl"
+            target="_blank"
+            class="self-center pt-1.5 text-sm font-medium text-ink underline underline-offset-4 hover:text-ink/80"
+          >
+            View Organizer
+          </NuxtLink>
           <UButton
-            v-if="organizerCardUrl"
+            v-else-if="organizerCardUrl"
             label="View Organizer"
             leading-icon="i-lucide-eye"
             color="neutral"
             :to="organizerCardUrl"
             target="_blank"
             class="h-10 cursor-pointer justify-center rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          />
+          <UButton
+            v-if="isPage && actionLabel"
+            :label="actionLabel"
+            trailing-icon="i-lucide-arrow-right"
+            color="neutral"
+            :loading="actionLoading"
+            class="h-10 cursor-pointer justify-center rounded-full bg-ink pr-5 pl-6 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+            @click="emit('action')"
           />
         </div>
       </div>

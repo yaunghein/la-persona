@@ -1,21 +1,24 @@
 const MAILPIT_URL = 'http://localhost:8025';
 
-export async function readMagicLink(email: string) {
+/** The newest sign-in link sent to `email`; with `subject`, only from that email. */
+export async function readMagicLink(email: string, subject?: string) {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
+    const query = subject
+      ? `to:"${email}" subject:"${subject}"`
+      : `to:"${email}"`;
     const search = await fetch(
-      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}" subject:"Your sign-in link"`)}`
+      `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(query)}`
     ).then((response) => response.json());
-    const newest = search.messages?.[0];
-    if (newest) {
-      const message = await fetch(
-        `${MAILPIT_URL}/api/v1/message/${newest.ID}`
-      ).then((response) => response.json());
+    // Newest first; invitation emails to the same address carry no sign-in link.
+    for (const { ID } of search.messages ?? []) {
+      const message = await fetch(`${MAILPIT_URL}/api/v1/message/${ID}`).then(
+        (response) => response.json()
+      );
       const link = message.HTML.match(
         /href="([^"]*\/api\/auth\/magic-link\/verify[^"]*)"/
       )?.[1];
-      if (!link) throw new Error(`No magic link in the email to ${email}`);
-      return link.replaceAll('&amp;', '&');
+      if (link) return link.replaceAll('&amp;', '&');
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }

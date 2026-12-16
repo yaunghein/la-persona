@@ -158,6 +158,11 @@ export async function updateForm(
         request.submitLabel === undefined
           ? undefined
           : request.submitLabel || null,
+      successButtonLabel:
+        request.successButtonLabel === undefined
+          ? undefined
+          : request.successButtonLabel || null,
+      successButtonUrl: request.successButtonUrl,
       imageKey: request.imageUrl,
       fields: request.fields ? fields : undefined,
       isOpen: request.isOpen,
@@ -201,6 +206,8 @@ export async function duplicateForm(record: FormRecord, userId: string) {
     title: `${record.title} (copy)`.slice(0, 120),
     description: record.description,
     submitLabel: record.submitLabel,
+    successButtonLabel: record.successButtonLabel,
+    successButtonUrl: record.successButtonUrl,
     imageKey: record.imageKey,
     fields,
     notifyUserIds: record.notifyUserIds,

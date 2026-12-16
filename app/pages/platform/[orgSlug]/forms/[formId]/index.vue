@@ -155,6 +155,13 @@ const activeEditor = computed<FormEditor | null>(() => {
 
 useLeaveGuard(() => !!(builder.value?.isDirty || settings.value?.isDirty));
 
+const isDiscardOpen = ref(false);
+function discardChanges() {
+  activeEditor.value?.discard();
+  isDiscardOpen.value = false;
+  toast.add({ title: 'Changes discarded', color: 'neutral' });
+}
+
 function saveForm(
   changes: Omit<UpdateFormRequest, 'expectedUpdatedAt'>,
   successTitle = 'Changes saved',
@@ -536,7 +543,7 @@ function lastResponseText(source: FormSource) {
           variant="ghost"
           :disabled="!activeEditor.isDirty || isSaving"
           class="h-11 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
-          @click="activeEditor.discard()"
+          @click="isDiscardOpen = true;"
         />
         <UButton
           label="Save Changes"
@@ -675,6 +682,16 @@ function lastResponseText(source: FormSource) {
     :pending="isCreatingTemplate"
     @confirm="onSaveTemplate"
   />
+
+  <UiConfirmDeleteModal
+    v-model:open="isDiscardOpen"
+    title="Discard changes?"
+    confirm-label="Discard"
+    @confirm="discardChanges"
+  >
+    Your unsaved edits on this tab are lost, and the form goes back to its last
+    saved&nbsp;version.
+  </UiConfirmDeleteModal>
 
   <UiConfirmDeleteModal
     v-model:open="isArchiveSourceOpen"

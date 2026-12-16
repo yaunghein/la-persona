@@ -265,6 +265,12 @@ test.describe('Part 4.2: Roles and members', () => {
     ).toBe(204);
     expect(await membership(community, M)).toBeNull();
     expect(await registrationOf(event.id, M)).toBeNull();
+    const page = await M.context.newPage();
+    await page.goto(`/platform/${community.slug}/events`);
+    await expect(page).toHaveURL(`/community/${community.slug}`);
+    await expect(
+      page.getByRole('button', { name: 'Join Community' })
+    ).toBeVisible();
     const [row] = await sql(
       `select removed_at, user_id from card where id = $1`,
       [card.id]

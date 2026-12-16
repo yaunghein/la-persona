@@ -7,7 +7,12 @@ import {
   signIn,
   uniqueEmail,
 } from './support/auth';
-import { countEmails } from './support/mailpit';
+import {
+  createCommunity,
+  personalSpace,
+  test as worldTest,
+} from './support/communities';
+import { countEmails, readMagicLink } from './support/mailpit';
 
 test.describe('Part 1.1: Signing in', () => {
   test('1.1.1 new user signs in', async ({ page }) => {
@@ -16,6 +21,7 @@ test.describe('Part 1.1: Signing in', () => {
     const link = await requestMagicLink(page, email);
 
     expect(await countEmails(email)).toBe(1);
+    expect(await readMagicLink(email, 'Your sign-in link')).toBe(link);
 
     await page.goto(link);
     await expect(page).toHaveURL(/\/platform/);
@@ -155,5 +161,110 @@ test.describe('Part 1.3: Access boundaries', () => {
 
     await expect(page).toHaveURL('/thakhin');
     expect((await page.request.get('/api/admin/overview')).status()).toBe(200);
+  });
+});
+
+worldTest.describe('Part 1.4: Partner sign-in', () => {
+  worldTest(
+    '1.4.1 a community page signs in on the partner screen',
+    async ({ world }) => {
+      const { community } = await createCommunity(world);
+      const email = uniqueEmail('partner');
+      const page = await (await world.anonymous()).newPage();
+
+      await gotoHydrated(
+        page,
+        `/sign-in?redirectTo=/community/${community.slug}`
+      );
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Welcome' })
+      ).toBeVisible();
+      await expect(
+        page.getByText(`${community.name} partners with La Persona`)
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Continue with Google' })
+      ).toHaveCount(0);
+
+      await page.getByLabel('Sign in to continue').fill(email);
+      await page
+        .getByRole('button', { name: 'Send Verification Email' })
+        .click();
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Check your inbox' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Resend Verification Email' })
+      ).toBeDisabled();
+      const link = await readMagicLink(
+        email,
+        `Join ${community.name} on LA PERSONA`
+      );
+      expect(await countEmails(email)).toBe(1);
+
+      await page.goto(link);
+      await expect(page).toHaveURL(`/community/${community.slug}`);
+      expect((await page.request.get('/api/me/organizations')).status()).toBe(
+        200
+      );
+    }
+  );
+
+  worldTest('1.4.2 which pages get the partner screen', async ({ world }) => {
+    const { community, O } = await createCommunity(world);
+    const company = await world.company();
+    const personal = await personalSpace(O);
+    const visitor = await world.anonymous();
+    const page = await visitor.newPage();
+
+    await page.goto(`/platform/${company.slug}/cards`);
+    await expect(page).toHaveURL(
+      `/sign-in?redirectTo=/platform/${company.slug}/cards`
+    );
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Welcome' })
+    ).toBeVisible();
+    await expect(
+      page.getByText(`${company.name} partners with La Persona`)
+    ).toBeVisible();
+    const email = uniqueEmail('company');
+    await page.getByLabel('Sign in to continue').fill(email);
+    await page.getByRole('button', { name: 'Send Verification Email' }).click();
+    await readMagicLink(email, `Sign in to ${company.name}`);
+
+    const partnerFor = (path: string) =>
+      visitor.request.get('/api/public/sign-in-partner', {
+        params: { path },
+      });
+    const forCommunity = await partnerFor(
+      `/platform/${community.slug}/forms?tab=insights`
+    );
+    expect(forCommunity.status()).toBe(200);
+    expect((await forCommunity.json()).name).toBe(community.name);
+    expect(
+      (await (await partnerFor(`/community/${community.slug}`)).json()).name
+    ).toBe(community.name);
+    expect(
+      (await (await partnerFor(`/platform/${company.slug}`)).json()).name
+    ).toBe(company.name);
+    for (const path of [
+      `/platform/${personal.slug}`,
+      `/platform/no-such-${crypto.randomUUID().slice(0, 6)}`,
+      `https://example.com/platform/${community.slug}`,
+    ]) {
+      expect((await partnerFor(path)).status(), path).toBe(404);
+    }
+
+    for (const path of [
+      '/sign-in',
+      '/sign-in?redirectTo=/platform/contacts',
+      `/sign-in?redirectTo=https://example.com/community/${community.slug}`,
+    ]) {
+      await gotoHydrated(page, path);
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Sign In' }),
+        path
+      ).toBeVisible();
+    }
   });
 });

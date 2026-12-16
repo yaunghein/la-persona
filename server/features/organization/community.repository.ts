@@ -28,6 +28,15 @@ export async function findOrganizationById(organizationId: string) {
   return row ?? null;
 }
 
+export async function findOrganizationBySlug(slug: string) {
+  const [row] = await db
+    .select()
+    .from(organization)
+    .where(eq(organization.slug, slug))
+    .limit(1);
+  return row ?? null;
+}
+
 export async function findCommunityBySlug(slug: string) {
   const [row] = await db
     .select()

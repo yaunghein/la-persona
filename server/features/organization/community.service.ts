@@ -39,7 +39,7 @@ import { fullName, splitPersonName } from '~~/shared/utils/person-name';
 import type { Collection } from '~~/shared/contracts/collection';
 import type {
   CommunityAbout,
-  PublicCommunity,
+  PublicCommunityPage,
   CommunityInviteStats,
   CommunityMember,
   CommunitySettings,
@@ -405,13 +405,23 @@ export async function previewJoinLink(
   };
 }
 
-export async function joinCommunityWithLink(
-  token: string,
+export async function joinCommunityWithLink(token: string, userId: string) {
+  return joinAsMember(await resolveJoinLink(token), userId);
+}
+
+/** Communities are open: anyone signed in can join from the public page. */
+export async function joinCommunityBySlug(slug: string, userId: string) {
+  const community = await findCommunityBySlug(slug);
+  if (!community) throw notFound('Community');
+  return joinAsMember(community, userId);
+}
+
+async function joinAsMember(
+  organization: { id: string; slug: string },
   userId: string
 ): Promise<
   MembershipResult & { organizationId: string; alreadyMember: boolean }
 > {
-  const organization = await resolveJoinLink(token);
   const alreadyMember = !!(await findMembership(userId, organization.id));
   await joinCommunity(userId, organization.id);
   return {
@@ -499,12 +509,17 @@ export async function describeCommunityAbout(
 }
 
 export async function describePublicCommunity(
-  slug: string
-): Promise<PublicCommunity> {
+  slug: string,
+  viewerUserId: string | null
+): Promise<PublicCommunityPage> {
   const community = await findCommunityBySlug(slug);
   if (!community) throw notFound('Community');
-  const about = await describeCommunityAbout(community.id);
+  const [about, membership] = await Promise.all([
+    describeCommunityAbout(community.id),
+    viewerUserId ? findMembership(viewerUserId, community.id) : null,
+  ]);
   return {
+    viewer: { isMember: !!membership },
     name: about.name,
     logoUrl: about.logoUrl,
     coverImageUrl: about.coverImageUrl,

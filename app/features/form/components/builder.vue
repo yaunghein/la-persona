@@ -16,6 +16,8 @@ type Draft = {
   title: string;
   description: string;
   submitLabel: string;
+  successButtonLabel: string;
+  successButtonUrl: string;
   fields: FormDraftField[];
 };
 
@@ -38,6 +40,8 @@ function toDraft(form: FormDetail): Draft {
     title: form.title,
     description: form.description,
     submitLabel: form.submitLabel ?? '',
+    successButtonLabel: form.successButtonLabel ?? '',
+    successButtonUrl: form.successButtonUrl ?? '',
     fields: toQuestionDrafts(form.fields),
   };
 }
@@ -110,6 +114,13 @@ function pickImage(event: Event) {
 
 function validationError() {
   if (!draft.value.title.trim()) return 'Give the form a title.';
+  const buttonLabel = draft.value.successButtonLabel.trim();
+  const buttonUrl = draft.value.successButtonUrl.trim();
+  if (buttonUrl && !buttonLabel) return 'Add the button text.';
+  if (buttonLabel && !buttonUrl) return 'Add the button link.';
+  if (buttonUrl && !buttonUrl.startsWith('https://')) {
+    return 'Enter a button link that starts with https://.';
+  }
   return questionDraftsError(draft.value.fields);
 }
 
@@ -156,6 +167,8 @@ async function save() {
     title: draft.value.title.trim(),
     description: draft.value.description,
     submitLabel: draft.value.submitLabel.trim() || null,
+    successButtonLabel: draft.value.successButtonLabel.trim() || null,
+    successButtonUrl: draft.value.successButtonUrl.trim() || null,
     fields: toFieldInputs(draft.value.fields),
   });
 }
@@ -259,6 +272,45 @@ defineExpose({ isDirty, isUploadingImage, save, discard });
             v-model="draft.submitLabel"
             placeholder="Submit"
             :maxlength="FORM_SUBMIT_LABEL_MAX"
+            class="w-full"
+            :ui="inputUi"
+          />
+        </UFormField>
+      </section>
+
+      <h2
+        class="mt-5 px-1 text-base font-medium tracking-[0.125rem] uppercase text-ink"
+      >
+        After Submission
+      </h2>
+      <section class="flex flex-col gap-5 rounded-lg bg-surface p-4">
+        <p class="text-xs text-subtle">
+          Optional. Add a button to the thank-you page, like a link to your chat
+          group. Without one, community forms show
+          <span class="text-ink">Join&nbsp;Community</span>.
+        </p>
+        <UFormField
+          label="Button Label"
+          name="successButtonLabel"
+          :class="formFieldClass"
+        >
+          <UInput
+            v-model="draft.successButtonLabel"
+            placeholder="Join Our Telegram Group"
+            :maxlength="FORM_SUBMIT_LABEL_MAX"
+            class="w-full"
+            :ui="inputUi"
+          />
+        </UFormField>
+        <UFormField
+          label="Button Link"
+          name="successButtonUrl"
+          :class="formFieldClass"
+        >
+          <UInput
+            v-model="draft.successButtonUrl"
+            type="url"
+            placeholder="https://t.me/your-group"
             class="w-full"
             :ui="inputUi"
           />

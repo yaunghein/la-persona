@@ -680,6 +680,66 @@ test.describe('Part 2.4: Join links', () => {
       (await visitor.request.get(`/api/public/cards/${oldCard.slug}`)).status()
     ).toBe(404);
   });
+
+  test('2.4.8 join from the public community page', async ({ world }) => {
+    const { community } = await createCommunity(world);
+    const company = await world.company();
+    const X = await world.person('outsider');
+    const visitor = await world.anonymous();
+    const joinPath = `/api/me/organizations/${community.slug}`;
+    const isMember = async (person: { api: Person['api'] }) =>
+      (
+        await (
+          await person.api.get(`/api/public/communities/${community.slug}`)
+        ).json()
+      ).viewer.isMember;
+
+    const page = await visitor.newPage();
+    await gotoHydrated(page, `/community/${community.slug}`);
+    await page.getByRole('button', { name: 'Join Community' }).click();
+    await expect(page).toHaveURL(
+      `/sign-in?redirectTo=/community/${community.slug}`
+    );
+    expect((await visitor.request.put(joinPath)).status()).toBe(401);
+    expect(await isMember(X)).toBe(false);
+
+    // Only X's own click joins: opening the page (any URL) doesn't.
+    const xPage = await X.context.newPage();
+    await gotoHydrated(xPage, `/community/${community.slug}?join=1`);
+    await expect(
+      xPage.getByRole('button', { name: 'Join Community' })
+    ).toBeVisible();
+    expect(await membership(community, X)).toBeNull();
+
+    const joined = await X.api.put(joinPath);
+    expect(joined.status()).toBe(201);
+    expect((await joined.json()).redirectTo).toBe(
+      `/platform/${community.slug}`
+    );
+    expect((await membership(community, X))?.role).toBe('member');
+    expect(await communityCard(community, X)).not.toBeNull();
+    expect(await isMember(X)).toBe(true);
+
+    const again = await X.api.put(joinPath);
+    expect(again.status()).toBe(200);
+    const [counts] = await sql<{ members: number; cards: number }>(
+      `select
+         (select count(*)::int from member where organization_id = $1 and user_id = $2) as members,
+         (select count(*)::int from card where organization_id = $1 and user_id = $2 and removed_at is null) as cards`,
+      [community.id, X.userId]
+    );
+    expect(counts).toEqual({ members: 1, cards: 1 });
+
+    const intoCompany = await X.api.put(
+      `/api/me/organizations/${company.slug}`
+    );
+    expect(intoCompany.status()).toBe(404);
+    const [companyMembership] = await sql(
+      `select id from member where organization_id = $1 and user_id = $2`,
+      [company.id, X.userId]
+    );
+    expect(companyMembership).toBeUndefined();
+  });
 });
 
 test.describe('Part 2.5: Onboarding invites', () => {

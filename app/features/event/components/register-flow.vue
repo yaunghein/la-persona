@@ -559,7 +559,7 @@ watch(
               v-else-if="step === 'confirm'"
               color="neutral"
               :block="isPage"
-              class="h-13 cursor-pointer rounded-full bg-ink px-5 text-sm hover:bg-ink/90"
+              class="h-13 cursor-pointer justify-center rounded-full bg-ink px-8 text-sm hover:bg-ink/90"
               :ui="{
                 base: 'flex-col gap-0.5',
                 label:
@@ -601,8 +601,7 @@ watch(
             :ui="{ leadingAvatar: 'rounded-none bg-transparent' }"
             color="neutral"
             :loading="addingEventId === event.id"
-            class="h-13 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-            :class="isPage && 'w-full'"
+            class="h-13 w-full cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
             @click="void addToGoogleCalendar(event.id)"
           />
           <UiPoweredByLaPersona v-if="isPage && step === 'success'" />

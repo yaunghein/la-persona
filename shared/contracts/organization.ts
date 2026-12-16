@@ -232,6 +232,11 @@ export type PublicCommunity = Pick<
   | 'organizerCardSlug'
 >;
 
+/** Signed-in members see "Open Community" instead of "Join Community". */
+export type PublicCommunityPage = PublicCommunity & {
+  viewer: { isMember: boolean };
+};
+
 export function toCommunitySettings(params: {
   name: string;
   logo?: string | null;

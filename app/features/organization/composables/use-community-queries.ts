@@ -248,8 +248,29 @@ export function useAcceptInvitationMutation(
   });
 }
 
+export function useJoinCommunityBySlugMutation(
+  orgSlug: MaybeRefOrGetter<string>
+) {
+  const queryClient = useQueryClient();
+  const justJoined = useJustJoinedCommunity();
+  return useMutation({
+    mutationFn: () =>
+      $fetch<MembershipResult>(
+        `/api/me/organizations/${toValue(orgSlug)}` as string,
+        { method: 'PUT' }
+      ),
+    onSuccess: (result) => {
+      justJoined.value = result.organizationSlug;
+      return queryClient.invalidateQueries({
+        queryKey: organizationQueryKeys.all,
+      });
+    },
+  });
+}
+
 export function useJoinCommunityMutation(token: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient();
+  const justJoined = useJustJoinedCommunity();
   return useMutation({
     mutationFn: () =>
       $fetch<MembershipResult>(
@@ -258,7 +279,11 @@ export function useJoinCommunityMutation(token: MaybeRefOrGetter<string>) {
           method: 'POST',
         }
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: organizationQueryKeys.all }),
+    onSuccess: (result) => {
+      justJoined.value = result.organizationSlug;
+      return queryClient.invalidateQueries({
+        queryKey: organizationQueryKeys.all,
+      });
+    },
   });
 }

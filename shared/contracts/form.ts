@@ -224,6 +224,22 @@ export const UpdateFormRequest = z
         `Keep the button text under ${FORM_SUBMIT_LABEL_MAX} characters.`
       )
       .nullish(),
+    /** Shown after submitting instead of the community's Join button; null removes it. */
+    successButtonLabel: z
+      .string()
+      .trim()
+      .max(
+        FORM_SUBMIT_LABEL_MAX,
+        `Keep the button text under ${FORM_SUBMIT_LABEL_MAX} characters.`
+      )
+      .nullish(),
+    successButtonUrl: z
+      .url({
+        protocol: /^https$/,
+        message: 'Enter a link that starts with https://.',
+      })
+      .max(2048)
+      .nullish(),
     /** Null removes the banner. */
     imageUrl: StoredImageReference.nullable().optional(),
     fields: z
@@ -252,7 +268,30 @@ export const UpdateFormRequest = z
     /** The `updatedAt` the editor loaded; a newer save by someone else is a 409. */
     expectedUpdatedAt: z.iso.datetime(),
   })
-  .refine((request) => Object.keys(request).length > 1, 'Nothing to update.');
+  .refine((request) => Object.keys(request).length > 1, 'Nothing to update.')
+  .superRefine((request, context) => {
+    if (
+      request.successButtonLabel === undefined &&
+      request.successButtonUrl === undefined
+    ) {
+      return;
+    }
+    // A button needs both its text and where it goes.
+    if (!request.successButtonLabel && request.successButtonUrl) {
+      context.addIssue({
+        code: 'custom',
+        path: ['successButtonLabel'],
+        message: 'Add the button text.',
+      });
+    }
+    if (request.successButtonLabel && !request.successButtonUrl) {
+      context.addIssue({
+        code: 'custom',
+        path: ['successButtonUrl'],
+        message: 'Add the button link.',
+      });
+    }
+  });
 export type UpdateFormRequest = z.infer<typeof UpdateFormRequest>;
 
 export const FormTemplateRouteParams = z.object({
@@ -367,6 +406,8 @@ export type FormDetail = {
   title: string;
   description: string;
   submitLabel: string | null;
+  successButtonLabel: string | null;
+  successButtonUrl: string | null;
   imageUrl: string | null;
   /** Sent back unchanged on save, so the banner stays. */
   imageKey: string | null;
@@ -437,6 +478,8 @@ export type PublicForm = {
   title: string;
   description: string;
   submitLabel: string | null;
+  /** The organizer's button after submitting; null shows the community's own. */
+  successButton: { label: string; url: string } | null;
   imageUrl: string | null;
   /** Lets the page reserve the banner's height before the file loads. */
   imageSize: ImageDimensions | null;

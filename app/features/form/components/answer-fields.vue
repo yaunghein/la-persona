@@ -251,7 +251,8 @@ function onFileChange(field: FormField, event: Event) {
           item: 'text-ink data-[highlighted]:bg-raised',
         }"
       />
-      <!-- Same table on every screen; narrow ones scroll sideways with the row labels pinned. -->
+      <!-- Same table on every screen; narrow ones scroll sideways with the row labels pinned.
+           Burmese has long runs without spaces, so labels wrap anywhere and cells may shrink below them. -->
       <div
         v-else-if="isGridField(field.type)"
         class="hide-scrollbar relative overflow-x-auto"
@@ -273,7 +274,7 @@ function onFileChange(field: FormField, event: Event) {
             <span
               v-for="column in field.options"
               :key="column.id"
-              class="px-1 text-center text-xs break-words text-subtle"
+              class="min-w-0 px-1 text-center text-xs wrap-anywhere text-subtle"
             >
               {{ column.label }}
             </span>
@@ -286,27 +287,24 @@ function onFileChange(field: FormField, event: Event) {
             class="grid grid-cols-(--grid-template) items-stretch border-t border-line"
           >
             <div
-              class="sticky left-0 z-1 flex flex-col items-start justify-center gap-0.5 border-r border-line bg-surface py-3 pr-3"
+              class="sticky left-0 z-1 flex min-w-0 items-center justify-between gap-1 border-r border-line bg-surface py-3 pr-2"
             >
               <span
                 :id="`grid-row-${field.id}-${row.id}`"
-                class="text-sm break-words text-ink"
+                class="min-w-0 text-sm wrap-anywhere text-ink"
               >
                 {{ row.label }}
               </span>
-              <!-- A picked radio can't be unpicked, so optional rows get a way back. -->
+              <!-- A picked radio can't be unpicked, so optional rows get a way back. Its space is always kept so picking doesn't shift the row. -->
               <button
-                v-if="
-                  field.type === 'radio_grid' &&
-                  !field.required &&
-                  gridPicks(field, row).length
-                "
+                v-if="field.type === 'radio_grid' && !field.required"
                 type="button"
-                class="cursor-pointer text-xs text-subtle underline-offset-2 hover:text-ink hover:underline"
+                class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-subtle hover:bg-raised hover:text-ink"
+                :class="{ invisible: !gridPicks(field, row).length }"
                 :aria-label="`Clear ${row.label}`"
                 @click="clearGridRow(field, row)"
               >
-                Clear
+                <UIcon name="i-lucide-x" class="size-3.5" />
               </button>
             </div>
             <label

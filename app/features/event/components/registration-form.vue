@@ -45,7 +45,6 @@ const BLOCKED_CODES = [
   'registration_past',
   'registration_invite_only',
 ];
-const RESEND_AFTER_SECONDS = 60;
 
 const storageKey = computed(() => eventFormDraftKey(props.event.id));
 const name = ref(props.account?.name ?? '');
@@ -64,7 +63,6 @@ const step = defineModel<'form' | 'community' | 'sent'>('step', {
   required: true,
 });
 const sentAt = ref(0);
-const now = useNow({ interval: 1000 });
 
 const submitLabel = computed(() => {
   if (props.isWalkIn) return 'Register as Walk-in';
@@ -72,14 +70,6 @@ const submitLabel = computed(() => {
   return props.event.approvalMode === 'manual'
     ? 'Request to Join the Event'
     : 'Register';
-});
-const resendLabel = computed(
-  () => `0:${String(resendIn.value).padStart(2, '0')}`
-);
-// `now` ticks once a second, so right after sending it can still be behind `sentAt`.
-const resendIn = computed(() => {
-  const elapsed = Math.max(0, now.value.getTime() - sentAt.value);
-  return Math.max(0, RESEND_AFTER_SECONDS - Math.floor(elapsed / 1000));
 });
 
 const inputUi = {
@@ -277,7 +267,6 @@ async function sendVerification() {
 }
 
 async function resend() {
-  if (isSubmitting.value || resendIn.value > 0) return;
   isSubmitting.value = true;
   try {
     if (await sendLink()) {
@@ -299,59 +288,19 @@ function reloadPage() {
   <div class="flex h-full min-h-0 flex-col">
     <template v-if="step === 'sent'">
       <div class="hide-scrollbar min-h-0 flex-1 overflow-y-auto">
-        <div
-          class="mx-auto flex w-full max-w-120 flex-col gap-8 px-6 pt-13 pb-8 sm:max-w-md"
+        <UiCheckInbox
+          :sent-at="sentAt"
+          :sending="isSubmitting"
+          :can-resend="!!turnstileToken"
+          @resend="resend"
         >
-          <header class="flex flex-col gap-4">
-            <h1
-              class="text-[1.75rem] font-medium leading-tight tracking-[0.175rem] uppercase text-ink"
-            >
-              Check your&nbsp;inbox
-            </h1>
-            <p class="text-sm leading-normal text-subtle">
-              We've sent a verification link to your email&nbsp;address.
-            </p>
-          </header>
-          <div
-            class="flex h-34 items-center justify-center rounded-2xl bg-line"
-          >
-            <IconInbox class="size-13.5 text-ink" />
-          </div>
-          <div class="flex flex-col gap-3 text-sm leading-normal">
-            <p class="text-ink">What to do next</p>
-            <ol class="text-subtle">
-              <li>1. Open your email inbox.</li>
-              <li>2. Find the email from La Persona.</li>
-              <li>3. Click the Verify My Email&nbsp;button.</li>
-            </ol>
-          </div>
-          <div class="flex flex-col gap-6">
-            <p class="text-sm leading-normal text-subtle">
-              Can't find the email? Check your spam folder&nbsp;too.
-            </p>
-            <div class="flex flex-col items-center gap-3">
-              <UButton
-                label="Resend Verification Email"
-                color="neutral"
-                variant="soft"
-                block
-                :loading="isSubmitting"
-                :disabled="resendIn > 0 || !turnstileToken"
-                class="h-13 cursor-pointer justify-center rounded-full border-[0.5px] border-ink/10 bg-raised px-5 text-sm font-medium text-ink hover:bg-raised/80 disabled:bg-raised disabled:opacity-50"
-                @click="resend"
-              />
-              <p v-if="resendIn > 0" class="text-xs text-subtle">
-                You can resend in {{ resendLabel }}
-              </p>
-            </div>
-            <FormTurnstileWidget
-              id="bot-check"
-              ref="turnstileWidget"
-              v-model="turnstileToken"
-              interaction-only
-            />
-          </div>
-        </div>
+          <FormTurnstileWidget
+            id="bot-check"
+            ref="turnstileWidget"
+            v-model="turnstileToken"
+            interaction-only
+          />
+        </UiCheckInbox>
       </div>
     </template>
 

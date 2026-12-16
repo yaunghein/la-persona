@@ -1,6 +1,7 @@
 // Steps mirror tests/guides/06.forms.md; keep the numbers in sync.
 import type { APIRequestContext } from '@playwright/test';
 import { gotoHydrated, uniqueEmail } from './support/auth';
+import { readMagicLink } from './support/mailpit';
 import {
   addMember,
   addOrganizer,
@@ -787,6 +788,112 @@ test.describe('Part 6.2: Visitor submits', () => {
       .getByRole('listitem')
       .filter({ hasText: 'Venue' });
     await expect(answer).toHaveText(/Venue\s*Bad/);
+  });
+
+  test('6.2.7 join the community after submitting', async ({ world }) => {
+    const { community, O } = await createCommunity(world);
+    const form = await boothLeads(O, community.slug);
+    const email = uniqueEmail('booth');
+
+    const page = await (await world.anonymous()).newPage();
+    await gotoHydrated(page, `/f/${form.sourceId}`);
+    await page.getByLabel('Name').fill('Aye Aye');
+    await page.getByLabel('Email').fill(email);
+    await expect(
+      page.locator('input[name="cf-turnstile-response"]')
+    ).not.toHaveValue('', { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByText('Thank you!')).toBeVisible();
+
+    const joinFromThanks = page.getByRole('link', { name: 'Join Community' });
+    await expect(joinFromThanks).toHaveAttribute(
+      'href',
+      `/community/${community.slug}`
+    );
+    await joinFromThanks.click();
+    await expect(page).toHaveURL(`/community/${community.slug}`);
+    await page.getByRole('button', { name: 'Join Community' }).click();
+    await expect(page).toHaveURL(
+      `/sign-in?redirectTo=/community/${community.slug}`
+    );
+    await expect(page.getByLabel('Sign in to continue')).toHaveValue(email);
+
+    await page.getByRole('button', { name: 'Send Verification Email' }).click();
+    await page.goto(await readMagicLink(email));
+    await expect(page).toHaveURL(`/platform/${community.slug}/events`);
+    await expect(page.getByText(`You joined ${community.name}.`)).toBeVisible();
+    await page.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(page.getByText(`You joined ${community.name}.`)).toBeHidden();
+    const [joined] = await sql(
+      `select m.role from member m join "user" u on u.id = m.user_id
+       where m.organization_id = $1 and u.email = $2`,
+      [community.id, email]
+    );
+    expect(joined?.role).toBe('member');
+  });
+
+  test('6.2.8 the organizer’s button after submitting', async ({ world }) => {
+    const { community, O } = await createCommunity(world);
+    const form = await boothLeads(O, community.slug);
+    const current = await (await O.api.get(`/api/forms/${form.id}`)).json();
+    const patch = (data: Record<string, unknown>) =>
+      O.api.patch(`/api/forms/${form.id}`, {
+        data: { ...data, expectedUpdatedAt: current.updatedAt },
+      });
+
+    const labelOnly = await patch({ successButtonLabel: 'Join Our Group' });
+    await expectError(labelOnly, 400);
+    expect((await labelOnly.json()).data.details).toEqual([
+      expect.objectContaining({ field: 'successButtonUrl' }),
+    ]);
+    const notHttps = await patch({
+      successButtonLabel: 'Join Our Group',
+      successButtonUrl: 'http://t.me/booth-leads',
+    });
+    await expectError(notHttps, 400);
+    expect(
+      await (await O.api.get(`/api/forms/${form.id}`)).json()
+    ).toMatchObject({
+      successButtonLabel: null,
+      successButtonUrl: null,
+      updatedAt: current.updatedAt,
+    });
+
+    const url = 'https://t.me/booth-leads';
+    expect(
+      await update(O, form.id, {
+        successButtonLabel: 'Join Our Telegram Group',
+        successButtonUrl: url,
+      })
+    ).toMatchObject({
+      successButtonLabel: 'Join Our Telegram Group',
+      successButtonUrl: url,
+    });
+
+    const page = await (await world.anonymous()).newPage();
+    await gotoHydrated(page, `/f/${form.sourceId}`);
+    await page.getByLabel('Name').fill('Aye Aye');
+    await page.getByLabel('Email').fill(uniqueEmail('booth'));
+    await expect(
+      page.locator('input[name="cf-turnstile-response"]')
+    ).not.toHaveValue('', { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(page.getByText('Thank you!')).toBeVisible();
+    const button = page.getByRole('link', { name: 'Join Our Telegram Group' });
+    await expect(button).toHaveAttribute('href', url);
+    await expect(button).toHaveAttribute('target', '_blank');
+    await expect(
+      page.getByRole('link', { name: 'Join Community' })
+    ).toHaveCount(0);
+
+    await update(O, form.id, {
+      successButtonLabel: null,
+      successButtonUrl: null,
+    });
+    const publicForm = await (
+      await page.request.get(`/api/public/form-sources/${form.sourceId}`)
+    ).json();
+    expect(publicForm.successButton).toBeNull();
   });
 });
 

@@ -58,6 +58,8 @@ const isCompany = computed(
 const isCommunity = computed(
   () => form.value?.organization.type === ORGANIZATION_TYPES.COMMUNITY
 );
+const successButtonClass =
+  'h-13 cursor-pointer justify-center rounded-full border-[0.5px] border-ink/10 bg-ink px-5 text-sm font-bold text-ink-inverse hover:bg-ink/90';
 
 function readSaved(): Record<string, FormAnswerValue> {
   try {
@@ -190,6 +192,11 @@ async function submit() {
     } catch {
       // Nothing to clean up when storage is off.
     }
+    const emailField = fields.value.find(
+      (field) => field.type === 'input' && field.inputType === 'email'
+    );
+    const emailAnswer = emailField && payload[emailField.id];
+    if (typeof emailAnswer === 'string') rememberSignInEmail(emailAnswer);
     isSubmitted.value = true;
   } catch (submitError) {
     const code = apiErrorCode(submitError);
@@ -249,9 +256,9 @@ function reloadPage() {
         </p>
         <div class="hide-scrollbar min-h-0 flex-1 overflow-y-auto">
           <div
-            class="mx-auto flex w-full max-w-120 flex-col items-center gap-10 px-6 py-13 text-center sm:max-w-md"
+            class="mx-auto flex w-full max-w-120 flex-col items-center gap-6 p-6 text-center sm:max-w-md"
           >
-            <div class="flex flex-col items-center gap-2.5">
+            <div class="flex w-full flex-col items-center gap-2">
               <UIcon
                 :name="
                   isSubmitted
@@ -261,40 +268,63 @@ function reloadPage() {
                 class="size-23"
                 :class="isSubmitted ? 'text-green' : 'text-subtle'"
               />
-              <div class="flex w-full max-w-82 flex-col items-center gap-4">
-                <p
-                  class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase"
-                  :class="isSubmitted ? 'text-green' : 'text-ink'"
-                >
-                  {{ isSubmitted ? 'Thank you!' : 'Form closed' }}
-                </p>
-                <p class="text-sm leading-normal text-ink">
-                  <template v-if="isSubmitted">
-                    Your response to
-                    <span class="font-bold">{{ form.title }}</span> was sent to
-                    {{ form.organization.name }}.
-                  </template>
-                  <template v-else>
-                    <span class="font-bold">{{ form.title }}</span> is no longer
-                    accepting&nbsp;responses.
-                  </template>
-                </p>
-              </div>
+              <p
+                class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase"
+                :class="isSubmitted ? 'text-green' : 'text-ink'"
+              >
+                {{ isSubmitted ? 'Thank you!' : 'Form closed' }}
+              </p>
+              <p class="max-w-71 text-base leading-[1.3] text-ink">
+                <template v-if="isSubmitted">
+                  Your response to
+                  <span class="font-bold">{{ form.title }}</span> was sent
+                  to&nbsp;{{ form.organization.name }}
+                </template>
+                <template v-else>
+                  <span class="font-bold">{{ form.title }}</span> is no longer
+                  accepting&nbsp;responses.
+                </template>
+              </p>
             </div>
 
-            <FormCommunityPromo
-              v-if="isCommunity"
-              :name="form.organization.name"
-              :slug="form.organization.slug"
-              :logo-url="form.organization.logoUrl"
-              :is-member="form.viewer.isMember"
-            />
-          </div>
-        </div>
-        <div class="shrink-0 border-t border-line px-6 py-4 sm:px-8 lg:px-16">
-          <div
-            class="mx-auto flex w-full max-w-120 flex-col items-center sm:max-w-md"
-          >
+            <FormCommunityPromo v-if="isCommunity" />
+
+            <!-- The organizer's own button, else a community's Join. -->
+            <template v-if="form.successButton || isCommunity">
+              <p v-if="isCommunity" class="text-sm leading-normal text-subtle">
+                <template v-if="form.successButton">
+                  In the meantime, join our social media group to get updates,
+                  connect with others, and stay in the&nbsp;loop.
+                </template>
+                <template v-else>
+                  In the meantime,
+                  {{ form.viewer.isMember ? 'visit' : 'join' }}
+                  {{ form.organization.name }} to get updates, connect with
+                  others, and stay in the&nbsp;loop.
+                </template>
+              </p>
+              <UButton
+                v-if="form.successButton"
+                :label="form.successButton.label"
+                :to="form.successButton.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                color="neutral"
+                block
+                :class="successButtonClass"
+              />
+              <UButton
+                v-else
+                :label="
+                  form.viewer.isMember ? 'View Community' : 'Join Community'
+                "
+                :to="ROUTES.COMMUNITY.PUBLIC(form.organization.slug)"
+                color="neutral"
+                block
+                :class="successButtonClass"
+              />
+            </template>
+
             <UiPoweredByLaPersona v-if="!isCompany" />
           </div>
         </div>

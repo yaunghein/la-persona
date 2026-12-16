@@ -31,6 +31,9 @@ export const form = pgTable(
     title: text().notNull(),
     description: text().default('').notNull(),
     submitLabel: text(),
+    /** A button after submitting (a chat group, a brochure); set together, or neither. */
+    successButtonLabel: text(),
+    successButtonUrl: text(),
     /** Banner above the title on the public page. */
     imageKey: text(),
     fields: jsonb().$type<FormField[]>().default([]).notNull(),

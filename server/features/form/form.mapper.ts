@@ -51,6 +51,8 @@ export function toFormDetail(
     title: form.title,
     description: form.description,
     submitLabel: form.submitLabel,
+    successButtonLabel: form.successButtonLabel,
+    successButtonUrl: form.successButtonUrl,
     imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
     imageKey: form.imageKey,
     fields: form.fields,
@@ -110,6 +112,10 @@ export function toPublicForm(context: {
     title: form.title,
     description: form.description,
     submitLabel: form.submitLabel,
+    successButton:
+      form.successButtonLabel && form.successButtonUrl
+        ? { label: form.successButtonLabel, url: form.successButtonUrl }
+        : null,
     imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
     imageSize: context.imageSize,
     fields: closedReason ? [] : fields,
