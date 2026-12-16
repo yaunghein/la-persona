@@ -43,7 +43,7 @@ const inputUi = {
 };
 const formFieldUi = {
   label: 'text-sm font-medium text-ink',
-  description: 'text-sm text-subtle',
+  description: 'mt-1 text-xs text-subtle',
   container: 'mt-3',
   error: 'mt-2 text-sm',
 };
@@ -159,7 +159,7 @@ function onFileChange(field: FormField, event: Event) {
       >
         <button
           type="button"
-          class="flex h-[47px] w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
+          class="flex h-11.75 w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
           :class="answers[field.id] ? 'text-ink' : 'text-ink/50'"
         >
           <span>{{ dateLabel(field) }}</span>
@@ -246,9 +246,9 @@ function onFileChange(field: FormField, event: Event) {
         color="neutral"
         class="w-full"
         :ui="{
-          base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink data-placeholder:text-ink/50',
+          base: 'h-11.75 rounded-[4px] border-line bg-raised text-sm text-ink data-placeholder:text-ink/50',
           content: 'border border-line bg-surface',
-          item: 'text-ink data-[highlighted]:bg-raised',
+          item: 'text-ink data-highlighted:bg-raised',
         }"
       />
       <!-- Same table on every screen; narrow ones scroll sideways with the row labels pinned.
