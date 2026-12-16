@@ -7,8 +7,15 @@ const isHtml = computed(() => /<[a-z][^>]*>/i.test(props.content));
 </script>
 
 <template>
-  <div v-if="isHtml" class="community-rich-text-view" v-html="content" />
-  <p v-else class="whitespace-pre-line">{{ content }}</p>
+  <div
+    v-if="isHtml"
+    :lang="textLang(content)"
+    class="community-rich-text-view"
+    v-html="content"
+  />
+  <p v-else :lang="textLang(content)" class="whitespace-pre-line">
+    {{ content }}
+  </p>
 </template>
 
 <style scoped>

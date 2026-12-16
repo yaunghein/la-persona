@@ -124,6 +124,7 @@ const logoSrc = computed(() =>
             :class="!isPage && 'sm:mx-0 sm:items-start sm:self-auto'"
           >
             <h2
+              :lang="textLang(data.name)"
               class="text-lg font-normal leading-tight tracking-widest uppercase text-ink sm:text-2xl"
             >
               {{ data.name }}
@@ -151,6 +152,7 @@ const logoSrc = computed(() =>
           </h3>
           <div
             v-if="hasHtml(data.description)"
+            :lang="textLang(data.description)"
             class="community-html text-sm font-medium leading-normal text-ink max-w-4xl"
             v-html="data.description"
           />
@@ -173,6 +175,7 @@ const logoSrc = computed(() =>
             </h3>
             <div
               v-if="hasHtml(data.guidelines)"
+            :lang="textLang(data.guidelines)"
               class="community-html text-sm font-medium leading-normal text-ink"
               v-html="data.guidelines"
             />
@@ -189,6 +192,7 @@ const logoSrc = computed(() =>
             </h3>
             <div
               v-if="hasHtml(data.whyJoin)"
+            :lang="textLang(data.whyJoin)"
               class="community-html text-sm font-medium leading-normal text-ink"
               v-html="data.whyJoin"
             />

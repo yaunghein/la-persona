@@ -380,7 +380,6 @@ function reloadPage() {
                 <UiRichText
                   v-if="form.description"
                   :content="form.description"
-                  :lang="textLang(form.description)"
                   class="text-sm font-normal leading-normal text-subtle"
                 />
               </div>

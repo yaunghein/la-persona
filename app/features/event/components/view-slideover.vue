@@ -140,6 +140,7 @@ function onRegister() {
 
         <div class="flex flex-col gap-4">
           <h2
+            :lang="textLang(event.title)"
             class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase text-ink"
           >
             {{ event.title }}

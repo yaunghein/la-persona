@@ -41,6 +41,16 @@ const fileAnswer = (field: FormField) =>
 const inputUi = {
   base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
 };
+// The box sits in a one-line container (1lh). Options with Burmese use the
+// taller :lang(my) line height, so the card takes it too and the box stays
+// level with the first line.
+const choiceUi = {
+  fieldset: 'gap-2',
+  item: 'rounded-[4px] border-line bg-raised text-sm has-data-[state=checked]:border-line has-[[lang=my]]:leading-[1.75]',
+  container: 'h-[1lh]',
+  label: 'text-sm text-ink',
+  base: 'ring-ink/40',
+};
 const formFieldUi = {
   label: 'text-sm font-medium text-ink',
   description: 'mt-1 text-xs text-subtle',
@@ -144,6 +154,12 @@ function onFileChange(field: FormField, event: Event) {
       :ui="formFieldUi"
       @focusout="touch(field, $event)"
     >
+      <template #label>
+        <span :lang="textLang(field.label)">{{ field.label }}</span>
+      </template>
+      <template v-if="field.helpText" #description>
+        <span :lang="textLang(field.helpText)">{{ field.helpText }}</span>
+      </template>
       <UiPhoneField
         v-if="field.type === 'input' && field.inputType === 'phone'"
         v-model="phoneAnswer(field).number"
@@ -214,13 +230,12 @@ function onFileChange(field: FormField, event: Event) {
         label-key="label"
         color="neutral"
         variant="card"
-        :ui="{
-          fieldset: 'gap-2',
-          item: 'rounded-[4px] border-line bg-raised has-data-[state=checked]:border-line',
-          label: 'text-sm text-ink',
-          base: 'ring-ink/40',
-        }"
-      />
+        :ui="choiceUi"
+      >
+        <template #label="{ item }">
+          <span :lang="textLang(item.label)">{{ item.label }}</span>
+        </template>
+      </URadioGroup>
       <UCheckboxGroup
         v-else-if="field.type === 'checkboxes'"
         v-model="answers[field.id] as string[]"
@@ -229,13 +244,12 @@ function onFileChange(field: FormField, event: Event) {
         label-key="label"
         color="neutral"
         variant="card"
-        :ui="{
-          fieldset: 'gap-2',
-          item: 'rounded-[4px] border-line bg-raised has-data-[state=checked]:border-line',
-          label: 'text-sm text-ink',
-          base: 'ring-ink/40',
-        }"
-      />
+        :ui="choiceUi"
+      >
+        <template #label="{ item }">
+          <span :lang="textLang(item.label)">{{ item.label }}</span>
+        </template>
+      </UCheckboxGroup>
       <USelect
         v-else-if="field.type === 'dropdown'"
         v-model="answers[field.id] as string"
@@ -250,13 +264,18 @@ function onFileChange(field: FormField, event: Event) {
           content: 'border border-line bg-surface',
           item: 'text-ink data-highlighted:bg-raised',
         }"
-      />
-      <!-- Same table on every screen; narrow ones scroll sideways with the row labels pinned.
-           Burmese has long runs without spaces, so labels wrap anywhere and cells may shrink below them. -->
+      >
+        <template #item-label="{ item }">
+          <span :lang="textLang(item.label)">{{ item.label }}</span>
+        </template>
+      </USelect>
       <div
         v-else-if="isGridField(field.type)"
         class="hide-scrollbar relative overflow-x-auto"
       >
+        <!-- Same table on every screen; narrow ones scroll sideways with the row labels pinned.
+             Burmese has long runs without spaces, so labels wrap anywhere and cells may shrink below them.
+             Kept inside the branch: a comment between v-if branches breaks hydration in dev. -->
         <div
           class="w-full [--grid-template:minmax(8rem,12rem)_repeat(var(--grid-columns),minmax(5.5rem,1fr))]"
           :style="{
@@ -274,6 +293,7 @@ function onFileChange(field: FormField, event: Event) {
             <span
               v-for="column in field.options"
               :key="column.id"
+              :lang="textLang(column.label)"
               class="min-w-0 px-1 text-center text-xs wrap-anywhere text-subtle"
             >
               {{ column.label }}
@@ -291,6 +311,7 @@ function onFileChange(field: FormField, event: Event) {
             >
               <span
                 :id="`grid-row-${field.id}-${row.id}`"
+                :lang="textLang(row.label)"
                 class="min-w-0 text-sm wrap-anywhere text-ink"
               >
                 {{ row.label }}

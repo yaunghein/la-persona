@@ -352,7 +352,6 @@ watch(
               <UiRichText
                 v-if="event.description"
                 :content="event.description"
-                :lang="textLang(event.description)"
                 class="text-sm font-normal leading-normal text-subtle"
               />
             </div>
