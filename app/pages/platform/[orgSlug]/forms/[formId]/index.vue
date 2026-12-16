@@ -543,7 +543,7 @@ function lastResponseText(source: FormSource) {
           variant="ghost"
           :disabled="!activeEditor.isDirty || isSaving"
           class="h-11 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
-          @click="isDiscardOpen = true;"
+          @click="isDiscardOpen = true"
         />
         <UButton
           label="Save Changes"

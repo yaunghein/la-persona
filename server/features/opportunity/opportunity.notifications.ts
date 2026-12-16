@@ -261,7 +261,7 @@ export async function sendOpportunityAnnouncement(
           html: await renderEmailComponent('OpportunityUpdate', {
             preview: subject,
             brand: emailBrand(community(context)),
-            reason: `You received this because you're a member of ${context.organization.name}.`,
+            reason: `You received this because you're part of ${context.organization.name}.`,
             unsubscribeUrl: unsubscribe.pageUrl,
             heading: options.isReminder
               ? 'Opportunity still open'

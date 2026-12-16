@@ -35,7 +35,7 @@ function hasHtml(value: string) {
 const memberLabel = computed(
   () =>
     `${props.data.memberCount.toLocaleString()} ${
-      props.data.memberCount === 1 ? 'Member' : 'Members'
+      props.data.memberCount === 1 ? 'Person' : 'People'
     }`
 );
 
@@ -175,7 +175,7 @@ const logoSrc = computed(() =>
             </h3>
             <div
               v-if="hasHtml(data.guidelines)"
-            :lang="textLang(data.guidelines)"
+              :lang="textLang(data.guidelines)"
               class="community-html text-sm font-medium leading-normal text-ink"
               v-html="data.guidelines"
             />
@@ -192,7 +192,7 @@ const logoSrc = computed(() =>
             </h3>
             <div
               v-if="hasHtml(data.whyJoin)"
-            :lang="textLang(data.whyJoin)"
+              :lang="textLang(data.whyJoin)"
               class="community-html text-sm font-medium leading-normal text-ink"
               v-html="data.whyJoin"
             />

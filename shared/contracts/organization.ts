@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { StoredImageReference, WebsiteUrl } from '~~/shared/contracts/card';
 import {
+  COMMUNITY_ASSIGNABLE_ROLES,
   COMMUNITY_INVITE_ROLES,
   type OrganizationMemberRole,
 } from '~~/shared/permissions/organization';
@@ -84,7 +85,7 @@ export type CommunityMember = {
 };
 
 export const UpdateMemberRequest = z.object({
-  role: z.enum(COMMUNITY_INVITE_ROLES),
+  role: z.enum(COMMUNITY_ASSIGNABLE_ROLES),
 });
 
 export type UpdateMemberRequest = z.infer<typeof UpdateMemberRequest>;
@@ -284,6 +285,8 @@ export type CommunityMembersData = {
   inviteLink: string;
   statusOptions: { label: string; value: string }[];
   participationOptions: { label: string; value: string }[];
+  /** Role filter options; `value: ''` shows every role. */
+  roleOptions: { label: string; value: OrganizationMemberRole | '' }[];
   infoItems: { icon: string; title: string; description: string }[];
   members: CommunityMember[];
 };

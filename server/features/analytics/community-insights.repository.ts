@@ -201,16 +201,16 @@ export async function getCommunityInsights(
     title: 'Community Insights',
     periodOptions: ANALYTICS_PERIOD_OPTIONS,
     metrics: [
-      { label: 'Total Members', value: formatCount(totalMembers) },
+      { label: 'Total People', value: formatCount(totalMembers) },
       { label: 'Total Events', value: formatCount(totalEvents) },
-      { label: 'Active Members', value: formatCount(activeMembers) },
+      { label: 'Active People', value: formatCount(activeMembers) },
       { label: 'Registrations', value: formatCount(registrations) },
       {
         label: 'Average Attendance Rate',
         value: formatAttendance(periodCheckedIn, periodRegistered),
       },
       {
-        label: 'New Members',
+        label: 'New People',
         value:
           newMembers > 0
             ? `+${formatCount(newMembers)}`

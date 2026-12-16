@@ -4,6 +4,7 @@ description: AWS Agent Toolkit rules for any AWS task or question - building, co
 ---
 
 <!-- BEGIN AWS Agent Toolkit rules -->
+
 # AWS Guidance
 
 - Where these AWS rules conflict with the project's own instructions, the
@@ -70,9 +71,9 @@ description: AWS Agent Toolkit rules for any AWS task or question - building, co
 ## Secret Safety
 
 - MUST load the `aws-secrets-manager` skill first for any secret,
-  credential, API key, token, or password task. MUST NOT call
-  `secretsmanager get-secret-value` or `batch-get-secret-value`, and MUST
-  NOT hit the Secrets Manager Agent daemon directly. MUST use
-  `{{resolve:secretsmanager:secret-id:SecretString:json-key}}` with
-  `asm-exec` so the secret resolves at runtime without entering context.
+credential, API key, token, or password task. MUST NOT call
+`secretsmanager get-secret-value` or `batch-get-secret-value`, and MUST
+NOT hit the Secrets Manager Agent daemon directly. MUST use
+`{{resolve:secretsmanager:secret-id:SecretString:json-key}}` with
+`asm-exec` so the secret resolves at runtime without entering context.
 <!-- END AWS Agent Toolkit rules -->

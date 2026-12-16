@@ -445,7 +445,7 @@ test.describe('Part 2.2: Member and volunteer invites (Organizer)', () => {
     const M = await addMember(world, community, O, 'member');
     const before = await emailsTo(M.email, MEMBER_SUBJECT);
     const response = await inviteToCommunity(O, community, M.email);
-    await expectError(response, 400, 'already a member');
+    await expectError(response, 400, 'already in this community');
     expect(await emailsTo(M.email, MEMBER_SUBJECT)).toBe(before);
   });
 
@@ -554,7 +554,7 @@ test.describe('Part 2.3: Only the invitee joins', () => {
     const email = uniqueEmail('later');
     await invite(O, community, email);
     const page = await O.context.newPage();
-    await gotoHydrated(page, `/platform/${community.slug}/members`);
+    await gotoHydrated(page, `/platform/${community.slug}/people`);
     await page
       .locator('tr', { hasText: email })
       .locator('button')
@@ -581,7 +581,7 @@ test.describe('Part 2.3: Only the invitee joins', () => {
       data: { email },
     });
     const page = await O.context.newPage();
-    await gotoHydrated(page, `/platform/${community.slug}/members`);
+    await gotoHydrated(page, `/platform/${community.slug}/people`);
     await page
       .locator('tr', { hasText: email })
       .locator('button')
@@ -624,7 +624,7 @@ test.describe('Part 2.4: Join links', () => {
     expect((await joined.json()).redirectTo).toBe(
       `/platform/${community.slug}`
     );
-    expect((await membership(community, X))?.role).toBe('member');
+    expect((await membership(community, X))?.role).toBe('participant');
     expect(await communityCard(community, X)).not.toBeNull();
   });
 
@@ -716,7 +716,7 @@ test.describe('Part 2.4: Join links', () => {
     expect((await joined.json()).redirectTo).toBe(
       `/platform/${community.slug}`
     );
-    expect((await membership(community, X))?.role).toBe('member');
+    expect((await membership(community, X))?.role).toBe('participant');
     expect(await communityCard(community, X)).not.toBeNull();
     expect(await isMember(X)).toBe(true);
 

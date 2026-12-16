@@ -179,12 +179,8 @@
           "name": "analytics_organization_id_organization_id_fk",
           "tableFrom": "analytics",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -192,12 +188,8 @@
           "name": "analytics_card_id_card_id_fk",
           "tableFrom": "analytics",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -205,12 +197,8 @@
           "name": "analytics_card_assignment_id_card_assignment_id_fk",
           "tableFrom": "analytics",
           "tableTo": "card_assignment",
-          "columnsFrom": [
-            "card_assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -218,12 +206,8 @@
           "name": "analytics_user_id_user_id_fk",
           "tableFrom": "analytics",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -312,12 +296,8 @@
           "name": "attendee_label_organization_id_organization_id_fk",
           "tableFrom": "attendee_label",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -374,12 +354,8 @@
           "name": "registration_label_registration_id_event_registration_id_fk",
           "tableFrom": "registration_label",
           "tableTo": "event_registration",
-          "columnsFrom": [
-            "registration_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["registration_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -387,12 +363,8 @@
           "name": "registration_label_label_id_attendee_label_id_fk",
           "tableFrom": "registration_label",
           "tableTo": "attendee_label",
-          "columnsFrom": [
-            "label_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["label_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -400,10 +372,7 @@
       "compositePrimaryKeys": {
         "registration_label_registration_id_label_id_pk": {
           "name": "registration_label_registration_id_label_id_pk",
-          "columns": [
-            "registration_id",
-            "label_id"
-          ]
+          "columns": ["registration_id", "label_id"]
         }
       },
       "uniqueConstraints": {},
@@ -517,12 +486,8 @@
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -668,12 +633,8 @@
           "name": "invitation_organization_id_organization_id_fk",
           "tableFrom": "invitation",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -681,12 +642,8 @@
           "name": "invitation_inviter_id_user_id_fk",
           "tableFrom": "invitation",
           "tableTo": "user",
-          "columnsFrom": [
-            "inviter_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["inviter_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -791,12 +748,8 @@
           "name": "member_organization_id_organization_id_fk",
           "tableFrom": "member",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -804,12 +757,8 @@
           "name": "member_user_id_user_id_fk",
           "tableFrom": "member",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -904,9 +853,7 @@
         "organization_slug_unique": {
           "name": "organization_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -1001,12 +948,8 @@
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1016,9 +959,7 @@
         "session_token_unique": {
           "name": "session_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -1107,9 +1048,7 @@
         "user_email_unique": {
           "name": "user_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -1296,12 +1235,8 @@
           "name": "card_assignment_card_id_card_id_fk",
           "tableFrom": "card_assignment",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1309,12 +1244,8 @@
           "name": "card_assignment_user_id_user_id_fk",
           "tableFrom": "card_assignment",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1322,12 +1253,8 @@
           "name": "card_assignment_ended_by_user_id_user_id_fk",
           "tableFrom": "card_assignment",
           "tableTo": "user",
-          "columnsFrom": [
-            "ended_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ended_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1417,12 +1344,8 @@
           "name": "card_request_user_id_user_id_fk",
           "tableFrom": "card_request",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1563,12 +1486,8 @@
           "name": "card_subscription_card_id_card_id_fk",
           "tableFrom": "card_subscription",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1576,12 +1495,8 @@
           "name": "card_subscription_plan_code_subscription_plan_code_fk",
           "tableFrom": "card_subscription",
           "tableTo": "subscription_plan",
-          "columnsFrom": [
-            "plan_code"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["plan_code"],
+          "columnsTo": ["code"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1589,12 +1504,8 @@
           "name": "card_subscription_last_payment_item_id_subscription_payment_item_id_fk",
           "tableFrom": "card_subscription",
           "tableTo": "subscription_payment_item",
-          "columnsFrom": [
-            "last_payment_item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["last_payment_item_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1604,9 +1515,7 @@
         "card_subscription_cardId_unique": {
           "name": "card_subscription_cardId_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "card_id"
-          ]
+          "columns": ["card_id"]
         }
       },
       "policies": {},
@@ -1736,12 +1645,8 @@
           "name": "card_update_request_card_id_card_id_fk",
           "tableFrom": "card_update_request",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1749,12 +1654,8 @@
           "name": "card_update_request_requested_by_user_id_fk",
           "tableFrom": "card_update_request",
           "tableTo": "user",
-          "columnsFrom": [
-            "requested_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["requested_by"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1965,12 +1866,8 @@
           "name": "card_organization_id_organization_id_fk",
           "tableFrom": "card",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1978,12 +1875,8 @@
           "name": "card_department_id_department_id_fk",
           "tableFrom": "card",
           "tableTo": "department",
-          "columnsFrom": [
-            "department_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["department_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1991,12 +1884,8 @@
           "name": "card_user_id_user_id_fk",
           "tableFrom": "card",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2006,9 +1895,7 @@
         "card_slug_unique": {
           "name": "card_slug_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
+          "columns": ["slug"]
         }
       },
       "policies": {},
@@ -2177,12 +2064,8 @@
           "name": "community_setting_organization_id_organization_id_fk",
           "tableFrom": "community_setting",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2190,12 +2073,8 @@
           "name": "community_setting_organizer_member_id_member_id_fk",
           "tableFrom": "community_setting",
           "tableTo": "member",
-          "columnsFrom": [
-            "organizer_member_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organizer_member_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2300,12 +2179,8 @@
           "name": "company_setting_organization_id_organization_id_fk",
           "tableFrom": "company_setting",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2605,12 +2480,8 @@
           "name": "contact_exchange_card_id_card_id_fk",
           "tableFrom": "contact_exchange",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2618,12 +2489,8 @@
           "name": "contact_exchange_card_assignment_id_card_assignment_id_fk",
           "tableFrom": "contact_exchange",
           "tableTo": "card_assignment",
-          "columnsFrom": [
-            "card_assignment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_assignment_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2631,12 +2498,8 @@
           "name": "contact_exchange_la_persona_user_id_user_id_fk",
           "tableFrom": "contact_exchange",
           "tableTo": "user",
-          "columnsFrom": [
-            "la_persona_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["la_persona_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2644,12 +2507,8 @@
           "name": "contact_exchange_la_persona_card_id_card_id_fk",
           "tableFrom": "contact_exchange",
           "tableTo": "card",
-          "columnsFrom": [
-            "la_persona_card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["la_persona_card_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2657,12 +2516,8 @@
           "name": "contact_exchange_event_id_event_id_fk",
           "tableFrom": "contact_exchange",
           "tableTo": "event",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2744,12 +2599,8 @@
           "name": "contact_label_user_id_user_id_fk",
           "tableFrom": "contact_label",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2806,12 +2657,8 @@
           "name": "contact_label_assignment_contact_id_contact_exchange_id_fk",
           "tableFrom": "contact_label_assignment",
           "tableTo": "contact_exchange",
-          "columnsFrom": [
-            "contact_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["contact_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2819,12 +2666,8 @@
           "name": "contact_label_assignment_label_id_contact_label_id_fk",
           "tableFrom": "contact_label_assignment",
           "tableTo": "contact_label",
-          "columnsFrom": [
-            "label_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["label_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2832,10 +2675,7 @@
       "compositePrimaryKeys": {
         "contact_label_assignment_contact_id_label_id_pk": {
           "name": "contact_label_assignment_contact_id_label_id_pk",
-          "columns": [
-            "contact_id",
-            "label_id"
-          ]
+          "columns": ["contact_id", "label_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2908,12 +2748,8 @@
           "name": "department_organization_id_organization_id_fk",
           "tableFrom": "department",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3087,12 +2923,8 @@
           "name": "event_registration_event_id_event_id_fk",
           "tableFrom": "event_registration",
           "tableTo": "event",
-          "columnsFrom": [
-            "event_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["event_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3100,12 +2932,8 @@
           "name": "event_registration_user_id_user_id_fk",
           "tableFrom": "event_registration",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3113,12 +2941,8 @@
           "name": "event_registration_created_by_user_id_user_id_fk",
           "tableFrom": "event_registration",
           "tableTo": "user",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3315,12 +3139,8 @@
           "name": "event_organization_id_organization_id_fk",
           "tableFrom": "event",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3328,12 +3148,8 @@
           "name": "event_user_id_user_id_fk",
           "tableFrom": "event",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3421,12 +3237,8 @@
           "name": "faq_section_id_faq_section_id_fk",
           "tableFrom": "faq",
           "tableTo": "faq_section",
-          "columnsFrom": [
-            "section_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["section_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3583,12 +3395,8 @@
           "name": "feedback_submission_organization_id_organization_id_fk",
           "tableFrom": "feedback_submission",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3596,12 +3404,8 @@
           "name": "feedback_submission_user_id_user_id_fk",
           "tableFrom": "feedback_submission",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3735,12 +3539,8 @@
           "name": "form_organization_id_organization_id_fk",
           "tableFrom": "form",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3748,12 +3548,8 @@
           "name": "form_created_by_user_id_user_id_fk",
           "tableFrom": "form",
           "tableTo": "user",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3829,12 +3625,8 @@
           "name": "form_source_form_id_form_id_fk",
           "tableFrom": "form_source",
           "tableTo": "form",
-          "columnsFrom": [
-            "form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["form_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3925,12 +3717,8 @@
           "name": "form_submission_form_id_form_id_fk",
           "tableFrom": "form_submission",
           "tableTo": "form",
-          "columnsFrom": [
-            "form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["form_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3938,12 +3726,8 @@
           "name": "form_submission_source_id_form_source_id_fk",
           "tableFrom": "form_submission",
           "tableTo": "form_source",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4026,12 +3810,8 @@
           "name": "form_template_organization_id_organization_id_fk",
           "tableFrom": "form_template",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4039,12 +3819,8 @@
           "name": "form_template_created_by_user_id_user_id_fk",
           "tableFrom": "form_template",
           "tableTo": "user",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4128,12 +3904,8 @@
           "name": "form_view_form_id_form_id_fk",
           "tableFrom": "form_view",
           "tableTo": "form",
-          "columnsFrom": [
-            "form_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["form_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4141,12 +3913,8 @@
           "name": "form_view_source_id_form_source_id_fk",
           "tableFrom": "form_view",
           "tableTo": "form_source",
-          "columnsFrom": [
-            "source_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["source_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4180,12 +3948,8 @@
           "name": "user_daily_activity_user_id_user_id_fk",
           "tableFrom": "user_daily_activity",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4193,10 +3957,7 @@
       "compositePrimaryKeys": {
         "user_daily_activity_user_id_day_pk": {
           "name": "user_daily_activity_user_id_day_pk",
-          "columns": [
-            "user_id",
-            "day"
-          ]
+          "columns": ["user_id", "day"]
         }
       },
       "uniqueConstraints": {},
@@ -4275,9 +4036,7 @@
         "subscription_plan_code_unique": {
           "name": "subscription_plan_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -4410,12 +4169,8 @@
           "name": "subscription_payment_organization_id_organization_id_fk",
           "tableFrom": "subscription_payment",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4423,12 +4178,8 @@
           "name": "subscription_payment_paid_by_user_id_user_id_fk",
           "tableFrom": "subscription_payment",
           "tableTo": "user",
-          "columnsFrom": [
-            "paid_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["paid_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4436,12 +4187,8 @@
           "name": "subscription_payment_request_id_card_request_id_fk",
           "tableFrom": "subscription_payment",
           "tableTo": "card_request",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["request_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4578,12 +4325,8 @@
           "name": "subscription_payment_item_payment_id_subscription_payment_id_fk",
           "tableFrom": "subscription_payment_item",
           "tableTo": "subscription_payment",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4591,12 +4334,8 @@
           "name": "subscription_payment_item_card_id_card_id_fk",
           "tableFrom": "subscription_payment_item",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4604,12 +4343,8 @@
           "name": "subscription_payment_item_plan_code_subscription_plan_code_fk",
           "tableFrom": "subscription_payment_item",
           "tableTo": "subscription_plan",
-          "columnsFrom": [
-            "plan_code"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["plan_code"],
+          "columnsTo": ["code"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4815,12 +4550,8 @@
           "name": "onboarding_invitation_organization_id_organization_id_fk",
           "tableFrom": "onboarding_invitation",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4828,12 +4559,8 @@
           "name": "onboarding_invitation_card_id_card_id_fk",
           "tableFrom": "onboarding_invitation",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4841,12 +4568,8 @@
           "name": "onboarding_invitation_subscription_plan_code_subscription_plan_code_fk",
           "tableFrom": "onboarding_invitation",
           "tableTo": "subscription_plan",
-          "columnsFrom": [
-            "subscription_plan_code"
-          ],
-          "columnsTo": [
-            "code"
-          ],
+          "columnsFrom": ["subscription_plan_code"],
+          "columnsTo": ["code"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4854,12 +4577,8 @@
           "name": "onboarding_invitation_created_by_user_id_user_id_fk",
           "tableFrom": "onboarding_invitation",
           "tableTo": "user",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4867,12 +4586,8 @@
           "name": "onboarding_invitation_accepted_by_user_id_user_id_fk",
           "tableFrom": "onboarding_invitation",
           "tableTo": "user",
-          "columnsFrom": [
-            "accepted_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["accepted_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4913,12 +4628,8 @@
           "name": "retired_card_slug_card_id_card_id_fk",
           "tableFrom": "retired_card_slug",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5105,12 +4816,8 @@
           "name": "opportunity_organization_id_organization_id_fk",
           "tableFrom": "opportunity",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5118,12 +4825,8 @@
           "name": "opportunity_posted_by_user_id_user_id_fk",
           "tableFrom": "opportunity",
           "tableTo": "user",
-          "columnsFrom": [
-            "posted_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["posted_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5131,12 +4834,8 @@
           "name": "opportunity_created_by_user_id_user_id_fk",
           "tableFrom": "opportunity",
           "tableTo": "user",
-          "columnsFrom": [
-            "created_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5322,12 +5021,8 @@
           "name": "opportunity_application_opportunity_id_opportunity_id_fk",
           "tableFrom": "opportunity_application",
           "tableTo": "opportunity",
-          "columnsFrom": [
-            "opportunity_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["opportunity_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5335,12 +5030,8 @@
           "name": "opportunity_application_user_id_user_id_fk",
           "tableFrom": "opportunity_application",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5348,12 +5039,8 @@
           "name": "opportunity_application_card_id_card_id_fk",
           "tableFrom": "opportunity_application",
           "tableTo": "card",
-          "columnsFrom": [
-            "card_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["card_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5361,12 +5048,8 @@
           "name": "opportunity_application_status_changed_by_user_id_user_id_fk",
           "tableFrom": "opportunity_application",
           "tableTo": "user",
-          "columnsFrom": [
-            "status_changed_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["status_changed_by_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5374,12 +5057,8 @@
           "name": "opportunity_application_interview_contact_user_id_user_id_fk",
           "tableFrom": "opportunity_application",
           "tableTo": "user",
-          "columnsFrom": [
-            "interview_contact_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["interview_contact_user_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5436,12 +5115,8 @@
           "name": "opportunity_email_opt_out_user_id_user_id_fk",
           "tableFrom": "opportunity_email_opt_out",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5449,12 +5124,8 @@
           "name": "opportunity_email_opt_out_organization_id_organization_id_fk",
           "tableFrom": "opportunity_email_opt_out",
           "tableTo": "organization",
-          "columnsFrom": [
-            "organization_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["organization_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5462,10 +5133,7 @@
       "compositePrimaryKeys": {
         "opportunity_email_opt_out_organization_id_user_id_pk": {
           "name": "opportunity_email_opt_out_organization_id_user_id_pk",
-          "columns": [
-            "organization_id",
-            "user_id"
-          ]
+          "columns": ["organization_id", "user_id"]
         }
       },
       "uniqueConstraints": {},
@@ -5525,12 +5193,8 @@
           "name": "opportunity_view_opportunity_id_opportunity_id_fk",
           "tableFrom": "opportunity_view",
           "tableTo": "opportunity",
-          "columnsFrom": [
-            "opportunity_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["opportunity_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }

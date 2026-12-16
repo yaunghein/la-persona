@@ -33,10 +33,7 @@ const SETTINGS = {
 async function findBrandOrganization(organizationId: string) {
   const organization = await findOrganizationById(organizationId);
   if (!organization) throw notFound('Organization');
-  if (
-    organization.type !== 'community' &&
-    organization.type !== 'company'
-  ) {
+  if (organization.type !== 'community' && organization.type !== 'company') {
     throw forbidden('This organization has no brand assets.', 'brand_assets');
   }
   return organization;
@@ -83,9 +80,8 @@ async function updateBrandSetting(
   const organization = await findBrandOrganization(organizationId);
   if (organization.type === 'company') {
     if (field !== 'wallpaperUrl' && field !== 'cardBackUrl') return;
-    const { ensureCompanySetting, propagateCompanyBrand } = await import(
-      '~~/server/features/organization/company.service'
-    );
+    const { ensureCompanySetting, propagateCompanyBrand } =
+      await import('~~/server/features/organization/company.service');
     const setting = await ensureCompanySetting(organizationId);
     const next = value(setting[field]);
     if (next !== setting[field]) {

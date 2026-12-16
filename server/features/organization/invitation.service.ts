@@ -9,10 +9,12 @@ import {
   revertCompanyInviteAcceptance,
 } from '~~/server/features/organization/company.service';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
+import { isOrganizationRole } from '~~/shared/permissions/organization';
 import {
   findInvitationById,
   findMembership,
   findOrganizationById,
+  updateParticipantRoleFromInvitation,
 } from '~~/server/features/organization/community.repository';
 import {
   communityHomePath,
@@ -75,7 +77,11 @@ export async function sendInvitation(
     });
   } catch (error) {
     if (error instanceof APIError && error.statusCode === 400) {
-      throw badRequest(error.message, 'invitation_refused');
+      const message =
+        error.message === 'User is already a member of this organization'
+          ? "They're already in this community. Change their role in People."
+          : error.message;
+      throw badRequest(message, 'invitation_refused');
     }
     throw error;
   }
@@ -287,7 +293,7 @@ async function acceptAsInvitee(
     );
   }
 
-  const membership = await findMembership(userId, organization.id);
+  let membership = await findMembership(userId, organization.id);
   if (!membership) {
     if (!isOpen(invitation)) {
       throw conflict(
@@ -295,7 +301,31 @@ async function acceptAsInvitee(
         'invitation_closed'
       );
     }
-    await acceptWithBetterAuth(event, invitation.id);
+    try {
+      await acceptWithBetterAuth(event, invitation.id);
+    } catch (error) {
+      // A join link or event registration may have added them as a participant
+      // a moment ago; the invite still upgrades them below.
+      membership = await findMembership(userId, organization.id);
+      if (membership?.role !== 'participant') throw error;
+    }
+  }
+  if (
+    membership?.role === 'participant' &&
+    isOpen(invitation) &&
+    isOrganizationRole(invitation.role)
+  ) {
+    // They joined through an event or link after being invited; the invite still upgrades them.
+    const isUpgraded = await updateParticipantRoleFromInvitation({
+      memberId: membership.id,
+      invitationId: invitation.id,
+      role: invitation.role,
+    });
+    if (isUpgraded) {
+      enrichLog(event, {
+        invitation: { upgraded_from: 'participant', role: invitation.role },
+      });
+    }
   }
 
   const card = await ensureCommunityCard(userId, organization.id);

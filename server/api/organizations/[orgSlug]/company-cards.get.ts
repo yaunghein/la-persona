@@ -4,7 +4,11 @@ import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 
 export default defineEventHandler(async (event) => {
   const { orgSlug } = await parseRouteParams(event, OrganizationRouteParams);
-  const access = await authorizeOrganizationAccess(event, orgSlug, 'card:readAll');
+  const access = await authorizeOrganizationAccess(
+    event,
+    orgSlug,
+    'card:readAll'
+  );
   if (access.organization.type !== ORGANIZATION_TYPES.COMPANY) {
     throw notFound('Company');
   }

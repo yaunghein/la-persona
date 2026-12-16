@@ -35,6 +35,16 @@ export const organizationMemberRole = organizationAccessControl.newRole({
   opportunityApplication: ['create'],
 });
 
+// Same permissions as member for now; participants joined on their own (event, join link, public page).
+export const organizationParticipantRole = organizationAccessControl.newRole({
+  organization: ['read'],
+  event: ['read'],
+  card: ['read', 'update'],
+  media: ['upload'],
+  opportunity: ['read'],
+  opportunityApplication: ['create'],
+});
+
 export const organizationVolunteerRole = organizationAccessControl.newRole({
   organization: ['read'],
   event: ['read'],
@@ -69,6 +79,7 @@ export const organizationAdminRole = organizationAccessControl.newRole({
 export const organizationRoles = {
   admin: organizationAdminRole,
   member: organizationMemberRole,
+  participant: organizationParticipantRole,
   volunteer: organizationVolunteerRole,
 };
 
@@ -110,11 +121,25 @@ export function roleHasPermission(
     );
 }
 
-export type OrganizationMemberRole = 'admin' | 'member' | 'volunteer';
+export type OrganizationMemberRole =
+  | 'admin'
+  | 'member'
+  | 'participant'
+  | 'volunteer';
 
 export const COMMUNITY_INVITE_ROLES = ['member', 'volunteer'] as const;
 
 export type CommunityInviteRole = (typeof COMMUNITY_INVITE_ROLES)[number];
+
+/** Roles an organizer can switch a community person between (never Organizer). */
+export const COMMUNITY_ASSIGNABLE_ROLES = [
+  'participant',
+  'member',
+  'volunteer',
+] as const;
+
+export type CommunityAssignableRole =
+  (typeof COMMUNITY_ASSIGNABLE_ROLES)[number];
 
 export function isOrganizationManagerRole(
   role: string | null | undefined
@@ -126,7 +151,10 @@ export function isCommunityMemberOnly(params: {
   type?: string | null;
   role?: string | null;
 }) {
-  return params.type === 'community' && params.role === 'member';
+  return (
+    params.type === 'community' &&
+    (params.role === 'member' || params.role === 'participant')
+  );
 }
 
 export function isCommunityVolunteer(params: {

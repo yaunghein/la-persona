@@ -64,7 +64,7 @@ function communityLinksFor(org: (typeof communityOrgs.value)[number]) {
 
   return [
     { label: 'Insights', to: base },
-    { label: 'Members', to: `${base}/members` },
+    { label: 'People', to: `${base}/people` },
     { label: 'Events', to: `${base}/events` },
     { label: 'Opportunities', to: `${base}/opportunities` },
     { label: 'Forms', to: `${base}/forms` },
@@ -184,6 +184,7 @@ const currentPageLabel = computed(() => {
   if (path.startsWith(`${basePath}/billing`)) return 'Billing';
   if (path.startsWith(`${basePath}/teams`)) return 'Teams';
   if (path.startsWith(`${basePath}/members`)) return 'Members';
+  if (path.startsWith(`${basePath}/people`)) return 'People';
   if (path.startsWith(`${basePath}/events`)) return 'Events';
   if (path.startsWith(`${basePath}/forms`)) return 'Forms';
   if (path.startsWith(`${basePath}/about`)) return 'About';

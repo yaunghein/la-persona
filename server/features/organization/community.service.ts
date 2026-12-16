@@ -53,7 +53,6 @@ import { toCommunitySettings } from '~~/shared/contracts/organization';
 import {
   formatCommunityRole,
   isOrganizationManagerRole,
-  type CommunityInviteRole,
   type OrganizationMemberRole,
 } from '~~/shared/permissions/organization';
 import {
@@ -150,16 +149,15 @@ export async function ensureCommunityCard(
   return inserted;
 }
 
-/** Adds the user (idempotent) and makes sure they hold a community card. */
-export async function joinCommunity(
-  userId: string,
-  organizationId: string,
-  role: CommunityInviteRole = 'member'
-) {
+/**
+ * Adds the user as a participant (idempotent) and makes sure they hold a
+ * community card. An existing membership keeps its role, so nobody is demoted.
+ */
+export async function joinCommunity(userId: string, organizationId: string) {
   // A concurrent join may insert first; then the insert is skipped and we read theirs.
   const membership =
     (await findMembership(userId, organizationId)) ??
-    (await insertMember(userId, organizationId, role)) ??
+    (await insertMember(userId, organizationId, 'participant')) ??
     (await findMembership(userId, organizationId));
   await ensureCommunityCard(userId, organizationId);
   return membership;
@@ -232,7 +230,7 @@ export async function removeMember(params: {
   return target;
 }
 
-/** Managers keep their role; only member and volunteer can be switched here. */
+/** Managers keep their role; only participant, member and volunteer can be switched here. */
 export async function assertMemberRoleChangeable(
   memberId: string,
   organizationId: string
@@ -277,11 +275,7 @@ export async function listCommunityMembers(
       id: row.member.id,
       kind: 'member',
       name: fullName(firstName, lastName) || row.user.name,
-      role:
-        communityCard?.position ||
-        (isOrganizationManagerRole(row.member.role)
-          ? formatCommunityRole(row.member.role)
-          : 'Member'),
+      role: communityCard?.position || formatCommunityRole(row.member.role),
       company: communityCard?.company || '',
       connections: communityCard ? (connections.get(communityCard.id) ?? 0) : 0,
       eventsAttended: checkIns.get(row.user.id) ?? 0,
@@ -406,17 +400,17 @@ export async function previewJoinLink(
 }
 
 export async function joinCommunityWithLink(token: string, userId: string) {
-  return joinAsMember(await resolveJoinLink(token), userId);
+  return joinAsParticipant(await resolveJoinLink(token), userId);
 }
 
 /** Communities are open: anyone signed in can join from the public page. */
 export async function joinCommunityBySlug(slug: string, userId: string) {
   const community = await findCommunityBySlug(slug);
   if (!community) throw notFound('Community');
-  return joinAsMember(community, userId);
+  return joinAsParticipant(community, userId);
 }
 
-async function joinAsMember(
+async function joinAsParticipant(
   organization: { id: string; slug: string },
   userId: string
 ): Promise<

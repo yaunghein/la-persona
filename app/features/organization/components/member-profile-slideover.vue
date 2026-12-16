@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { CommunityMember } from '~~/shared/contracts/organization';
 import {
+  COMMUNITY_ASSIGNABLE_ROLES,
   formatCommunityRole,
-  type CommunityInviteRole,
+  type CommunityAssignableRole,
 } from '~~/shared/permissions/organization';
 import { formatDateLabel } from '~~/shared/utils/datetime';
 
@@ -13,21 +14,21 @@ const props = defineProps<{
 const emit = defineEmits<{
   remove: [member: CommunityMember];
   reject: [member: CommunityMember];
-  changeRole: [member: CommunityMember, role: CommunityInviteRole];
+  changeRole: [member: CommunityMember, role: CommunityAssignableRole];
 }>();
 
-const roleOptions: { label: string; value: CommunityInviteRole }[] = [
-  { label: 'Member', value: 'member' },
-  { label: 'Volunteer', value: 'volunteer' },
-];
+const roleOptions = COMMUNITY_ASSIGNABLE_ROLES.map((role) => ({
+  label: formatCommunityRole(role),
+  value: role,
+}));
 
-// Admins are managed in Thakhin; only member ↔ volunteer is editable here.
-const editableRole = computed<CommunityInviteRole | null>(() => {
+// Organizers are managed in Thakhin; participant, member and volunteer are editable here.
+const editableRole = computed<CommunityAssignableRole | null>(() => {
   const role = props.member?.memberRole;
-  return role === 'member' || role === 'volunteer' ? role : null;
+  return COMMUNITY_ASSIGNABLE_ROLES.find((item) => item === role) ?? null;
 });
 
-function onChangeRole(role: CommunityInviteRole) {
+function onChangeRole(role: CommunityAssignableRole) {
   if (!props.member || role === editableRole.value) return;
   emit('changeRole', props.member, role);
 }

@@ -829,7 +829,7 @@ test.describe('Part 6.2: Visitor submits', () => {
        where m.organization_id = $1 and u.email = $2`,
       [community.id, email]
     );
-    expect(joined?.role).toBe('member');
+    expect(joined?.role).toBe('participant');
   });
 
   test('6.2.8 the organizer’s button after submitting', async ({ world }) => {

@@ -38,16 +38,16 @@ This document is the plan to close those gaps. Part A is the code work, Part B i
 
 ### In scope
 
-| ID  | Workstream                                       | Priority |
-| --- | ------------------------------------------------ | -------- |
-| W1  | Self-serve account deletion + complete erasure   | P0       |
-| W2  | Privacy notice on the contact-exchange form      | P0       |
-| W3  | Privacy policy rewrite                           | P0       |
-| W4  | Visitor self-removal link in the visitor email   | P1       |
-| W5  | Data retention task                              | P1       |
-| W6  | Personal data export                             | P2       |
-| W7  | Analytics consent (only if serving EU traffic)   | P2       |
-| W8  | Erasure in organization and card deletes         | P1       |
+| ID  | Workstream                                     | Priority |
+| --- | ---------------------------------------------- | -------- |
+| W1  | Self-serve account deletion + complete erasure | P0       |
+| W2  | Privacy notice on the contact-exchange form    | P0       |
+| W3  | Privacy policy rewrite                         | P0       |
+| W4  | Visitor self-removal link in the visitor email | P1       |
+| W5  | Data retention task                            | P1       |
+| W6  | Personal data export                           | P2       |
+| W7  | Analytics consent (only if serving EU traffic) | P2       |
+| W8  | Erasure in organization and card deletes       | P1       |
 
 ### Out of scope
 
@@ -59,22 +59,22 @@ This document is the plan to close those gaps. Part A is the code work, Part B i
 
 ## 3. Current state (verified in code)
 
-| Area | Today | Gap |
-| --- | --- | --- |
-| Account deletion | Admin-only: `DELETE /api/admin/users/{userId}` → `deleteAccount` in `server/features/auth/user-admin.service.ts`. It explicitly forbids self-delete (`self_delete`). | No self-serve path. |
-| Personal cards on delete | `deletePersonalOrganizationsForUser` deletes personal orgs; `card` rows cascade (`card.organizationId` → `onDelete: cascade`). | S3 objects under `organizations/{orgId}/` are never deleted. |
-| Community cards on delete | `removeCommunityCardsOfUser` only sets `card.removedAt`; `card.userId` becomes `NULL` via FK `set null`. | `name`, `title`, `company`, `phone`, `email`, `website`, `avatarUrl`, `socials` stay in the DB. Contacts collected on that card stay too. |
-| Company cards on delete | `vacateCompanyCards` ends the `card_assignment`. Card stays with the company (correct: it's the company's card). | Verify the holder's personal fields are cleared or left for the company to reassign. See W1.6. |
-| Card delete (`DELETE /api/cards/{cardSlug}`) | `removeCard` soft-removes (keeps contacts). | Avatar remains in S3 forever. |
-| Contact exchange (form) | `server/api/public/cards/[cardSlug]/contact-exchanges.post.ts` → `exchangeContactViaForm` saves to `contact_exchange` and emails both sides (`ContactExchange`, `ContactExchangeVisitor`). | No notice on the form (`app/pages/(public)/c/[slug].vue` ~line 1019). No removal link in the email. |
-| Legacy table | `contact_exchange_before_platform` (name, phone, email, ownerEmail). | No retention decision. |
-| Sessions / tokens | `session` stores `ipAddress`, `userAgent`. `verification` stores magic-link tokens. | Expired rows are never purged. |
-| Analytics | `analytics` table (card views/clicks), `user_daily_activity`. Viewer is anonymous; view cookie `lp_viewed_{cardId}` is 10 min and holds no personal data. | Kept forever. |
-| Google Analytics | `nuxt-gtag` in `nuxt.config.ts`, configured in `app/plugins/analytics.client.ts`. | Loads without consent. |
-| Leads | `POST /api/public/leads` forwards to HubSpot. | HubSpot not disclosed in the policy. |
-| Payments | `subscription_payment.receiptUrl` (S3 key), `paidByUserId` → `set null` on delete. | Retention period for receipts not defined. |
-| Privacy policy | `app/pages/(public)/privacy-policy.vue`, data-driven sections. | Vague. No processors, retention, contact, or date. |
-| Logs | Wide events include `user_email`, contact emails. | Log retention on Railway not documented. |
+| Area                                         | Today                                                                                                                                                                                      | Gap                                                                                                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Account deletion                             | Admin-only: `DELETE /api/admin/users/{userId}` → `deleteAccount` in `server/features/auth/user-admin.service.ts`. It explicitly forbids self-delete (`self_delete`).                       | No self-serve path.                                                                                                                       |
+| Personal cards on delete                     | `deletePersonalOrganizationsForUser` deletes personal orgs; `card` rows cascade (`card.organizationId` → `onDelete: cascade`).                                                             | S3 objects under `organizations/{orgId}/` are never deleted.                                                                              |
+| Community cards on delete                    | `removeCommunityCardsOfUser` only sets `card.removedAt`; `card.userId` becomes `NULL` via FK `set null`.                                                                                   | `name`, `title`, `company`, `phone`, `email`, `website`, `avatarUrl`, `socials` stay in the DB. Contacts collected on that card stay too. |
+| Company cards on delete                      | `vacateCompanyCards` ends the `card_assignment`. Card stays with the company (correct: it's the company's card).                                                                           | Verify the holder's personal fields are cleared or left for the company to reassign. See W1.6.                                            |
+| Card delete (`DELETE /api/cards/{cardSlug}`) | `removeCard` soft-removes (keeps contacts).                                                                                                                                                | Avatar remains in S3 forever.                                                                                                             |
+| Contact exchange (form)                      | `server/api/public/cards/[cardSlug]/contact-exchanges.post.ts` → `exchangeContactViaForm` saves to `contact_exchange` and emails both sides (`ContactExchange`, `ContactExchangeVisitor`). | No notice on the form (`app/pages/(public)/c/[slug].vue` ~line 1019). No removal link in the email.                                       |
+| Legacy table                                 | `contact_exchange_before_platform` (name, phone, email, ownerEmail).                                                                                                                       | No retention decision.                                                                                                                    |
+| Sessions / tokens                            | `session` stores `ipAddress`, `userAgent`. `verification` stores magic-link tokens.                                                                                                        | Expired rows are never purged.                                                                                                            |
+| Analytics                                    | `analytics` table (card views/clicks), `user_daily_activity`. Viewer is anonymous; view cookie `lp_viewed_{cardId}` is 10 min and holds no personal data.                                  | Kept forever.                                                                                                                             |
+| Google Analytics                             | `nuxt-gtag` in `nuxt.config.ts`, configured in `app/plugins/analytics.client.ts`.                                                                                                          | Loads without consent.                                                                                                                    |
+| Leads                                        | `POST /api/public/leads` forwards to HubSpot.                                                                                                                                              | HubSpot not disclosed in the policy.                                                                                                      |
+| Payments                                     | `subscription_payment.receiptUrl` (S3 key), `paidByUserId` → `set null` on delete.                                                                                                         | Retention period for receipts not defined.                                                                                                |
+| Privacy policy                               | `app/pages/(public)/privacy-policy.vue`, data-driven sections.                                                                                                                             | Vague. No processors, retention, contact, or date.                                                                                        |
+| Logs                                         | Wide events include `user_email`, contact emails.                                                                                                                                          | Log retention on Railway not documented.                                                                                                  |
 
 ---
 
@@ -101,11 +101,11 @@ Keep the admin route's `self_delete` 403. Admins delete their own account throug
 
 New guards (all `409 conflict`):
 
-| Code | Condition | Message |
-| --- | --- | --- |
-| `last_company_admin` | Existing check. | (unchanged) |
+| Code                   | Condition                                                            | Message                                                                                                           |
+| ---------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `last_company_admin`   | Existing check.                                                      | (unchanged)                                                                                                       |
 | `last_community_admin` | User is the only `admin` of a community (`countOwners(orgId) <= 1`). | "You're the only organizer of {name}. Ask LA PERSONA to add another organizer before deleting your&nbsp;account." |
-| `platform_admin` | `user.role === 'admin'` (Thakhin). Self-serve only. | "Platform admins can't delete their own account. Ask another admin." |
+| `platform_admin`       | `user.role === 'admin'` (Thakhin). Self-serve only.                  | "Platform admins can't delete their own account. Ask another admin."                                              |
 
 ### W1.2 Erasure order inside `eraseAccount`
 
@@ -123,6 +123,7 @@ New guards (all `409 conflict`):
    5. `auth.api.removeUser({ body: { userId } })` (existing). Sessions, accounts, memberships, `user_daily_activity`, `event_registration`, `feedback_submission`, `card_request`, `contact_label` cascade. `analytics.userId`, `card.userId`, `contact_exchange.laPersonaUserId`, `subscription_payment.paidByUserId` become `NULL`.
 
       Note: `auth.api.removeUser` uses its own DB connection, not `tx`. Run it **after** the transaction commits, as the last DB step. If it fails, the transaction work is already safe to re-run (idempotent).
+
 3. **Delete S3 objects after commit**, best effort: `listObjectKeys(prefix)` + `deleteObject(key)` from `server/lib/object-storage.ts`. Wrap in `Promise.allSettled`. Count failures and return them. Never fail the request because of S3.
 4. **Return** `{ account, deletedOrganizationIds, communityOrganizationIds, scrubbedCardIds, deletedObjectCount, failedObjectKeys }`.
 
@@ -316,14 +317,14 @@ Schedule in `nuxt.config.ts` `nitro.scheduledTasks`:
 
 The task must be idempotent and safe to run on every instance, like `subscriptions:expire`.
 
-| Data | Rule | Repository function (new) |
-| --- | --- | --- |
-| `session` | `expires_at < now() - 30 days` | `deleteExpiredSessions(before)` in `server/features/auth/account.repository.ts` |
-| `verification` (magic links) | `expires_at < now()` | `deleteExpiredVerifications(now)` in the same file |
-| `analytics` | `created_at < now() - 25 months` | `deleteCardInteractionsBefore(date)` in `server/features/analytics/card-interaction.repository.ts` |
-| `user_daily_activity` | `day < now() - 25 months` | `deleteUserActivityBefore(date)` in `server/features/analytics/user-activity.repository.ts` |
-| `contact_exchange_before_platform` | Per D7: purge or migrate, then drop the table. | One-off script, not part of this task. |
-| Removed cards with no holder (`removed_at IS NOT NULL AND user_id IS NULL`) | Ensure personal fields are null (the W1 scrub, catches older deletions). | `scrubOrphanedRemovedCards()` in `server/features/card/card.repository.ts` |
+| Data                                                                        | Rule                                                                     | Repository function (new)                                                                          |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `session`                                                                   | `expires_at < now() - 30 days`                                           | `deleteExpiredSessions(before)` in `server/features/auth/account.repository.ts`                    |
+| `verification` (magic links)                                                | `expires_at < now()`                                                     | `deleteExpiredVerifications(now)` in the same file                                                 |
+| `analytics`                                                                 | `created_at < now() - 25 months`                                         | `deleteCardInteractionsBefore(date)` in `server/features/analytics/card-interaction.repository.ts` |
+| `user_daily_activity`                                                       | `day < now() - 25 months`                                                | `deleteUserActivityBefore(date)` in `server/features/analytics/user-activity.repository.ts`        |
+| `contact_exchange_before_platform`                                          | Per D7: purge or migrate, then drop the table.                           | One-off script, not part of this task.                                                             |
+| Removed cards with no holder (`removed_at IS NOT NULL AND user_id IS NULL`) | Ensure personal fields are null (the W1 scrub, catches older deletions). | `scrubOrphanedRemovedCards()` in `server/features/card/card.repository.ts`                         |
 
 - Delete in batches (`DELETE ... WHERE id IN (SELECT id ... LIMIT 5000)` in a loop) so locks stay short.
 - Before turning on the analytics rule, check that no analytics UI offers a range longer than 24 months (`server/features/analytics/card-analytics.service.ts`, `community-insights.repository.ts`).
@@ -407,17 +408,17 @@ These need a person (owner / ops / legal), not a developer.
 
 ## Decisions to make before or while coding
 
-| ID | Decision | Recommendation |
-| --- | --- | --- |
-| D1 | Legal basis for contact exchange: legitimate interest + notice (no checkbox) vs consent checkbox. Notify the owner when a visitor removes themselves? | Legitimate interest + notice. No owner notification. |
-| D2 | Privacy contact address. | A shared inbox, e.g. `privacy@<domain>`, monitored weekly. |
-| D3 | How long to keep payment records and receipt images. | Check Myanmar tax rules with an accountant; typically 5–7 years. |
-| D4 | Company card on member departure: clear personal fields or leave them to the company? | Clear phone, email, photo. |
-| D5 | List of payment channels/providers to name in the policy. | — |
-| D6 | Server log retention (logs contain user emails). | Check Railway's log retention; 30–90 days. |
-| D7 | `contact_exchange_before_platform` legacy data: migrate into `contact_exchange`, or delete. | Delete if older than 2 years and never migrated. |
-| D8 | EU visitors: consent banner or no GA for EU. | Decide only once there is real EU traffic. |
-| D9 | Does leaving a community erase that card's personal fields? | Yes. |
+| ID  | Decision                                                                                                                                              | Recommendation                                                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| D1  | Legal basis for contact exchange: legitimate interest + notice (no checkbox) vs consent checkbox. Notify the owner when a visitor removes themselves? | Legitimate interest + notice. No owner notification.             |
+| D2  | Privacy contact address.                                                                                                                              | A shared inbox, e.g. `privacy@<domain>`, monitored weekly.       |
+| D3  | How long to keep payment records and receipt images.                                                                                                  | Check Myanmar tax rules with an accountant; typically 5–7 years. |
+| D4  | Company card on member departure: clear personal fields or leave them to the company?                                                                 | Clear phone, email, photo.                                       |
+| D5  | List of payment channels/providers to name in the policy.                                                                                             | —                                                                |
+| D6  | Server log retention (logs contain user emails).                                                                                                      | Check Railway's log retention; 30–90 days.                       |
+| D7  | `contact_exchange_before_platform` legacy data: migrate into `contact_exchange`, or delete.                                                           | Delete if older than 2 years and never migrated.                 |
+| D8  | EU visitors: consent banner or no GA for EU.                                                                                                          | Decide only once there is real EU traffic.                       |
+| D9  | Does leaving a community erase that card's personal fields?                                                                                           | Yes.                                                             |
 
 ## Documents and process
 

@@ -51,7 +51,7 @@ export function communityInviteMeta(params: {
   eventCount: number;
   foundedYear: number;
 }) {
-  const memberLabel = params.memberCount === 1 ? 'Member' : 'Members';
+  const memberLabel = params.memberCount === 1 ? 'Person' : 'People';
   return [
     `${params.memberCount.toLocaleString()} ${memberLabel}`,
     `${params.eventCount.toLocaleString()} ${params.eventCount === 1 ? 'Event' : 'Events'}`,

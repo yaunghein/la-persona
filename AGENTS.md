@@ -28,8 +28,9 @@ Not set up yet, so load these only if the task introduces them: `vitest`, `vue-t
 - `bun run dev` / `build` / `format` (Prettier). `bun run typecheck` must stay at 0 errors.
 - Don't add or run tests (`bun run test:e2e`) unless the user asks.
 - `db:generate` / `db:migrate`: Drizzle migrations in `server/db/migrations`.
-- `db:seed`, `db:reset`, `db:backfill-subscriptions`, `db:backfill-media-keys`, `db:purge-orphan-uploads`, `db:purge-registration-requests`: CLI scripts in `server/scripts`. Run one against a Railway environment with `railway run -e <environment> -s <service> -- bun run <script>`.
+- `db:seed`, `db:reset`, `db:backfill-subscriptions`, `db:backfill-media-keys`, `db:backfill-participants`, `db:purge-orphan-uploads`, `db:purge-registration-requests`: CLI scripts in `server/scripts`. Run one against a Railway environment with `railway run -e <environment> -s <service> -- bun run <script>`.
 - `db:purge-orphan-uploads` lists form and opportunity files that no response or application uses (older than a day); add `-- --delete` to remove them.
+- `db:backfill-participants` lists community members with no accepted invitation; add `-- --apply` to make them participants. Run it only after the code with the `participant` role is live.
 - `db:purge-registration-requests` lists event forms nobody confirmed by magic link (older than a day); add `-- --delete` to remove them.
 - Nitro tasks in `server/tasks`:
   - `subscriptions:expire` runs every 10 minutes.
@@ -164,7 +165,7 @@ Follow the `api-design` skill (Microsoft REST guidelines).
    - Resource policies (`authorizeCardAccess`, `authorizeEventAccess`, `authorizeContactAccess`, `authorizeMemberAccess`, …) for items.
    - `authorizePlatformAccess(event, 'resource:action')` in admin routes.
    - `assertCommunityOrganization` for community-only features.
-4. Permissions are checked in memory against the roles in `shared/permissions/organization.ts` (admin, member, volunteer) and `platform.ts` (admin, user). Add new permissions there and never compare role strings in handlers. Ownership rules (a member edits only their own card, managers read all) live in the policy.
+4. Permissions are checked in memory against the roles in `shared/permissions/organization.ts` (admin, member, participant, volunteer) and `platform.ts` (admin, user). Add new permissions there and never compare role strings in handlers. Ownership rules (a member edits only their own card, managers read all) live in the policy.
 5. Organization roles:
    - `admin` is stored in the database and labelled **Organizer** in the UI. Show roles with `formatCommunityRole`, never the raw value.
    - Only Thakhin (platform) admins invite an `admin`: when creating a community, or later with `POST /api/admin/organizations/{organizationId}/invitations`. Organization admins invite only `member` or `volunteer` (`COMMUNITY_INVITE_ROLES`).
@@ -181,7 +182,7 @@ Follow the `api-design` skill (Microsoft REST guidelines).
 - Community wallpaper, card back and email images go through `/api/admin/organizations/{organizationId}/brand-assets`: fixed keys `uploads/{kind}-{orgSlug}.{webp,png,jpg}` named by the server (email images are JPG or PNG only), and an existing file must be deleted before a new upload.
 - Email content and recipients are built on the server. Never accept a recipient, subject or HTML from the client.
 - Every anonymous write and sign-in has a per-IP rate limit in `nuxt.config.ts` `routeRules`. Add one for each new anonymous write.
-- Join links are permanent by design (one token per community, never rotated or expired) and add people as `member`.
+- Join links are permanent by design (one token per community, never rotated or expired) and add people as `participant`. Event registration and the public page join do too; only an organizer's invite makes a `member`.
 - Only an admin can remove or demote an admin, and admin can't be granted through the API (only Thakhin invites admins).
 - Bans and user deletes revoke sessions.
 - CSP: never add S3 or other content hosts to `script-src`.

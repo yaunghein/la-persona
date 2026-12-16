@@ -48,7 +48,7 @@ function linksFor(org: UserOrganization): CommunityLink[] {
 
   return [
     { label: 'Insights', to: base, exact: true },
-    { label: 'Members', to: `${base}/members` },
+    { label: 'People', to: `${base}/people` },
     { label: 'Events', to: `${base}/events` },
     { label: 'Opportunities', to: `${base}/opportunities` },
     { label: 'Forms', to: `${base}/forms` },

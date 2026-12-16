@@ -62,11 +62,9 @@ function webpSize(buffer: Buffer): ImageHeaderSize | null {
     if (type === 'VP8X' && data + 10 <= buffer.length) {
       const byte = (index: number) => buffer[index] ?? 0;
       const width =
-        1 +
-        (byte(data + 4) | (byte(data + 5) << 8) | (byte(data + 6) << 16));
+        1 + (byte(data + 4) | (byte(data + 5) << 8) | (byte(data + 6) << 16));
       const height =
-        1 +
-        (byte(data + 7) | (byte(data + 8) << 8) | (byte(data + 9) << 16));
+        1 + (byte(data + 7) | (byte(data + 8) << 8) | (byte(data + 9) << 16));
       return dimensions(width, height);
     }
 
@@ -83,11 +81,7 @@ function webpSize(buffer: Buffer): ImageHeaderSize | null {
       );
     }
 
-    if (
-      type === 'VP8L' &&
-      data + 5 <= buffer.length &&
-      buffer[data] === 0x2f
-    ) {
+    if (type === 'VP8L' && data + 5 <= buffer.length && buffer[data] === 0x2f) {
       const bits = buffer.readUInt32LE(data + 1);
       return dimensions((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1);
     }

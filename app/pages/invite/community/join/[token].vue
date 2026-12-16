@@ -24,7 +24,7 @@ usePageSeo({
   description: () => {
     if (!preview.value) return null;
     const { memberCount, eventCount } = preview.value;
-    const members = `${memberCount.toLocaleString()} ${memberCount === 1 ? 'member' : 'members'}`;
+    const members = `${memberCount.toLocaleString()} ${memberCount === 1 ? 'person' : 'people'}`;
     const events = `${eventCount.toLocaleString()} ${eventCount === 1 ? 'event' : 'events'} hosted`;
     return `${members} • ${events}. Join the community on LA PERSONA.`;
   },
@@ -130,7 +130,7 @@ function onRetry() {
     :meta="meta"
     :notice="
       alreadyMember && !isJoinInProgress
-        ? 'You are already a member of this community.'
+        ? 'You are already in this community.'
         : undefined
     "
     :action-label="actionLabel"

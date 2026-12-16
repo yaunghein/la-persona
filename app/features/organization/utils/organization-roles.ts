@@ -14,7 +14,7 @@ export function isCommunityManager(org?: UserOrganization | null) {
   );
 }
 
-/** Members and volunteers share the Events + About community nav. */
+/** Participants, members and volunteers share the Events + About community nav. */
 export function hasLimitedCommunityAccess(org?: UserOrganization | null) {
   return (
     isCommunityMemberOnly({ type: org?.type, role: org?.role }) ||

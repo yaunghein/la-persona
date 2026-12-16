@@ -1,7 +1,7 @@
 import { joinCommunityBySlug } from '~~/server/features/organization/community.service';
 import { OrganizationRouteParams } from '~~/shared/contracts/organization';
 
-/** The caller joins a community as a member (idempotent for members). */
+/** The caller joins a community as a participant (idempotent: an existing role is kept). */
 export default defineEventHandler(async (event) => {
   const { orgSlug } = await parseRouteParams(event, OrganizationRouteParams);
   const principal = requirePrincipal(event);

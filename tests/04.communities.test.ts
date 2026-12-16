@@ -772,7 +772,7 @@ test.describe('Part 4.6: Registration', () => {
     const again = await register(X, event.id);
     expect(again.status()).toBe(200);
     expect((await again.json()).id).toBe((await first.json()).id);
-    expect((await membership(community, X))?.role).toBe('member');
+    expect((await membership(community, X))?.role).toBe('participant');
     expect(await communityCard(community, X)).not.toBeNull();
   });
 
@@ -1033,7 +1033,7 @@ test.describe('Part 4.7: Check-in', () => {
     const X = await world.person('outsider');
     expect((await selfWalkIn(X, open.id)).status()).toBe(201);
     expect((await registrationOf(open.id, X))?.source).toBe('walk_in');
-    expect((await membership(community, X))?.role).toBe('member');
+    expect((await membership(community, X))?.role).toBe('participant');
 
     for (const mode of ['closed', 'invite_only'] as const) {
       const event = await createEvent(O, community, { registrationMode: mode });

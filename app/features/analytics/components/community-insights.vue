@@ -55,7 +55,7 @@ const chartData = computed(() => ({
   labels: props.data.memberGrowth.labels,
   datasets: [
     lineSeries(chartColors.value, props.data.memberGrowth.values, {
-      label: 'Members',
+      label: 'People',
     }),
   ],
 }));
@@ -63,7 +63,7 @@ const chartData = computed(() => ({
 const chartOptions = computed(() =>
   lineChartOptions(chartColors.value, {
     y: yAxis.value,
-    tooltipLabel: (value) => `Members: ${value}`,
+    tooltipLabel: (value) => `People: ${value}`,
   })
 );
 
@@ -137,7 +137,7 @@ const columns: TableColumn<CommunityEventPerformance>[] = [
       <h2
         class="text-xl font-medium leading-tight tracking-widest uppercase sm:text-2xl"
       >
-        Member Growth
+        People Growth
       </h2>
       <div class="mt-6 h-60">
         <Line :data="chartData" :options="chartOptions" />

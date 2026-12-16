@@ -7,7 +7,7 @@ import type {
 } from '~~/shared/contracts/organization';
 import {
   formatCommunityRole,
-  type CommunityInviteRole,
+  type CommunityAssignableRole,
 } from '~~/shared/permissions/organization';
 
 const props = defineProps<{
@@ -21,7 +21,7 @@ const emit = defineEmits<{
   remove: [member: CommunityMember];
   resend: [member: CommunityMember];
   reject: [member: CommunityMember];
-  changeRole: [member: CommunityMember, role: CommunityInviteRole];
+  changeRole: [member: CommunityMember, role: CommunityAssignableRole];
 }>();
 
 const searchQuery = ref('');
@@ -29,6 +29,20 @@ const activeTab = useQueryState<CommunityMembersTab>('tab', 'all', {
   push: true,
   values: ['all', 'active', 'pending'],
 });
+const roleFilter = useQueryState<string>('role', '');
+const ALL_ROLES = '__all__';
+const selectedRole = computed({
+  get: () => roleFilter.value || ALL_ROLES,
+  set: (value: string) => {
+    roleFilter.value = value === ALL_ROLES ? '' : value;
+  },
+});
+const roleItems = computed(() =>
+  props.data.roleOptions.map((option) => ({
+    label: option.label,
+    value: option.value || ALL_ROLES,
+  }))
+);
 const page = useQueryPage();
 const itemsPerPage = 10;
 const { siblingCount, showEdges } = usePaginationWindow();
@@ -71,9 +85,9 @@ const tabItems = computed<TabsItem[]>(() => {
   const counts = tabCounts.value;
   if (isSmUp.value) {
     return [
-      { label: `All Members (${counts.all})`, value: 'all' },
-      { label: `Active Members (${counts.active})`, value: 'active' },
-      { label: `Pending Members (${counts.pending})`, value: 'pending' },
+      { label: `All People (${counts.all})`, value: 'all' },
+      { label: `Active (${counts.active})`, value: 'active' },
+      { label: `Pending (${counts.pending})`, value: 'pending' },
     ];
   }
 
@@ -98,6 +112,9 @@ const filteredMembers = computed(() => {
     if (activeTab.value !== 'all' && member.status !== activeTab.value) {
       return false;
     }
+    if (roleFilter.value && member.memberRole !== roleFilter.value) {
+      return false;
+    }
 
     if (!query) return true;
 
@@ -118,7 +135,7 @@ const pagedMembers = computed(() => {
   return filteredMembers.value.slice(start, start + itemsPerPage);
 });
 
-watch([searchQuery, activeTab], () => {
+watch([searchQuery, activeTab, roleFilter], () => {
   page.value = 1;
 });
 
@@ -173,7 +190,7 @@ function getActionItems(member: CommunityMember): DropdownMenuItem[][] {
   return [
     [
       {
-        label: 'View member',
+        label: 'View profile',
         icon: 'i-lucide-user',
         onSelect: () => openProfile(member),
       },
@@ -188,26 +205,26 @@ function getActionItems(member: CommunityMember): DropdownMenuItem[][] {
   ];
 }
 
+const roleActions: {
+  role: CommunityAssignableRole;
+  label: string;
+  icon: string;
+}[] = [
+  { role: 'participant', label: 'Make participant', icon: 'i-lucide-ticket' },
+  { role: 'member', label: 'Make member', icon: 'i-lucide-user' },
+  { role: 'volunteer', label: 'Make volunteer', icon: 'i-lucide-scan-line' },
+];
+
+// Organizers are managed in Thakhin, so they get no role actions here.
 function roleActionItems(member: CommunityMember): DropdownMenuItem[] {
-  if (member.memberRole === 'member') {
-    return [
-      {
-        label: 'Make volunteer',
-        icon: 'i-lucide-scan-line',
-        onSelect: () => emit('changeRole', member, 'volunteer'),
-      },
-    ];
-  }
-  if (member.memberRole === 'volunteer') {
-    return [
-      {
-        label: 'Make member',
-        icon: 'i-lucide-user',
-        onSelect: () => emit('changeRole', member, 'member'),
-      },
-    ];
-  }
-  return [];
+  if (member.memberRole === 'admin') return [];
+  return roleActions
+    .filter((action) => action.role !== member.memberRole)
+    .map((action) => ({
+      label: action.label,
+      icon: action.icon,
+      onSelect: () => emit('changeRole', member, action.role),
+    }));
 }
 
 function openProfile(member: CommunityMember) {
@@ -235,13 +252,13 @@ function closeInfo() {
           >
             {{ data.title }}
           </h1>
-          <UTooltip text="What are members?">
+          <UTooltip text="Who's in People?">
             <UButton
               icon="i-material-symbols:info-outline"
               color="neutral"
               variant="ghost"
               class="size-5 cursor-pointer p-0 text-ink hover:bg-transparent"
-              aria-label="What are members?"
+              aria-label="Who's in People?"
               @click="openInfo"
             />
           </UTooltip>
@@ -257,12 +274,12 @@ function closeInfo() {
             class="h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse shadow-lg hover:bg-ink/90 sm:shadow-none"
             @click="emit('invite')"
           />
-          <UTooltip v-if="data.members.length" text="Export members">
+          <UTooltip v-if="data.members.length" text="Export people">
             <UButton
               icon="i-material-symbols:download-sharp"
               color="neutral"
               class="h-10 cursor-pointer rounded-full bg-raised px-5 text-ink shadow-lg hover:bg-line sm:shadow-none"
-              aria-label="Export members"
+              aria-label="Export people"
               @click="emit('export')"
             />
           </UTooltip>
@@ -284,20 +301,33 @@ function closeInfo() {
           }"
         />
 
-        <UTabs
-          v-model="selectedTab"
-          :items="tabItems"
-          :content="false"
-          color="neutral"
-          variant="pill"
-          :ui="{
-            root: 'w-full sm:w-fit',
-            list: 'bg-surface w-full sm:w-fit rounded-lg p-1',
-            indicator: 'bg-raised',
-            trigger:
-              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow-0 whitespace-nowrap text-center sm:text-left w-full sm:w-fit',
-          }"
-        />
+        <div
+          class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <UTabs
+            v-model="selectedTab"
+            :items="tabItems"
+            :content="false"
+            color="neutral"
+            variant="pill"
+            :ui="{
+              root: 'w-full sm:w-fit',
+              list: 'bg-surface w-full sm:w-fit rounded-lg p-1',
+              indicator: 'bg-raised',
+              trigger:
+                'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow-0 whitespace-nowrap text-center sm:text-left w-full sm:w-fit',
+            }"
+          />
+          <USelect
+            v-model="selectedRole"
+            :items="roleItems"
+            value-key="value"
+            leading-icon="i-lucide-user-round"
+            aria-label="Filter by role"
+            class="w-full sm:w-48"
+            :ui="filterSelectUi"
+          />
+        </div>
       </div>
     </div>
 
@@ -348,7 +378,10 @@ function closeInfo() {
         <template #memberRole-cell="{ row }">
           <span
             :class="
-              row.original.memberRole === 'member' ? 'text-subtle' : 'text-ink'
+              row.original.memberRole === 'member' ||
+              row.original.memberRole === 'participant'
+                ? 'text-subtle'
+                : 'text-ink'
             "
           >
             {{ formatCommunityRole(row.original.memberRole) }}
@@ -411,7 +444,7 @@ function closeInfo() {
 
   <UModal
     v-model:open="isInfoOpen"
-    title="What are members?"
+    title="Who's in People?"
     :ui="{
       content: 'sm:max-w-[480px] rounded-lg bg-surface',
       title: 'text-sm font-medium uppercase tracking-widest text-ink',

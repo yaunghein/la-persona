@@ -3,8 +3,10 @@
 //   CSP (script-src-attr 'none') blocks. Dropping it keeps the policy strict.
 // - nuxt-security adds `integrity` to Nuxt's `<link rel="preload" as="fetch">` app manifest,
 //   but browsers only check SRI on script and style preloads. Other integrity hashes stay.
-const NUXT_IMG_ONERROR = ' onerror="this.setAttribute(&#39;data-error&#39;, 1)"';
-const FETCH_PRELOAD_INTEGRITY = /(<link\b[^>]*?) integrity="[^"]*"([^>]*\bas="fetch")/g;
+const NUXT_IMG_ONERROR =
+  ' onerror="this.setAttribute(&#39;data-error&#39;, 1)"';
+const FETCH_PRELOAD_INTEGRITY =
+  /(<link\b[^>]*?) integrity="[^"]*"([^>]*\bas="fetch")/g;
 
 export default defineNitroPlugin((nitroApp) => {
   // render:response, not render:html: nuxt-security's plugins register their render:html

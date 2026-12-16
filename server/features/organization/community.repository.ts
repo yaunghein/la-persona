@@ -191,6 +191,38 @@ export async function insertMember(
 }
 
 /**
+ * Accepts an invitation for someone already in the community as a participant:
+ * their role becomes the invited one. Only a participant row is changed, so a
+ * member, volunteer or organizer is never demoted by an older invite.
+ */
+export async function updateParticipantRoleFromInvitation(params: {
+  memberId: string;
+  invitationId: string;
+  role: OrganizationMemberRole;
+}) {
+  return db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(member)
+      .set({ role: params.role })
+      .where(
+        and(eq(member.id, params.memberId), eq(member.role, 'participant'))
+      )
+      .returning({ id: member.id });
+    if (!updated) return false;
+    await tx
+      .update(invitation)
+      .set({ status: 'accepted' })
+      .where(
+        and(
+          eq(invitation.id, params.invitationId),
+          eq(invitation.status, 'pending')
+        )
+      );
+    return true;
+  });
+}
+
+/**
  * With `tx`, locks the organization row first, so two removals running at once
  * can't both count the other admin and leave none.
  */
