@@ -48,8 +48,10 @@ export async function loadEventEmailContent(params: {
     db.query.event.findFirst({
       where: eq(eventTable.id, params.eventId),
       columns: {
+        format: true,
         location: true,
         mapUrl: true,
+        recordingUrl: true,
         startsAt: true,
         endsAt: true,
         timeZone: true,
@@ -65,11 +67,13 @@ export async function loadEventEmailContent(params: {
     fromName: organizationSender(organization),
     brand: emailBrand(organization),
     timeZone: eventRow.timeZone,
+    isOnline: eventRow.format === 'online',
+    recordingUrl: eventRow.recordingUrl,
     details: {
       eventDate: formatDate(eventRow.startsAt, eventRow.timeZone),
       // Named, because a recipient's own clock may differ from the event's.
       eventTime: `${formatTime(eventRow.startsAt, eventRow.timeZone)} - ${formatTime(eventRow.endsAt, eventRow.timeZone)} (${timeZoneName(eventRow.timeZone, eventRow.startsAt)})`,
-      eventLocation: eventRow.location,
+      eventLocation: eventRow.location ?? 'Online',
       directionsUrl:
         eventRow.mapUrl ||
         (eventRow.location
@@ -96,6 +100,11 @@ export type EventEmailContent = NonNullable<
 /** The value encoded in a card's QR, same as the wallpaper download. */
 export function publicCardUrl(cardSlug: string) {
   return `${env.BASE_URL}/c/${cardSlug}`;
+}
+
+/** The attendee's personal join link to an online event. */
+export function eventJoinUrl(eventId: string, joinToken: string) {
+  return `${env.BASE_URL}${ROUTES.EVENTS.JOIN(eventId, joinToken)}`;
 }
 
 export function qrTicketImageUrl(cardSlug: string, version: number) {

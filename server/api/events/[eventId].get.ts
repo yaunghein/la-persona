@@ -4,10 +4,11 @@ import { EventRouteParams } from '~~/shared/contracts/event';
 
 export default defineEventHandler(async (event) => {
   const { eventId } = await parseRouteParams(event, EventRouteParams);
-  const { record, principal } = await authorizeEventAccess(
-    event,
-    eventId,
-    'event:read'
+  const access = await authorizeEventAccess(event, eventId, 'event:read');
+  return describeEvent(
+    access.record,
+    access.principal.user.id,
+    canAccessOrganization(access, 'event:update'),
+    requestTimezoneOffset(event)
   );
-  return describeEvent(record, principal.user.id, requestTimezoneOffset(event));
 });

@@ -40,6 +40,22 @@ export function eventPhase(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The personal join link opens the meeting this long before an online event starts. */
+export const JOIN_OPENS_BEFORE_MS = 15 * 60 * 1000;
+
+export type JoinPhase = 'not_started' | 'live' | 'ended';
+
+export function joinPhase(
+  startsAt: Date | string,
+  endsAt: Date | string,
+  now = Date.now()
+): JoinPhase {
+  if (asDate(endsAt).getTime() < now) return 'ended';
+  if (asDate(startsAt).getTime() - JOIN_OPENS_BEFORE_MS > now)
+    return 'not_started';
+  return 'live';
+}
+
 /** Check-in opens at midnight in the event's zone on the start day and closes when the event ends. */
 export function checkInPhase(
   startsAt: Date | string,

@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import type { FormErrorEvent } from '@nuxt/ui';
 import { format, parseISO } from 'date-fns';
 import { z } from 'zod';
-import type { EventDTO } from '~~/shared/contracts/event';
+import type { EventDTO, EventManageFields } from '~~/shared/contracts/event';
 import type { FormDraftField } from '~/features/form/utils/form-question-drafts';
 import { publicEventAbsoluteUrl } from '~~/shared/utils/routes';
 import {
@@ -34,7 +34,7 @@ type DraftEventMedia = EventMediaItem & {
 
 // Two steps: the event's details, then its registration questions.
 const props = defineProps<{
-  event?: EventDTO | null;
+  event?: (EventDTO & Partial<EventManageFields>) | null;
   /** The organization's zone, which a new event takes. */
   timeZone?: string;
   /** Answers exist, so a saved question's type is locked. */
@@ -52,12 +52,22 @@ const { organizationSlug } = useOrganizationSlug();
 const queryClient = useQueryClient();
 const toast = useToast();
 
+const optionalHttpsLink = (message: string) =>
+  z
+    .string()
+    .trim()
+    .pipe(z.union([z.literal(''), z.url({ protocol: /^https$/, message })]));
+
 function buildEventFormSchema(allowPast: boolean) {
   return z
     .object({
       title: z.string().trim().min(1, 'Event name is required'),
       description: z.string().trim().optional().or(z.literal('')),
-      location: z.string().trim().min(1, 'Location is required'),
+      format: z.enum(['in_person', 'online']),
+      location: z.string().trim(),
+      meetingUrl: optionalHttpsLink('Enter a valid https meeting link'),
+      recordingUrl: optionalHttpsLink('Enter a valid https recording link'),
+      recordingVisibility: z.enum(['registered', 'public']),
       mapUrl: z
         .string()
         .trim()
@@ -84,6 +94,20 @@ function buildEventFormSchema(allowPast: boolean) {
       fields: z.array(z.custom<FormDraftField>()),
     })
     .superRefine((value, ctx) => {
+      if (value.format === 'in_person' && !value.location) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['location'],
+          message: 'Location is required',
+        });
+      }
+      if (value.format === 'online' && !value.meetingUrl) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['meetingUrl'],
+          message: 'Meeting link is required',
+        });
+      }
       if (
         !isEventDateValue(value.date) ||
         !isEventTimeValue(value.startTime) ||
@@ -150,7 +174,11 @@ const {
   () => ({
     title: '',
     description: '',
+    format: 'in_person',
     location: '',
+    meetingUrl: '',
+    recordingUrl: '',
+    recordingVisibility: 'registered',
     mapUrl: '',
     date: '',
     startTime: '18:00',
@@ -169,6 +197,17 @@ const hasUnsavedChanges = computed(
     cover.value?.source === 'local' ||
     photos.value.some((item) => item.source === 'local')
 );
+
+const formatOptions = [
+  { label: 'In person', value: 'in_person' },
+  { label: 'Online', value: 'online' },
+];
+const recordingVisibilityOptions = [
+  { label: 'Registered people only', value: 'registered' },
+  { label: 'Everyone', value: 'public' },
+];
+// Attendees already hold a QR ticket or a join link for the saved format.
+const isFormatLocked = computed(() => !!props.event?.hasRegistrations);
 
 const timeOptions = computed(() =>
   eventTimeOptions([state.startTime, state.endTime])
@@ -281,7 +320,7 @@ function setMedia(next: {
   photos.value = next.photos;
 }
 
-function hydrateFromEvent(event: EventDTO) {
+function hydrateFromEvent(event: EventDTO & Partial<EventManageFields>) {
   if (hydratedMediaEventId.value !== event.id) {
     setMedia({
       cover: remoteDraft(event.coverUrl),
@@ -292,7 +331,11 @@ function hydrateFromEvent(event: EventDTO) {
   hydrate({
     title: event.title,
     description: event.description ?? '',
-    location: event.location,
+    format: event.format,
+    location: event.location ?? '',
+    meetingUrl: event.meetingUrl ?? '',
+    recordingUrl: event.recordingUrl ?? '',
+    recordingVisibility: event.recordingVisibility,
     mapUrl: event.mapUrl ?? '',
     date: zonedDateValue(event.startsAt, event.timeZone),
     startTime: zonedTimeValue(event.startsAt, event.timeZone),
@@ -940,27 +983,99 @@ async function copyEventLink() {
           <UiTimeZoneField v-model="state.timeZone" />
         </UFormField>
 
-        <UFormField label="Location" name="location" :class="formFieldClass">
-          <UInput
-            v-model="state.location"
-            placeholder="Venue address"
+        <UFormField
+          label="Format"
+          name="format"
+          :help="
+            isFormatLocked
+              ? 'People have registered, so the format can’t\u00A0change.'
+              : undefined
+          "
+          :class="formFieldClass"
+        >
+          <USelect
+            v-model="state.format"
+            :items="formatOptions"
+            value-key="value"
+            color="neutral"
             class="w-full"
-            :ui="inputUi"
+            :disabled="isFormatLocked"
+            :ui="selectUi"
           />
         </UFormField>
 
-        <UFormField
-          label="Google Maps link"
-          name="mapUrl"
-          :class="formFieldClass"
-        >
-          <UInput
-            v-model="state.mapUrl"
-            type="url"
-            class="w-full"
-            :ui="inputUi"
-          />
-        </UFormField>
+        <template v-if="state.format === 'in_person'">
+          <UFormField label="Location" name="location" :class="formFieldClass">
+            <UInput
+              v-model="state.location"
+              placeholder="Venue address"
+              class="w-full"
+              :ui="inputUi"
+            />
+          </UFormField>
+
+          <UFormField
+            label="Google Maps link"
+            name="mapUrl"
+            :class="formFieldClass"
+          >
+            <UInput
+              v-model="state.mapUrl"
+              type="url"
+              class="w-full"
+              :ui="inputUi"
+            />
+          </UFormField>
+        </template>
+
+        <template v-else>
+          <UFormField
+            label="Meeting link"
+            name="meetingUrl"
+            help="Zoom, Google Meet or any other link. Only registered people get it, through their own join&nbsp;link."
+            :class="formFieldClass"
+          >
+            <UInput
+              v-model="state.meetingUrl"
+              type="url"
+              placeholder="https://"
+              class="w-full"
+              :ui="inputUi"
+            />
+          </UFormField>
+
+          <template v-if="isEdit">
+            <UFormField
+              label="Recording link"
+              name="recordingUrl"
+              help="Shown after the event, and sent in the after-event&nbsp;email."
+              :class="formFieldClass"
+            >
+              <UInput
+                v-model="state.recordingUrl"
+                type="url"
+                placeholder="https://"
+                class="w-full"
+                :ui="inputUi"
+              />
+            </UFormField>
+
+            <UFormField
+              label="Who can see the recording"
+              name="recordingVisibility"
+              :class="formFieldClass"
+            >
+              <USelect
+                v-model="state.recordingVisibility"
+                :items="recordingVisibilityOptions"
+                value-key="value"
+                color="neutral"
+                class="w-full"
+                :ui="selectUi"
+              />
+            </UFormField>
+          </template>
+        </template>
 
         <div class="flex flex-col gap-3">
           <p class="text-sm font-medium text-ink">Capacity</p>

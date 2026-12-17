@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import type { EventListItemDTO } from '~~/shared/contracts/event';
+import {
+  eventDisplayTimeZone,
+  eventPlace,
+  type EventListItemDTO,
+} from '~~/shared/contracts/event';
 import { registrationBlockReason } from '~~/shared/utils/event-datetime';
 import {
   formatZonedTime,
   formatZonedWeekdayDate,
+  timeZoneName,
   viewerTimeZoneSuffix,
 } from '~~/shared/utils/time-zone';
 import { eventGalleryImages } from '~~/shared/utils/event-media';
@@ -25,7 +30,8 @@ const galleryImages = computed(() => {
 
 const details = computed(() => {
   if (!props.event) return [];
-  const { startsAt, endsAt, timeZone } = props.event;
+  const { startsAt, endsAt, format } = props.event;
+  const timeZone = eventDisplayTimeZone(props.event);
 
   return [
     {
@@ -34,11 +40,15 @@ const details = computed(() => {
     },
     {
       label: 'Time',
-      value: `${formatZonedTime(startsAt, timeZone)} – ${formatZonedTime(endsAt, timeZone)}${viewerTimeZoneSuffix(startsAt, timeZone)}`,
+      value: `${formatZonedTime(startsAt, timeZone)} – ${formatZonedTime(endsAt, timeZone)}${
+        format === 'online'
+          ? ` (${timeZoneName(timeZone, startsAt)})`
+          : viewerTimeZoneSuffix(startsAt, timeZone)
+      }`,
     },
     {
       label: 'Location',
-      value: props.event.location,
+      value: eventPlace(props.event),
       href: props.event.mapUrl || undefined,
     },
   ];
@@ -56,7 +66,8 @@ function registrationBlock(event: EventListItemDTO) {
 
 function closedLabel(event: EventListItemDTO) {
   if (event.viewerRegistrationStatus === 'pending') return 'Pending';
-  if (event.viewerRegistrationStatus === 'checked_in') return 'Checked in';
+  if (event.viewerRegistrationStatus === 'checked_in')
+    return event.format === 'online' ? 'Joined' : 'Checked in';
   if (event.viewerRegistrationStatus === 'registered') return 'Registered';
 
   const block = registrationBlock(event);

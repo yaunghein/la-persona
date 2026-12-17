@@ -4,6 +4,7 @@ import {
   emailsTo,
   expectError,
   givePersonalCard,
+  latestEmail,
   latestEmailHtml,
   setEmailDown,
   sql,
@@ -1553,5 +1554,363 @@ test.describe('Part 4.12: Thakhin activity', () => {
       expect((await M.api.get(path)).status()).toBe(404);
       expect((await anonymous.get(path)).status()).toBe(404);
     }
+  });
+});
+
+const MEETING_URL = 'https://meet.example.com/yangon-devs';
+const RECORDING_URL = 'https://video.example.com/yangon-devs';
+
+function onlineEvent(
+  organizer: Person,
+  community: Community,
+  options: Parameters<typeof createEvent>[2] = {}
+) {
+  return createEvent(organizer, community, {
+    format: 'online',
+    meetingUrl: MEETING_URL,
+    ...options,
+  });
+}
+
+/** Every field an event edit sends; `changes` win. */
+async function editEvent(
+  organizer: Person,
+  eventId: string,
+  changes: Record<string, unknown>
+) {
+  const detail = await (
+    await organizer.api.get(`/api/events/${eventId}`)
+  ).json();
+  return organizer.api.patch(`/api/events/${eventId}`, {
+    data: {
+      title: detail.title,
+      format: detail.format,
+      location: detail.location ?? undefined,
+      meetingUrl: detail.meetingUrl ?? '',
+      recordingUrl: detail.recordingUrl ?? '',
+      recordingVisibility: detail.recordingVisibility,
+      startsAt: detail.startsAt,
+      endsAt: detail.endsAt,
+      capacity: detail.capacity,
+      coverUrl: 'events/cover.jpg',
+      photoUrls: [],
+      registrationMode: detail.registrationMode,
+      approvalMode: detail.approvalMode,
+      ...changes,
+    },
+  });
+}
+
+async function joinTokenOf(eventId: string, person: Person) {
+  const [row] = await sql<{ join_token: string }>(
+    `select join_token from event_registration where event_id = $1 and user_id = $2`,
+    [eventId, person.userId]
+  );
+  return row!.join_token;
+}
+
+function openJoinLink(person: Person, joinToken: string) {
+  return person.api.get(`/api/public/event-join-links/${joinToken}`);
+}
+
+function joinEvent(person: Person, joinToken: string) {
+  return person.api.post(`/api/public/event-join-links/${joinToken}/joins`);
+}
+
+test.describe('Part 4.13: Online events', () => {
+  test('4.13.1 create and validation', async ({ world }) => {
+    const { community, O } = await createCommunity(world);
+    const create = (data: Record<string, unknown>) =>
+      O.api.post(`/api/organizations/${community.slug}/events`, {
+        data: {
+          title: 'Webinar',
+          startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+          endsAt: new Date(Date.now() + 90_000_000).toISOString(),
+          capacity: null,
+          coverUrl: 'events/cover.jpg',
+          photoUrls: [],
+          ...data,
+        },
+      });
+    const missing = await create({ format: 'online' });
+    await expectError(missing, 400);
+    expect(await missing.text()).toContain('meetingUrl');
+    await expectError(
+      await create({
+        format: 'online',
+        meetingUrl: 'http://meet.example.com/x',
+      }),
+      400
+    );
+
+    const event = await onlineEvent(O, community);
+    const [row] = await sql(
+      `select format, location, meeting_url from event where id = $1`,
+      [event.id]
+    );
+    expect(row).toEqual({
+      format: 'online',
+      location: null,
+      meeting_url: MEETING_URL,
+    });
+    const detail = await (await O.api.get(`/api/events/${event.id}`)).json();
+    expect(detail.meetingUrl).toBe(MEETING_URL);
+
+    const inPerson = await createEvent(O, community);
+    const [inPersonRow] = await sql(
+      `select format, location from event where id = $1`,
+      [inPerson.id]
+    );
+    expect(inPersonRow).toEqual({ format: 'in_person', location: 'Yangon' });
+  });
+
+  test('4.13.2 the meeting link stays private', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    const event = await onlineEvent(O, community);
+    expect((await register(M, event.id)).status()).toBe(201);
+
+    await waitForEmail(M.email, "You're registered");
+    const email = await latestEmail(M.email, "You're registered");
+    const joinToken = await joinTokenOf(event.id, M);
+    expect(email.html).toContain(`/events/${event.id}/join/${joinToken}`);
+    expect(email.html).not.toContain(MEETING_URL);
+    expect(email.attachments).toBe(0);
+
+    const visitor = (await world.anonymous()).request;
+    for (const response of [
+      await M.api.get(`/api/events/${event.id}`),
+      await M.api.get(`/api/organizations/${community.slug}/events`),
+      await visitor.get(`/api/public/events/${event.id}`),
+    ]) {
+      expect(response.status()).toBe(200);
+      expect(await response.text()).not.toContain(MEETING_URL);
+    }
+  });
+
+  test('4.13.3 personal join link', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    const X = await world.person('outsider');
+    const event = await onlineEvent(O, community);
+    await register(M, event.id);
+    const joinToken = await joinTokenOf(event.id, M);
+
+    const before = await openJoinLink(X, joinToken);
+    const link = await before.json();
+    expect(link.phase).toBe('not_started');
+    // The join page runs its countdown on this time, not the device clock.
+    expect(Math.abs(Date.parse(link.serverTime) - Date.now())).toBeLessThan(
+      60_000
+    );
+    expect(await before.text()).not.toContain(MEETING_URL);
+    await expectError(
+      await joinEvent(X, joinToken),
+      409,
+      'This event has not started yet.'
+    );
+
+    await scheduleEvent(event.id, 'live');
+    expect((await (await openJoinLink(X, joinToken)).json()).phase).toBe(
+      'live'
+    );
+    expect((await registrationOf(event.id, M))?.status).toBe('registered');
+
+    const joined = await joinEvent(X, joinToken);
+    expect(joined.status(), await joined.text()).toBe(201);
+    expect((await joined.json()).meetingUrl).toBe(MEETING_URL);
+    const first = await registrationOf(event.id, M);
+    expect(first?.status).toBe('checked_in');
+    expect(first?.checked_in_at).toBeTruthy();
+
+    expect((await joinEvent(X, joinToken)).status()).toBe(201);
+    expect((await registrationOf(event.id, M))?.checked_in_at).toEqual(
+      first?.checked_in_at
+    );
+
+    const csv = await O.api.get(
+      `/api/events/${event.id}/registrations?roster=registered`,
+      { headers: { accept: 'text/csv' } }
+    );
+    expect(csv.status()).toBe(200);
+    const [header, ...rows] = (await csv.text()).trim().split(/\r?\n/);
+    expect(header).toContain('"Joined at"');
+    expect(header).not.toContain('Walk-in');
+    expect(rows.find((row) => row.includes(M.email))).toContain('"Joined"');
+
+    await scheduleEvent(event.id, 'past');
+    expect((await (await openJoinLink(X, joinToken)).json()).phase).toBe(
+      'ended'
+    );
+    await expectError(
+      await joinEvent(X, joinToken),
+      409,
+      'This event has ended.'
+    );
+    await expectError(await joinEvent(X, 'not-a-real-join-token'), 404);
+  });
+
+  test("4.13.4 pending registrations can't join", async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    const event = await onlineEvent(O, community, { approvalMode: 'manual' });
+    await register(M, event.id);
+    await scheduleEvent(event.id, 'live');
+    await expectError(
+      await joinEvent(M, await joinTokenOf(event.id, M)),
+      409,
+      'Your registration is not confirmed yet.'
+    );
+    expect((await registrationOf(event.id, M))?.status).toBe('pending');
+  });
+
+  test('4.13.5 format lock', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    const event = await onlineEvent(O, community, { approvalMode: 'manual' });
+    await register(M, event.id);
+    await expectError(
+      await editEvent(O, event.id, {
+        format: 'in_person',
+        location: 'Hledan',
+      }),
+      409,
+      "People have registered, so the event's format can't change."
+    );
+    const [locked] = await sql(
+      `select format, meeting_url from event where id = $1`,
+      [event.id]
+    );
+    expect(locked).toEqual({ format: 'online', meeting_url: MEETING_URL });
+
+    const empty = await onlineEvent(O, community);
+    const switched = await editEvent(O, empty.id, {
+      format: 'in_person',
+      location: 'Hledan',
+    });
+    expect(switched.status(), await switched.text()).toBe(200);
+    const [row] = await sql(
+      `select format, location, meeting_url from event where id = $1`,
+      [empty.id]
+    );
+    expect(row).toEqual({
+      format: 'in_person',
+      location: 'Hledan',
+      meeting_url: null,
+    });
+  });
+
+  test('4.13.6 door tools are off', async ({ world }) => {
+    const { community, O, M, VOL } = await yangonDevs(world);
+    const X = await world.person('outsider');
+    const event = await onlineEvent(O, community);
+    await register(M, event.id);
+    await scheduleEvent(event.id, 'live');
+    const slug = (await communityCard(community, M))!.slug;
+
+    for (const response of [
+      await checkIn(VOL, event.id, slug),
+      await VOL.api.get(`/api/events/${event.id}/tickets/${slug}`),
+      await VOL.api.post(`/api/events/${event.id}/walk-ins`, {
+        data: { name: 'Guest One' },
+      }),
+      await X.api.post(`/api/events/${event.id}/walk-in-registrations`, {
+        data: {},
+      }),
+      await broadcast(O, event.id, 'reminder'),
+    ]) {
+      await expectError(response, 409, 'This is an online event.');
+    }
+    expect((await registrationOf(event.id, M))?.status).toBe('registered');
+    expect(await registrationOf(event.id, X)).toBeNull();
+    const [walkIns] = await sql(
+      `select count(*)::int as count from event_registration where event_id = $1 and user_id is null`,
+      [event.id]
+    );
+    expect(walkIns!.count).toBe(0);
+    const [sent] = await sql(
+      `select reminder_email_sent_at from event where id = $1`,
+      [event.id]
+    );
+    expect(sent!.reminder_email_sent_at).toBeNull();
+  });
+
+  test('4.13.7 recording', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    const X = await world.person('outsider');
+    const event = await onlineEvent(O, community);
+    await register(M, event.id);
+    const saved = await editEvent(O, event.id, {
+      recordingUrl: RECORDING_URL,
+      recordingVisibility: 'registered',
+    });
+    expect(saved.status(), await saved.text()).toBe(200);
+    const recordingFor = async (person: Person) =>
+      (await (await person.api.get(`/api/public/events/${event.id}`)).json())
+        .recordingUrl;
+
+    expect(await recordingFor(M)).toBeNull();
+    await scheduleEvent(event.id, 'past');
+    expect(await recordingFor(M)).toBe(RECORDING_URL);
+    expect(await recordingFor(X)).toBeNull();
+
+    await sql(
+      `update event set recording_visibility = 'public' where id = $1`,
+      [event.id]
+    );
+    expect(await recordingFor(X)).toBe(RECORDING_URL);
+  });
+
+  test('4.13.8 after-event email', async ({ world }) => {
+    const { community, O, M, VOL } = await yangonDevs(world);
+    const event = await onlineEvent(O, community);
+    await register(M, event.id);
+    await register(VOL, event.id);
+    await scheduleEvent(event.id, 'live');
+    expect((await joinEvent(M, await joinTokenOf(event.id, M))).status()).toBe(
+      201
+    );
+    await editEvent(O, event.id, { recordingUrl: RECORDING_URL });
+    await scheduleEvent(event.id, 'past');
+
+    const sent = await broadcast(O, event.id, 'after_event');
+    expect(sent.status(), await sent.text()).toBe(202);
+    expect((await sent.json()).recipientCount).toBe(2);
+
+    await waitForEmail(VOL.email, 'Thanks for being part of');
+    const email = await latestEmail(VOL.email, 'Thanks for being part of');
+    expect(email.html).toContain(RECORDING_URL);
+    expect(email.html).not.toContain('Stay Connected');
+  });
+
+  test('4.13.9 automatic reminders', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    const tomorrow = await onlineEvent(O, community);
+    const soon = await onlineEvent(O, community);
+    const inPerson = await createEvent(O, community);
+    for (const event of [tomorrow, soon, inPerson]) {
+      await register(M, event.id);
+    }
+    const startIn = (eventId: string, minutes: number) =>
+      sql(
+        `update event set starts_at = now() + make_interval(mins => $2), ends_at = now() + make_interval(mins => $2 + 120) where id = $1`,
+        [eventId, minutes]
+      );
+    await startIn(tomorrow.id, 20 * 60);
+    await startIn(inPerson.id, 20 * 60);
+    await startIn(soon.id, 10);
+
+    const run = await O.api.get('/_nitro/tasks/events:send-online-reminders');
+    test.skip(run.status() === 404, 'Nitro tasks are only exposed in dev');
+    const daySubject = `Reminder: ${tomorrow.title} is tomorrow`;
+    const startSubject = `${soon.title} starts in 15 minutes`;
+    await waitForEmail(M.email, daySubject);
+    await waitForEmail(M.email, startSubject);
+    expect(await emailsTo(M.email, `${inPerson.title} is tomorrow`)).toBe(0);
+    expect((await latestEmail(M.email, startSubject)).html).toContain(
+      `/events/${soon.id}/join/${await joinTokenOf(soon.id, M)}`
+    );
+
+    expect(
+      (await O.api.get('/_nitro/tasks/events:send-online-reminders')).status()
+    ).toBe(200);
+    expect(await emailsTo(M.email, daySubject)).toBe(1);
+    expect(await emailsTo(M.email, startSubject)).toBe(1);
   });
 });

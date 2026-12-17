@@ -123,6 +123,9 @@ export async function personalSpace(person: Person) {
 }
 
 type EventOptions = {
+  /** Online events need `meetingUrl`; their `location` is ignored. */
+  format?: 'in_person' | 'online';
+  meetingUrl?: string;
   capacity?: number | null;
   registrationMode?: 'open' | 'closed' | 'invite_only';
   approvalMode?: 'everyone' | 'manual';
@@ -142,7 +145,9 @@ export async function createEvent(
     {
       data: {
         title: `Meetup ${crypto.randomUUID().slice(0, 6)}`,
+        format: options.format,
         location: 'Yangon',
+        meetingUrl: options.meetingUrl,
         startsAt: startsAt.toISOString(),
         endsAt: new Date(startsAt.getTime() + 2 * 60 * 60 * 1000).toISOString(),
         capacity: options.capacity ?? null,

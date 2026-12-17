@@ -174,6 +174,8 @@ export default defineNuxtConfig({
     scheduledTasks: {
       // Keep stored subscription statuses in sync with trial/term end dates.
       '*/10 * * * *': ['subscriptions:expire'],
+      // Online events: the 1-day and 15-minute reminders.
+      '*/5 * * * *': ['events:send-online-reminders'],
     },
     prerender: {
       // Prerendering IPX images silently aborts the build; serve them at runtime.
@@ -238,6 +240,11 @@ export default defineNuxtConfig({
     // Each one emails a magic link; a walk-in queue shares the venue's IP.
     '/api/public/events/*/registration-requests': {
       security: { rateLimiter: rateLimit(30) },
+    },
+    // Personal join links of online events; the token is the credential.
+    // Many attendees can share one office or venue network at the start.
+    '/api/public/event-join-links/**': {
+      security: { rateLimiter: rateLimit(300) },
     },
     '/api/public/form-sources/*/views': {
       security: { rateLimiter: rateLimit(300) },

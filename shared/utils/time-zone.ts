@@ -2,6 +2,8 @@
  * Calendar times (event start, interview, deadline, form close) belong to a
  * zone: the event's own, or its organization's. Read and show them in that
  * zone, never the device's, so every viewer and email sees the same wall time.
+ * One exception: pages show an online event in the viewer's own zone, because
+ * its attendees can be anywhere (`eventDisplayTimeZone`).
  */
 
 /** La Persona's home zone: new organizations start here, and platform dates (billing, back office) use it. */

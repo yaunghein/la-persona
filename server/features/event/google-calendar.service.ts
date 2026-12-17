@@ -58,6 +58,8 @@ export type GoogleCalendarEventContext = {
   organizationName: string;
   /** The attendee's QR ticket image; null when they have no card in the community. */
   qrTicketUrl: string | null;
+  /** Online events: the attendee's personal join link, never the meeting link. */
+  joinUrl: string | null;
 };
 
 export function toGoogleEventBody(
@@ -75,6 +77,8 @@ export function toGoogleEventBody(
           ? `<br><a href="${escapeHtml(row.mapUrl)}">Get directions</a>`
           : ''
       }`,
+    context.joinUrl &&
+      `💻 <a href="${escapeHtml(context.joinUrl)}">Join online</a><br>The link works from 15 minutes before the start.`,
     context.qrTicketUrl &&
       `🎟 <a href="${escapeHtml(context.qrTicketUrl)}">Your QR ticket</a><br>Show it at the entrance to check in.`,
     `<a href="${eventUrl}">View event on LA PERSONA</a>`,
@@ -83,7 +87,7 @@ export function toGoogleEventBody(
   return {
     summary: row.title,
     description: sections.filter(Boolean).join('<br><br>'),
-    location: row.location,
+    location: context.joinUrl ?? row.location,
     start: { dateTime: row.startsAt.toISOString() },
     end: { dateTime: row.endsAt.toISOString() },
     source: { title: 'LA PERSONA', url: eventUrl },

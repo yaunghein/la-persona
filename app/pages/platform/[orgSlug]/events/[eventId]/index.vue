@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { format } from 'date-fns';
-import type {
-  CommunityEventDetailData,
-  CommunityEventDetailTab,
-  EventAttendee,
-  EventBroadcastKind,
+import {
+  eventDisplayTimeZone,
+  eventPlace,
+  type CommunityEventDetailData,
+  type CommunityEventDetailTab,
+  type EventAttendee,
+  type EventBroadcastKind,
 } from '~~/shared/contracts/event';
 import {
   publicEventAbsoluteUrl,
@@ -17,6 +19,7 @@ import {
   formatEventDateTimeRange,
 } from '~~/shared/utils/event-datetime';
 import {
+  timeZoneName,
   viewerTimeZoneSuffix,
   zonedDateValue,
 } from '~~/shared/utils/time-zone';
@@ -107,6 +110,19 @@ function declineAttendee(reason: string) {
   );
 }
 
+// Online: the viewer's own clock, named. In person: the venue's, named when it differs.
+function eventDateTime(record: NonNullable<typeof event.value>) {
+  const timeZone = eventDisplayTimeZone(record);
+  const range = formatEventDateTimeRange(
+    record.startsAt,
+    record.endsAt,
+    timeZone
+  );
+  return record.format === 'online'
+    ? `${range} (${timeZoneName(timeZone, record.startsAt)})`
+    : `${range}${viewerTimeZoneSuffix(record.startsAt, timeZone)}`;
+}
+
 const eventDetail = computed<CommunityEventDetailData | null>(() => {
   if (!event.value) return null;
 
@@ -118,12 +134,8 @@ const eventDetail = computed<CommunityEventDetailData | null>(() => {
         ? 'past'
         : 'upcoming',
     overview: {
-      dateTime: `${formatEventDateTimeRange(
-        event.value.startsAt,
-        event.value.endsAt,
-        event.value.timeZone
-      )}${viewerTimeZoneSuffix(event.value.startsAt, event.value.timeZone)}`,
-      place: event.value.location,
+      dateTime: eventDateTime(event.value),
+      place: eventPlace(event.value),
       registrationStatus: event.value.registrationMode,
       registrations: event.value.overview.registrations,
       checkedIn: event.value.overview.checkedIn,
@@ -136,11 +148,20 @@ const eventDetail = computed<CommunityEventDetailData | null>(() => {
     settings: {
       title: event.value.title,
       date: zonedDateValue(event.value.startsAt, event.value.timeZone),
-      location: event.value.location,
+      location: eventPlace(event.value),
       registration: event.value.registrationMode,
       approval: event.value.approvalMode,
     },
   };
+});
+
+const isOnline = computed(() => event.value?.format === 'online');
+
+// Online events have no Check-in tab; an old link lands on the dashboard.
+watch([isOnline, activeTab], () => {
+  if (isOnline.value && activeTab.value === 'check-in') {
+    activeTab.value = 'overview';
+  }
 });
 
 const phase = computed(() =>
@@ -274,7 +295,8 @@ async function onShare() {
 
 const broadcastRecipientCount = computed(() => {
   return (attendees.value ?? []).filter((attendee) =>
-    broadcastKind.value === 'reminder'
+    // Online after-event emails also reach people who did not join (the recording).
+    broadcastKind.value === 'reminder' || isOnline.value
       ? attendee.status === 'registered' || attendee.status === 'checked_in'
       : attendee.status === 'checked_in'
   ).length;
@@ -374,6 +396,7 @@ async function onCheckedIn() {
     :active-tab="activeTab"
     :phase="phase"
     :can-edit="canManage"
+    :is-online="isOnline"
     @back="goBack"
     @edit="onEdit"
     @share="onShare"
@@ -384,11 +407,13 @@ async function onCheckedIn() {
     <EventOverview
       v-if="activeTab === 'overview'"
       :data="eventDetail.overview"
+      :is-online="isOnline"
     />
 
     <EventAttendees
       v-else-if="activeTab === 'attendees'"
       :attendees="eventDetail.attendees"
+      :format="event?.format ?? 'in_person'"
       :allow-approve="canManage && phase !== 'past'"
       :can-manage-labels="canManage"
       :can-export="canManage"
@@ -420,6 +445,7 @@ async function onCheckedIn() {
     :attendee="profileAttendee"
     :fields="event?.fields ?? []"
     :can-edit-labels="canManage"
+    :is-online="isOnline"
     :can-review="canManage && phase !== 'past'"
     :reviewing="isReviewing"
     @approve="approveAttendee"
@@ -427,7 +453,7 @@ async function onCheckedIn() {
   />
 
   <EventCheckInScanner
-    v-if="eventDetail"
+    v-if="eventDetail && !isOnline"
     v-model:open="isScannerOpen"
     :event-id="eventId"
     :attendees="eventDetail.attendees"
@@ -440,6 +466,7 @@ async function onCheckedIn() {
     :kind="broadcastKind"
     :recipient-count="broadcastRecipientCount"
     :last-sent-at="broadcastLastSentAt"
+    :is-online="isOnline"
     :sending="isSendingBroadcast"
     @confirm="sendBroadcast(broadcastKind)"
   />

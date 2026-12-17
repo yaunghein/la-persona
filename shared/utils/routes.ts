@@ -12,6 +12,8 @@ export const ROUTES = {
   EVENTS: {
     PUBLIC: (eventId: string) => `/events/${eventId}`,
     WALK_IN: (eventId: string) => `/events/${eventId}/walk-in`,
+    JOIN: (eventId: string, joinToken: string) =>
+      `/events/${eventId}/join/${joinToken}`,
     PLATFORM_LIST: (orgSlug: string) => `${PLATFORM_ROOT}/${orgSlug}/events`,
     PLATFORM_LIST_EVENT: (orgSlug: string, eventId: string) =>
       `${PLATFORM_ROOT}/${orgSlug}/events?event=${encodeURIComponent(eventId)}`,

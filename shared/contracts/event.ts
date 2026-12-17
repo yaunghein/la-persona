@@ -25,7 +25,10 @@ import {
   EVENT_MAX_EXTRA_PHOTOS,
   isAllowedEventImageUrl,
 } from '~~/shared/utils/event-media';
-import { eventScheduleError } from '~~/shared/utils/event-datetime';
+import {
+  eventScheduleError,
+  type JoinPhase,
+} from '~~/shared/utils/event-datetime';
 import {
   objectStorageKey,
   resolveObjectStorageUrl,
@@ -34,12 +37,27 @@ import {
 export type SelectEvent = InferSelectModel<typeof event>;
 export type InsertEvent = InferInsertModel<typeof event>;
 
+export const EVENT_FORMATS = ['in_person', 'online'] as const;
+export type EventFormat = (typeof EVENT_FORMATS)[number];
+
+/** Who sees an online event's recording on its public page. */
+export const RECORDING_VISIBILITIES = ['registered', 'public'] as const;
+export type RecordingVisibility = (typeof RECORDING_VISIBILITIES)[number];
+
+/**
+ * Leaves out the meeting and recording links: members and the public page
+ * read this shape. Organizers get them as `EventManageFields`.
+ */
 export type EventDTO = Omit<
   SelectEvent,
   | 'startsAt'
   | 'endsAt'
   | 'reminderEmailSentAt'
   | 'afterEventEmailSentAt'
+  | 'dayReminderSentAt'
+  | 'startReminderSentAt'
+  | 'meetingUrl'
+  | 'recordingUrl'
   | 'createdAt'
   | 'updatedAt'
 > & {
@@ -49,6 +67,14 @@ export type EventDTO = Omit<
   afterEventEmailSentAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** Only for callers who can edit the event. */
+export type EventManageFields = {
+  meetingUrl: string | null;
+  recordingUrl: string | null;
+  /** Any registration, pending and declined included: the format is locked. */
+  hasRegistrations: boolean;
 };
 
 export type EventOrganizer = {
@@ -85,6 +111,8 @@ export type PublicEventViewer = {
   viewerRegistrationStatus: ViewerRegistrationStatus;
   /** They filled the form before signing in; the page confirms it now. */
   hasRegistrationRequest: boolean;
+  /** Their personal join link, for a confirmed registration to an online event. */
+  joinPath: string | null;
 };
 
 export type ImageDimensions = {
@@ -104,14 +132,17 @@ export type PublicEventDTO = EventDTO & {
   /** The most recent registrations, newest first. */
   attendees: PublicEventAttendee[];
   viewer: PublicEventViewer | null;
+  /** After an online event, when the organizer shares it with this viewer. */
+  recordingUrl: string | null;
   /** Keyed by the stored cover and photo values. Present before the file loads. */
   imageSizes: Record<string, ImageDimensions>;
 };
 
-export type EventListItemDTO = EventDTO & {
-  registeredCount: number;
-  viewerRegistrationStatus: ViewerRegistrationStatus;
-};
+export type EventListItemDTO = EventDTO &
+  Partial<EventManageFields> & {
+    registeredCount: number;
+    viewerRegistrationStatus: ViewerRegistrationStatus;
+  };
 
 export type AddToGoogleCalendarResult =
   | { status: 'added' | 'updated'; htmlLink: string | null }
@@ -143,10 +174,24 @@ const eventImageUrlSchema = z
   })
   .transform(objectStorageKey);
 
+const httpsLink = (message: string) =>
+  z
+    .string()
+    .trim()
+    .pipe(
+      z.union([
+        z.literal(''),
+        z.url({ protocol: /^https$/, message }).max(2048),
+      ])
+    )
+    .transform((value) => value || null);
+
 const eventBodyFields = {
   title: z.string().trim().min(1, 'Event name is required'),
   description: z.string().trim().optional().or(z.literal('')),
-  location: z.string().trim().min(1, 'Location is required'),
+  format: z.enum(EVENT_FORMATS).default('in_person'),
+  /** In-person only; required there. */
+  location: z.string().trim().optional(),
   mapUrl: z
     .string()
     .trim()
@@ -157,6 +202,10 @@ const eventBodyFields = {
       ])
     )
     .optional(),
+  /** Online only; required there. */
+  meetingUrl: httpsLink('Enter a valid https meeting link').optional(),
+  recordingUrl: httpsLink('Enter a valid https recording link').optional(),
+  recordingVisibility: z.enum(RECORDING_VISIBILITIES).default('registered'),
   startsAt: z.iso.datetime({ offset: true, message: 'Start time is required' }),
   endsAt: z.iso.datetime({ offset: true, message: 'End time is required' }),
   capacity: z.number().int().positive().nullable(),
@@ -176,10 +225,30 @@ const eventBodyFields = {
   timeZone: TimeZoneName.optional(),
 };
 
-function withSchedule<
-  T extends z.ZodType<{ startsAt: string; endsAt: string }>,
+function withEventRules<
+  T extends z.ZodType<{
+    startsAt: string;
+    endsAt: string;
+    format: EventFormat;
+    location?: string;
+    meetingUrl?: string | null;
+  }>,
 >(schema: T, allowPast: boolean) {
   return schema.superRefine((value, ctx) => {
+    if (value.format === 'in_person' && !value.location) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['location'],
+        message: 'Location is required',
+      });
+    }
+    if (value.format === 'online' && !value.meetingUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['meetingUrl'],
+        message: 'Meeting link is required',
+      });
+    }
     const message = eventScheduleError(
       new Date(value.startsAt),
       new Date(value.endsAt),
@@ -194,7 +263,7 @@ function withSchedule<
   });
 }
 
-export const CreateEventRequest = withSchedule(
+export const CreateEventRequest = withEventRules(
   z.object(eventBodyFields),
   false
 );
@@ -202,7 +271,10 @@ export const CreateEventRequest = withSchedule(
 export type CreateEventRequest = z.infer<typeof CreateEventRequest>;
 
 /** Same fields as create; past dates are allowed when editing an existing event. */
-export const UpdateEventRequest = withSchedule(z.object(eventBodyFields), true);
+export const UpdateEventRequest = withEventRules(
+  z.object(eventBodyFields),
+  true
+);
 
 export type UpdateEventRequest = z.infer<typeof UpdateEventRequest>;
 
@@ -219,6 +291,30 @@ export const AttendeeExportQuery = z.object({
 });
 
 export type AttendeeExportQuery = z.infer<typeof AttendeeExportQuery>;
+
+export const EventJoinLinkParams = z.object({
+  joinToken: z.string().trim().min(1).max(64),
+});
+
+/** What the personal join link page shows. Never carries the meeting link. */
+export type EventJoinLink = {
+  event: {
+    id: string;
+    title: string;
+    coverUrl: string;
+    startsAt: string;
+    endsAt: string;
+    timeZone: string;
+    organizerName: string;
+  };
+  phase: JoinPhase;
+  /** Only once the event has ended. */
+  recordingUrl: string | null;
+  /** Lets the page correct for a wrong device clock. */
+  serverTime: string;
+};
+
+export type EventJoinResult = { meetingUrl: string };
 
 export const RegistrationRouteParams = z.object({
   registrationId: z.string().trim().min(1),
@@ -417,12 +513,14 @@ export type EventAttendee = {
 };
 
 export function attendeeStatusLabel(
-  attendee: Pick<EventAttendee, 'status' | 'checkedInAt'>
+  attendee: Pick<EventAttendee, 'status' | 'checkedInAt'>,
+  format: EventFormat
 ) {
   if (attendee.status === 'checked_in') {
+    const label = format === 'online' ? 'Joined' : 'Checked-in';
     return attendee.checkedInAt
-      ? `Checked-in at ${formatTimeLabel(attendee.checkedInAt)}`
-      : 'Checked-in';
+      ? `${label} at ${formatTimeLabel(attendee.checkedInAt)}`
+      : label;
   }
   if (attendee.status === 'pending') return 'Pending approval';
   if (attendee.status === 'declined') return 'Declined';
@@ -485,6 +583,7 @@ export type CommunityEvent = {
   dateLabel: string;
   location: string;
   imageUrl: string;
+  format: EventFormat;
   status: CommunityEventStatus;
   description: string;
   startsAt: string;
@@ -522,9 +621,10 @@ export function toCommunityEvent(event: EventListItemDTO): CommunityEvent {
   return {
     id: event.id,
     title: event.title,
-    dateLabel: formatZonedDate(event.startsAt, event.timeZone),
-    location: event.location,
+    dateLabel: formatZonedDate(event.startsAt, eventDisplayTimeZone(event)),
+    location: eventPlace(event),
     imageUrl: resolveObjectStorageUrl(event.coverUrl),
+    format: event.format,
     status: eventStatus(event.endsAt),
     description: event.description ?? '',
     startsAt: event.startsAt,
@@ -540,4 +640,21 @@ export function toCommunityEvent(event: EventListItemDTO): CommunityEvent {
     registeredCount: event.registeredCount,
     viewerRegistrationStatus: event.viewerRegistrationStatus,
   };
+}
+
+/** The venue, or "Online". */
+export function eventPlace(event: Pick<EventDTO, 'format' | 'location'>) {
+  return event.format === 'online' ? 'Online' : (event.location ?? '');
+}
+
+/**
+ * The zone to show an event's times in. Online: the viewer's own, in the
+ * browser (the server render falls back to the event's). In person: the venue's.
+ */
+export function eventDisplayTimeZone(
+  event: Pick<EventDTO, 'format' | 'timeZone'>
+) {
+  return event.format === 'online' && 'window' in globalThis
+    ? Intl.DateTimeFormat().resolvedOptions().timeZone
+    : event.timeZone;
 }

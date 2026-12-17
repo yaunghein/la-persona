@@ -19,6 +19,8 @@ const props = defineProps<{
   /** Organizers approve or decline a pending registration from here. */
   canReview?: boolean;
   reviewing?: boolean;
+  /** Online events say "Joined" for a check-in. */
+  isOnline?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -49,7 +51,13 @@ const sections = computed(() => {
   if (!attendee) return [];
 
   const registration: ProfileRow[] = [
-    { label: 'Status', value: STATUS_LABELS[attendee.status] },
+    {
+      label: 'Status',
+      value:
+        props.isOnline && attendee.status === 'checked_in'
+          ? 'Joined'
+          : STATUS_LABELS[attendee.status],
+    },
     {
       label: 'Registered',
       value: attendee.registeredAt
@@ -57,7 +65,7 @@ const sections = computed(() => {
         : '—',
     },
     {
-      label: 'Checked In',
+      label: props.isOnline ? 'Joined' : 'Checked In',
       value: attendee.checkedInAt ? formatTimeLabel(attendee.checkedInAt) : '—',
     },
   ];

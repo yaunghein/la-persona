@@ -20,6 +20,11 @@ const props = defineProps<{
   /** `undefined` while the card is still loading; `null` when it has no scene. */
   splineUrl?: string | null;
   joinedAt?: string | null;
+  /** Online events: the attendee's personal join link page. */
+  joinPath?: string | null;
+  /** Online events, after they end, when the organizer shared it. */
+  recordingUrl?: string | null;
+  hasEnded?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -135,15 +140,25 @@ onBeforeUnmount(disposeSpline);
             <p
               class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase text-green"
             >
-              We'll see you&nbsp;there.
+              <template v-if="hasEnded">Thanks for&nbsp;registering.</template>
+              <template v-else>We'll see you&nbsp;there.</template>
             </p>
-            <p class="text-sm leading-normal text-ink">
+            <p v-if="hasEnded" class="text-sm leading-normal text-ink">
+              This event has&nbsp;ended.
+              <template v-if="recordingUrl">
+                The recording is ready to&nbsp;watch.
+              </template>
+            </p>
+            <p v-else class="text-sm leading-normal text-ink">
               {{
                 isEmailVerified
                   ? 'Your email has been verified and your registration is confirmed.'
                   : 'Your registration is confirmed.'
               }}
-              We look forward to seeing&nbsp;you!
+              <template v-if="joinPath">
+                We'll email you the join link again before it&nbsp;starts.
+              </template>
+              <template v-else>We look forward to seeing&nbsp;you!</template>
             </p>
           </div>
         </template>
@@ -181,6 +196,23 @@ onBeforeUnmount(disposeSpline);
       <div
         class="mx-auto flex w-full max-w-120 flex-col items-center gap-4 sm:max-w-112"
       >
+        <UButton
+          v-if="recordingUrl"
+          label="Watch Recording"
+          color="neutral"
+          block
+          :href="recordingUrl"
+          target="_blank"
+          class="h-13 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+        />
+        <UButton
+          v-else-if="joinPath && !hasEnded"
+          label="Join Event"
+          color="neutral"
+          block
+          :to="joinPath"
+          class="h-13 cursor-pointer justify-center rounded-full bg-raised px-5 text-sm font-medium text-ink hover:bg-line"
+        />
         <UButton
           v-if="canAddToGoogleCalendar"
           :label="

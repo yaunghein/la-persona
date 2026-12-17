@@ -5,10 +5,12 @@ import {
   attendeeStatusLabel,
   compareCheckedInDesc,
   type EventAttendee,
+  type EventFormat,
 } from '~~/shared/contracts/event';
 
 const props = defineProps<{
   attendees: EventAttendee[];
+  format: EventFormat;
   allowApprove?: boolean;
   /** Organizers manage and attach labels; volunteers only see them. */
   canManageLabels?: boolean;
@@ -67,7 +69,7 @@ const tabs = computed(() => [
     value: 'registered' as const,
   },
   {
-    label: `Checked-in (${tabCounts.value.checkedIn})`,
+    label: `${props.format === 'online' ? 'Joined' : 'Checked-in'} (${tabCounts.value.checkedIn})`,
     value: 'checked_in' as const,
   },
   // Only events that ever needed approval have anyone here.
@@ -119,7 +121,9 @@ const filteredAttendees = computed(() => {
       attendee.name.toLowerCase().includes(query) ||
       attendee.role.toLowerCase().includes(query) ||
       attendee.company.toLowerCase().includes(query) ||
-      attendeeStatusLabel(attendee).toLowerCase().includes(query) ||
+      attendeeStatusLabel(attendee, props.format)
+        .toLowerCase()
+        .includes(query) ||
       (attendee.email || '').toLowerCase().includes(query) ||
       (!attendee.hasEmail && 'no email'.includes(query)) ||
       (attendee.isWalkIn && 'walk-in'.includes(query))
@@ -436,7 +440,7 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
         </template>
         <template #status-cell="{ row }">
           <span v-if="row.original.item" class="text-subtle">{{
-            attendeeStatusLabel(row.original.item)
+            attendeeStatusLabel(row.original.item, format)
           }}</span>
         </template>
         <template #labels-cell="{ row }">

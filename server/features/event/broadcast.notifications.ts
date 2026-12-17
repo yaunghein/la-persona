@@ -9,6 +9,7 @@ import {
 } from '~~/server/db/schema';
 import {
   cardContactInfoUrl,
+  eventJoinUrl,
   personalContactsUrl,
   firstName,
   loadEventEmailContent,
@@ -26,6 +27,7 @@ import {
 } from '~~/server/utils/wide-event';
 import type {
   EventBroadcastKind,
+  EventFormat,
   EventRegistrationStatus,
 } from '~~/shared/contracts/event';
 
@@ -64,6 +66,7 @@ type Recipient = {
   name: string | null;
   cardSlug: string | null;
   cardFirstName: string | null;
+  joinToken: string | null;
 };
 
 function listRecipients(params: {
@@ -77,6 +80,7 @@ function listRecipients(params: {
       name: user.name,
       cardSlug: card.slug,
       cardFirstName: card.firstName,
+      joinToken: eventRegistration.joinToken,
     })
     .from(eventRegistration)
     .innerJoin(user, eq(user.id, eventRegistration.userId))
@@ -108,7 +112,7 @@ function buildProps(
     eventTitle: params.eventTitle,
     brand: content.brand,
     reason:
-      kind === 'after_event'
+      kind === 'after_event' && !content.isOnline
         ? `You received this because you checked in to ${params.eventTitle}.`
         : `You received this because you registered for ${params.eventTitle}.`,
   };
@@ -118,6 +122,8 @@ function buildProps(
       ...shared,
       afterEventImageUrl: content.images.afterEventUrl,
       contactsUrl: personalContactsUrl(),
+      isOnline: content.isOnline,
+      recordingUrl: content.recordingUrl,
     };
   }
 
@@ -187,11 +193,16 @@ export async function sendEventBroadcastEmail(
   h3Event: H3Event,
   params: {
     kind: EventBroadcastKind;
-    event: { id: string; title: string };
+    event: { id: string; title: string; format: EventFormat };
     organization: { id: string; slug: string };
   }
 ) {
   const config = BROADCASTS[params.kind];
+  // Online attendees who missed it also get the recording.
+  const statuses: EventRegistrationStatus[] =
+    params.kind === 'after_event' && params.event.format === 'online'
+      ? ['registered', 'checked_in']
+      : config.statuses;
   const [content, recipients] = await Promise.all([
     loadEventEmailContent({
       eventId: params.event.id,
@@ -200,7 +211,7 @@ export async function sendEventBroadcastEmail(
     listRecipients({
       eventId: params.event.id,
       organizationId: params.organization.id,
-      statuses: config.statuses,
+      statuses,
     }),
   ]);
   if (!content) {
@@ -226,7 +237,7 @@ export async function sendEventBroadcastEmail(
     throw createError({
       statusCode: 400,
       statusMessage:
-        params.kind === 'reminder'
+        params.kind === 'reminder' || params.event.format === 'online'
           ? 'No registered attendees to email'
           : 'No checked-in attendees to email',
     });
@@ -306,4 +317,66 @@ export async function sendEventBroadcastEmail(
     skipped,
     sentAt: sentAt.toISOString(),
   };
+}
+
+const ONLINE_REMINDER_TEMPLATE = {
+  day: 'event_online_reminder_day',
+  start: 'event_online_reminder_start',
+} as const;
+
+/**
+ * The scheduled 1-day or 15-minute reminder of an online event, with each
+ * attendee's personal join link. Called by a task, not a request, so it
+ * returns the results for the task to log.
+ */
+export async function sendOnlineReminderEmails(params: {
+  event: { id: string; title: string; organizationId: string };
+  kind: 'day' | 'start';
+}): Promise<EmailSendResult[]> {
+  const template = ONLINE_REMINDER_TEMPLATE[params.kind];
+  const [content, recipients] = await Promise.all([
+    loadEventEmailContent({
+      eventId: params.event.id,
+      organizationId: params.event.organizationId,
+    }),
+    listRecipients({
+      eventId: params.event.id,
+      organizationId: params.event.organizationId,
+      statuses: ['registered'],
+    }),
+  ]);
+  const sendable = recipients.filter((recipient) => recipient.joinToken);
+  if (!content || sendable.length === 0) return [];
+
+  const to = sendable.map((recipient) => recipient.email);
+  try {
+    const emails = await Promise.all(
+      sendable.map(async (recipient) => ({
+        to: recipient.email,
+        fromName: content.fromName,
+        subject:
+          params.kind === 'start'
+            ? `${params.event.title} starts in 15 minutes`
+            : `Reminder: ${params.event.title} is tomorrow`,
+        html: await renderEmailComponent('EventOnlineReminder', {
+          ...content.details,
+          kind: params.kind,
+          brand: content.brand,
+          reason: `You received this because you registered for ${params.event.title}.`,
+          recipientName: firstName(recipient.cardFirstName, recipient.name),
+          eventTitle: params.event.title,
+          joinUrl: eventJoinUrl(params.event.id, recipient.joinToken!),
+        }),
+      }))
+    );
+    const chunks = await sendBatchEmails(emails);
+    return chunks.map((chunk) => ({
+      ok: !chunk.error,
+      template,
+      to: chunk.to,
+      ...(chunk.error ? { error: emailErrorLabel(chunk.error) } : {}),
+    }));
+  } catch (error) {
+    return [{ ok: false, template, to, error: emailErrorLabel(error) }];
+  }
 }

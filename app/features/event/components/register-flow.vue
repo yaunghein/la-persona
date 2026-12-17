@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import type {
-  EventDTO,
-  EventOrganizer,
-  ImageDimensions,
-  PublicEventAttendee,
-  ViewerRegistrationStatus,
+import {
+  eventDisplayTimeZone,
+  eventPlace,
+  type EventDTO,
+  type EventOrganizer,
+  type ImageDimensions,
+  type PublicEventAttendee,
+  type ViewerRegistrationStatus,
 } from '~~/shared/contracts/event';
 import { useQueryClient } from '@tanstack/vue-query';
 import {
@@ -26,6 +28,8 @@ const props = withDefaults(
     event: EventDTO & {
       imageSizes?: Record<string, ImageDimensions>;
       attendees?: PublicEventAttendee[];
+      /** Public page only: an online event's recording, once it is shared. */
+      recordingUrl?: string | null;
     };
     organizer?: EventOrganizer | null;
     variant?: 'slideover' | 'page';
@@ -163,7 +167,13 @@ const registrationBlock = computed(() => {
   return block;
 });
 
+// The server render uses the event's zone; the viewer's own follows after mount.
+const displayTimeZone = computed(() =>
+  isMounted.value ? eventDisplayTimeZone(props.event) : props.event.timeZone
+);
+
 const details = computed(() => {
+  const timeZone = displayTimeZone.value;
   const rows: {
     label: string;
     value: string;
@@ -173,17 +183,17 @@ const details = computed(() => {
   }[] = [
     {
       label: 'Date',
-      value: formatZonedWeekdayDate(props.event.startsAt, props.event.timeZone),
+      value: formatZonedWeekdayDate(props.event.startsAt, timeZone),
     },
     {
       label: 'Time',
-      value: `${formatZonedTime(props.event.startsAt, props.event.timeZone)} – ${formatZonedTime(props.event.endsAt, props.event.timeZone)}`,
+      value: `${formatZonedTime(props.event.startsAt, timeZone)} – ${formatZonedTime(props.event.endsAt, timeZone)}`,
       // Always shown, so it renders on the server instead of appearing after load.
-      note: timeZoneName(props.event.timeZone, props.event.startsAt),
+      note: timeZoneName(timeZone, props.event.startsAt),
     },
     {
       label: 'Location',
-      value: props.event.location,
+      value: eventPlace(props.event),
       href: props.event.mapUrl || undefined,
     },
   ];
@@ -539,7 +549,16 @@ watch(
               class="h-13 cursor-pointer rounded-full bg-raised px-5 text-sm font-medium text-ink hover:bg-line"
             />
             <UButton
-              v-if="registrationBlock"
+              v-if="registrationBlock === 'past' && event.recordingUrl"
+              label="Watch Recording"
+              color="neutral"
+              :href="event.recordingUrl"
+              target="_blank"
+              :block="isPage"
+              class="h-13 cursor-pointer justify-center rounded-full bg-ink px-8 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+            />
+            <UButton
+              v-else-if="registrationBlock"
               :label="
                 registrationBlock === 'past'
                   ? 'Event ended'

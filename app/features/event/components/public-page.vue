@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { clearEventFormDraft } from '~/features/event/utils/event-form-draft';
-import type { PublicEventDTO } from '~~/shared/contracts/event';
+import { eventPlace, type PublicEventDTO } from '~~/shared/contracts/event';
 import {
   checkInPhase,
   registrationBlockReason,
@@ -29,13 +29,15 @@ const {
 } = await useFetch<PublicEventDTO>(() => `/api/public/events/${eventId.value}`);
 
 if (props.intent === 'walk_in') {
-  const phase = event.value
-    ? checkInPhase(
-        event.value.startsAt,
-        event.value.endsAt,
-        event.value.timeZone
-      )
-    : 'before';
+  // Online events have no door.
+  const phase =
+    event.value && event.value.format === 'in_person'
+      ? checkInPhase(
+          event.value.startsAt,
+          event.value.endsAt,
+          event.value.timeZone
+        )
+      : 'before';
   if (phase !== 'live') {
     throw createError({
       statusCode: 404,
@@ -43,6 +45,10 @@ if (props.intent === 'walk_in') {
     });
   }
 }
+
+const hasEnded = computed(
+  () => !!event.value && new Date(event.value.endsAt).getTime() < Date.now()
+);
 
 function eventPath() {
   return props.intent === 'walk_in'
@@ -55,10 +61,10 @@ usePageSeo({
     event.value?.title || (error.value ? 'Event not found' : 'Event'),
   description: () => {
     if (!event.value) return null;
-    const { location, organizer, description } = event.value;
+    const { organizer, description } = event.value;
     return truncateSeoText(
       [
-        location,
+        eventPlace(event.value),
         organizer?.name && `Hosted by ${organizer.name}`,
         description || 'Register on LA PERSONA.',
       ]
@@ -310,6 +316,9 @@ function onBlocked() {
         :website="viewerCard?.website"
         :spline-url="viewerCard?.splineUrl"
         :joined-at="viewerCard?.createdAt"
+        :join-path="viewer?.joinPath"
+        :recording-url="event.recordingUrl"
+        :has-ended="hasEnded"
         @add-to-google-calendar="addToGoogleCalendar()"
       />
 

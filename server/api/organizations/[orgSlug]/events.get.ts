@@ -4,10 +4,10 @@ import { OrganizationRouteParams } from '~~/shared/contracts/organization';
 
 export default defineEventHandler(async (event) => {
   const { orgSlug } = await parseRouteParams(event, OrganizationRouteParams);
-  const { organization, principal } = await authorizeCommunityAccess(
-    event,
-    orgSlug,
-    'event:read'
+  const access = await authorizeCommunityAccess(event, orgSlug, 'event:read');
+  return listOrganizationEvents(
+    access.organization.id,
+    access.principal.user.id,
+    canAccessOrganization(access, 'event:update')
   );
-  return listOrganizationEvents(organization.id, principal.user.id);
 });

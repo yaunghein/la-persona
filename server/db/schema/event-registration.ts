@@ -62,6 +62,9 @@ export const eventRegistration = pgTable(
     declineReason: text(),
     registeredAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     checkedInAt: timestamp({ withTimezone: true }),
+    // The secret in the attendee's personal join link for an online event.
+    // Null on rows from before online events.
+    joinToken: text().$defaultFn(() => nanoid(32)),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
@@ -75,6 +78,7 @@ export const eventRegistration = pgTable(
     ),
     index('event_registration_event_idx').on(table.eventId),
     index('event_registration_user_idx').on(table.userId),
+    uniqueIndex('event_registration_join_token_uidx').on(table.joinToken),
     check(
       'event_registration_user_or_guest_chk',
       sql`${table.userId} is not null or ${table.guestName} is not null`

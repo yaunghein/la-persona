@@ -6,6 +6,8 @@ const props = defineProps<{
   recipientCount: number;
   lastSentAt: string | null;
   sending: boolean;
+  /** Online after-event emails go to everyone registered, with the recording. */
+  isOnline?: boolean;
 }>();
 
 const emit = defineEmits<{ confirm: [] }>();
@@ -18,11 +20,17 @@ const copy = computed(() =>
         audience: 'registered',
         body: 'Each attendee gets their own email with the event details and their QR ticket.',
       }
-    : {
-        title: 'Send after-event email',
-        audience: 'checked-in',
-        body: 'Each attendee who checked in gets a thank-you email with ways to keep using their community card.',
-      }
+    : props.isOnline
+      ? {
+          title: 'Send after-event email',
+          audience: 'registered',
+          body: 'Each registered attendee gets a thank-you email with the recording, if you added one. People who did not join get it too.',
+        }
+      : {
+          title: 'Send after-event email',
+          audience: 'checked-in',
+          body: 'Each attendee who checked in gets a thank-you email with ways to keep using their community card.',
+        }
 );
 
 const lastSentLabel = computed(() =>

@@ -2,7 +2,13 @@ import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import type { H3Event } from 'h3';
 import { db } from '~~/server/db';
 import { countCountedRegistrations } from '~~/server/features/event/registration.repository';
-import { card, event as eventTable, member, user } from '~~/server/db/schema';
+import {
+  card,
+  event as eventTable,
+  eventRegistration,
+  member,
+  user,
+} from '~~/server/db/schema';
 import { findOrganizationById } from '~~/server/features/organization/community.repository';
 import { organizationSender, personSender } from '~~/server/lib/email-sender';
 import { sendEmail } from '~~/server/lib/mailer';
@@ -10,6 +16,7 @@ import { env } from '~~/env';
 import { renderQrTicketPng } from '~~/server/lib/qr-ticket-renderer';
 import {
   cardContactInfoUrl,
+  eventJoinUrl,
   firstName,
   loadEventEmailContent,
   publicCardUrl,
@@ -40,7 +47,7 @@ type EventRegistrationEmailParams = {
 async function buildEventRegistrationEmail(
   params: EventRegistrationEmailParams
 ) {
-  const [account, communityCard, content] = await Promise.all([
+  const [account, communityCard, content, registration] = await Promise.all([
     db.query.user.findFirst({
       where: eq(user.id, params.userId),
       columns: { name: true, email: true },
@@ -62,16 +69,26 @@ async function buildEventRegistrationEmail(
       eventId: params.event.id,
       organizationId: params.organization.id,
     }),
+    db.query.eventRegistration.findFirst({
+      where: eq(eventRegistration.id, params.registrationId),
+      columns: { joinToken: true },
+    }),
   ]);
 
   if (!account?.email || !communityCard || !content) return null;
 
+  // Online events send the personal join link in place of the QR ticket.
+  const joinUrl =
+    content.isOnline && registration?.joinToken
+      ? eventJoinUrl(params.event.id, registration.joinToken)
+      : null;
   return {
     to: account.email,
     fromName: content.fromName,
     cardSlug: communityCard.slug,
     qrBackgroundUrl: content.images.qrBackgroundUrl,
     props: {
+      joinUrl,
       ...content.details,
       brand: content.brand,
       reason: `You received this because you registered for ${params.event.title}.`,
@@ -93,17 +110,21 @@ async function sendAttendeeEmail(
   try {
     const [html, qrPng] = await Promise.all([
       renderEmailComponent('EventRegistration', email.props),
-      renderQrTicketPng(
-        publicCardUrl(email.cardSlug),
-        email.qrBackgroundUrl || undefined
-      ),
+      email.props.joinUrl
+        ? null
+        : renderQrTicketPng(
+            publicCardUrl(email.cardSlug),
+            email.qrBackgroundUrl || undefined
+          ),
     ]);
     await sendEmail({
       to,
       fromName: email.fromName,
       subject: `You're registered for ${email.props.eventTitle}`,
       html,
-      attachments: [{ filename: `${email.cardSlug}-qr.png`, content: qrPng }],
+      attachments: qrPng
+        ? [{ filename: `${email.cardSlug}-qr.png`, content: qrPng }]
+        : undefined,
     });
     return { ok: true, template: TEMPLATE, to };
   } catch (error) {

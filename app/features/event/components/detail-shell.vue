@@ -10,6 +10,8 @@ const props = defineProps<{
   activeTab: CommunityEventDetailTab;
   phase: EventPhase;
   canEdit?: boolean;
+  /** Online events have no door check-in, and their reminders go out on a schedule. */
+  isOnline?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -21,20 +23,24 @@ const emit = defineEmits<{
   'update:activeTab': [tab: CommunityEventDetailTab];
 }>();
 
-const tabItems: TabsItem[] = [
+const tabItems = computed<TabsItem[]>(() => [
   { label: 'Dashboard', value: 'overview' },
   { label: 'Attendees', value: 'attendees' },
-  { label: 'Check-in', value: 'check-in' },
-];
+  ...(props.isOnline ? [] : [{ label: 'Check-in', value: 'check-in' }]),
+]);
 
 const eventActions = computed<DropdownMenuItem[][]>(() => [
   [
-    {
-      label: 'Send Reminder Email',
-      icon: 'i-lucide-bell',
-      disabled: props.phase === 'past',
-      onSelect: () => emit('send-email', 'reminder'),
-    },
+    ...(props.isOnline
+      ? []
+      : [
+          {
+            label: 'Send Reminder Email',
+            icon: 'i-lucide-bell',
+            disabled: props.phase === 'past',
+            onSelect: () => emit('send-email', 'reminder'),
+          },
+        ]),
     {
       label: 'Send After-Event Email',
       icon: 'i-lucide-mail-check',

@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lte } from 'drizzle-orm';
 import { db } from '~~/server/db';
 import { event, organization } from '~~/server/db/schema';
 import type {
@@ -6,10 +6,18 @@ import type {
   InsertEvent,
   SelectEvent,
 } from '~~/shared/contracts/event';
+import { JOIN_OPENS_BEFORE_MS } from '~~/shared/utils/event-datetime';
 
 export function toEventDTO(row: SelectEvent): EventDTO {
+  const {
+    meetingUrl: _meetingUrl,
+    recordingUrl: _recordingUrl,
+    dayReminderSentAt: _dayReminderSentAt,
+    startReminderSentAt: _startReminderSentAt,
+    ...rest
+  } = row;
   return {
-    ...row,
+    ...rest,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
     reminderEmailSentAt: row.reminderEmailSentAt?.toISOString() ?? null,
@@ -78,3 +86,42 @@ export const findEventById = async (id: string) => {
   const [row] = await db.select().from(event).where(eq(event.id, id)).limit(1);
   return row ?? null;
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Marks the online events whose 1-day or 15-minute reminder is due and returns
+ * them. Marking first means each reminder goes out once, on any instance.
+ * A window the task missed is skipped, not sent late.
+ */
+export async function claimDueOnlineReminders(
+  kind: 'day' | 'start',
+  now: Date
+) {
+  const column =
+    kind === 'day' ? event.dayReminderSentAt : event.startReminderSentAt;
+  const joinOpens = new Date(now.getTime() + JOIN_OPENS_BEFORE_MS);
+  // day: starts in (15 min, 24 h]. start: starts in (0, 15 min].
+  const [after, upTo] =
+    kind === 'day'
+      ? [joinOpens, new Date(now.getTime() + DAY_MS)]
+      : [now, joinOpens];
+  return db
+    .update(event)
+    .set(
+      kind === 'day' ? { dayReminderSentAt: now } : { startReminderSentAt: now }
+    )
+    .where(
+      and(
+        eq(event.format, 'online'),
+        isNull(column),
+        gt(event.startsAt, after),
+        lte(event.startsAt, upTo)
+      )
+    )
+    .returning({
+      id: event.id,
+      title: event.title,
+      organizationId: event.organizationId,
+    });
+}

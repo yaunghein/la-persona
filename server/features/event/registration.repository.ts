@@ -19,6 +19,7 @@ import {
   eventRegistration,
   eventRegistrationRequest,
   member,
+  organization,
   card,
   registrationLabel,
   user,
@@ -658,6 +659,22 @@ export async function findRegistrationById(registrationId: string) {
   return row ?? null;
 }
 
+/** The registration behind a personal join link, with its event. */
+export async function findRegistrationWithEventByJoinToken(joinToken: string) {
+  const [row] = await db
+    .select({
+      registration: eventRegistration,
+      event,
+      organizationName: organization.name,
+    })
+    .from(eventRegistration)
+    .innerJoin(event, eq(event.id, eventRegistration.eventId))
+    .innerJoin(organization, eq(organization.id, event.organizationId))
+    .where(eq(eventRegistration.joinToken, joinToken))
+    .limit(1);
+  return row ?? null;
+}
+
 /** Declines a registration still waiting for approval; `null` once it was decided. */
 export async function declinePendingRegistration(
   registrationId: string,
@@ -674,6 +691,16 @@ export async function declinePendingRegistration(
     )
     .returning();
   return updated ?? null;
+}
+
+/** The events, of those given, with any registration at all (pending and declined included). */
+export async function listEventIdsWithRegistrations(eventIds: string[]) {
+  if (eventIds.length === 0) return new Set<string>();
+  const rows = await db
+    .selectDistinct({ eventId: eventRegistration.eventId })
+    .from(eventRegistration)
+    .where(inArray(eventRegistration.eventId, eventIds));
+  return new Set(rows.map((row) => row.eventId));
 }
 
 /** Any registration, whatever its status, has answers tied to the event's questions. */

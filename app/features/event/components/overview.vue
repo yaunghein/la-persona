@@ -25,14 +25,24 @@ ChartJS.register(
 
 const props = defineProps<{
   data: EventDetailOverview;
+  /** Online events count joins in place of check-ins. */
+  isOnline?: boolean;
 }>();
 
 const metrics = computed(() => [
   { label: 'Registrations', value: props.data.registrations },
-  { label: 'Checked-In', value: props.data.checkedIn },
+  {
+    label: props.isOnline ? 'Joined' : 'Checked-In',
+    value: props.data.checkedIn,
+  },
   { label: 'Attendance Rate', value: props.data.attendanceRate },
-  { label: 'New Members Joined', value: props.data.newMembersJoined },
-  { label: 'Connections Made', value: props.data.connectionsMade },
+  // Both come from in-person networking; online events have none.
+  ...(props.isOnline
+    ? []
+    : [
+        { label: 'New Members Joined', value: props.data.newMembersJoined },
+        { label: 'Connections Made', value: props.data.connectionsMade },
+      ]),
 ]);
 
 const chartColors = useChartColors();
@@ -60,7 +70,10 @@ const chartOptions = computed(() =>
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4">
     <div
-      class="grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+      :class="[
+        'grid shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3',
+        !isOnline && 'xl:grid-cols-5',
+      ]"
     >
       <div
         v-for="metric in metrics"

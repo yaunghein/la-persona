@@ -9,6 +9,8 @@ import type {
   EventBroadcastKind,
   EventCollection,
   EventDetailDTO,
+  EventJoinLink,
+  EventJoinResult,
   RegisterForEventRequest,
   ReviewRegistrationRequest,
   SubmitEventFormRequest,
@@ -32,6 +34,8 @@ export const eventQueryKeys = {
   registered: () => [...eventQueryKeys.all, 'registered'] as const,
   attendeeLabels: (organizationSlug: string) =>
     [...eventQueryKeys.all, 'attendee-labels', organizationSlug] as const,
+  joinLink: (joinToken: string) =>
+    [...eventQueryKeys.all, 'join-link', joinToken] as const,
 };
 
 const eventUrl = (eventId: string, path = ''): string =>
@@ -302,4 +306,28 @@ export function addEventToGoogleCalendar(eventId: string) {
       method: 'POST',
     }
   );
+}
+
+/** An online event's personal join link. Reading it never records attendance. */
+export function useEventJoinLinkQuery(joinToken: MaybeRefOrGetter<string>) {
+  return useQuery({
+    queryKey: computed(() => eventQueryKeys.joinLink(toValue(joinToken))),
+    queryFn: () =>
+      $fetch<EventJoinLink>(
+        `/api/public/event-join-links/${toValue(joinToken)}` as string
+      ),
+    enabled: () => !!toValue(joinToken),
+    retry: false,
+  });
+}
+
+/** The attendee clicked Join: records attendance and returns the meeting link. */
+export function useJoinEventMutation() {
+  return useMutation({
+    mutationFn: (joinToken: string) =>
+      $fetch<EventJoinResult>(
+        `/api/public/event-join-links/${joinToken}/joins` as string,
+        { method: 'POST' }
+      ),
+  });
 }

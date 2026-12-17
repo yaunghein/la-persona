@@ -19,6 +19,7 @@ import {
 import { sendEventBroadcastEmail } from '~~/server/features/event/broadcast.notifications';
 import { sendEventCheckInEmail } from '~~/server/features/event/check-in.notifications';
 import {
+  eventJoinUrl,
   formatEventDateTime,
   qrTicketImageUrl,
 } from '~~/server/features/event/event-email-content';
@@ -49,10 +50,12 @@ import {
   existsRegistrationForEvent,
   findRegistrationByEventAndUser,
   findRegistrationRequest,
+  findRegistrationWithEventByJoinToken,
   findViewerRegistrations,
   insertRegistrationWithinCapacity,
   insertWalkInRegistration,
   listEventAttendees,
+  listEventIdsWithRegistrations,
   toViewerStatus,
   checkInRegistration,
   upsertRegistrationRequest,
@@ -75,6 +78,11 @@ import {
   type EventBroadcastKind,
   type EventCollection,
   type EventDetailDTO,
+  type EventDTO,
+  type EventJoinLink,
+  type EventJoinResult,
+  type EventListItemDTO,
+  type EventManageFields,
   type PublicEventDTO,
   type PublicEventViewer,
   type RegisterForEventRequest,
@@ -87,6 +95,7 @@ import {
   checkInPhase,
   eventPhase,
   eventStatus,
+  joinPhase,
   registrationBlockMessage,
   registrationBlockReason,
 } from '~~/shared/utils/event-datetime';
@@ -102,11 +111,16 @@ import type { TimezoneOffset } from '~~/shared/utils/datetime';
 type Organization = { id: string; slug: string; name: string };
 
 function toEventValues(request: UpdateEventRequest) {
+  const isOnline = request.format === 'online';
   return {
     title: request.title,
     description: sanitizeRichText(request.description),
-    location: request.location,
-    mapUrl: request.mapUrl || null,
+    format: request.format,
+    location: isOnline ? null : request.location,
+    mapUrl: isOnline ? null : request.mapUrl || null,
+    meetingUrl: isOnline ? request.meetingUrl : null,
+    recordingUrl: isOnline ? (request.recordingUrl ?? null) : null,
+    recordingVisibility: request.recordingVisibility,
     startsAt: new Date(request.startsAt),
     endsAt: new Date(request.endsAt),
     capacity: request.capacity,
@@ -118,23 +132,44 @@ function toEventValues(request: UpdateEventRequest) {
   };
 }
 
+/** The event as its organizers see it, meeting and recording links included. */
+function toManagedEventDTO(
+  row: SelectEvent,
+  hasRegistrations: boolean
+): EventDTO & EventManageFields {
+  return {
+    ...toEventDTO(row),
+    meetingUrl: row.meetingUrl,
+    recordingUrl: row.recordingUrl,
+    hasRegistrations,
+  };
+}
+
+/** Only callers who can edit an event see its meeting and recording links. */
 export async function listOrganizationEvents(
   organizationId: string,
-  viewerUserId: string
+  viewerUserId: string,
+  canManage: boolean
 ): Promise<EventCollection> {
   const rows = await findEventsByOrganizationId(organizationId);
   const eventIds = rows.map((row) => row.id);
-  const [counts, viewerStatuses, organizerCardSlug] = await Promise.all([
-    countRegistrationsByEventIds(eventIds),
-    findViewerRegistrations(eventIds, viewerUserId),
-    findOrganizerCardSlug(organizationId),
-  ]);
+  const [counts, viewerStatuses, organizerCardSlug, registeredEventIds] =
+    await Promise.all([
+      countRegistrationsByEventIds(eventIds),
+      findViewerRegistrations(eventIds, viewerUserId),
+      findOrganizerCardSlug(organizationId),
+      canManage ? listEventIdsWithRegistrations(eventIds) : new Set<string>(),
+    ]);
   return {
-    items: rows.map((row) => ({
-      ...toEventDTO(row),
-      registeredCount: counts.get(row.id) ?? 0,
-      viewerRegistrationStatus: toViewerStatus(viewerStatuses.get(row.id)),
-    })),
+    items: rows.map(
+      (row): EventListItemDTO => ({
+        ...(canManage
+          ? toManagedEventDTO(row, registeredEventIds.has(row.id))
+          : toEventDTO(row)),
+        registeredCount: counts.get(row.id) ?? 0,
+        viewerRegistrationStatus: toViewerStatus(viewerStatuses.get(row.id)),
+      })
+    ),
     organizerCardSlug,
   };
 }
@@ -142,21 +177,26 @@ export async function listOrganizationEvents(
 export async function describeEvent(
   record: SelectEvent,
   viewerUserId: string,
+  canManage: boolean,
   timezoneOffset?: TimezoneOffset
 ): Promise<EventDetailDTO> {
-  const [registeredCount, viewer, overview] = await Promise.all([
-    countCountedRegistrations(record.id),
-    findRegistrationByEventAndUser(record.id, viewerUserId),
-    buildEventOverview(
-      record.id,
-      record.organizationId,
-      record.createdAt,
-      record.endsAt,
-      timezoneOffset
-    ),
-  ]);
+  const [registeredCount, viewer, overview, hasRegistrations] =
+    await Promise.all([
+      countCountedRegistrations(record.id),
+      findRegistrationByEventAndUser(record.id, viewerUserId),
+      buildEventOverview(
+        record.id,
+        record.organizationId,
+        record.createdAt,
+        record.endsAt,
+        timezoneOffset
+      ),
+      canManage ? existsRegistrationForEvent(record.id) : false,
+    ]);
   return {
-    ...toEventDTO(record),
+    ...(canManage
+      ? toManagedEventDTO(record, hasRegistrations)
+      : toEventDTO(record)),
     registeredCount,
     viewerRegistrationStatus: toViewerStatus(viewer?.status),
     overview,
@@ -177,13 +217,21 @@ export async function createEvent(
     fields: mergeFields([], request.fields ?? [], false),
   });
   if (!inserted) throw new Error('Event insert returned no row.');
-  return toEventDTO(inserted);
+  return toManagedEventDTO(inserted, false);
 }
 
 export async function updateEvent(
   record: SelectEvent,
   request: UpdateEventRequest
 ) {
+  const hasRegistrations = await existsRegistrationForEvent(record.id);
+  // Attendees already hold a QR ticket or a join link for the current format.
+  if (request.format !== record.format && hasRegistrations) {
+    throw conflict(
+      "People have registered, so the event's format can't change.",
+      'event_format_locked'
+    );
+  }
   const updated = await updateEventByIdAndOrganizationId(
     record.id,
     record.organizationId,
@@ -191,16 +239,12 @@ export async function updateEvent(
       ...toEventValues(request),
       // Questions with answers keep their type; removed ones stay hidden.
       ...(request.fields && {
-        fields: mergeFields(
-          record.fields,
-          request.fields,
-          await existsRegistrationForEvent(record.id)
-        ),
+        fields: mergeFields(record.fields, request.fields, hasRegistrations),
       }),
     }
   );
   if (!updated) throw notFound('Event');
-  return toEventDTO(updated);
+  return toManagedEventDTO(updated, hasRegistrations);
 }
 
 export async function listAttendees(record: SelectEvent) {
@@ -223,6 +267,8 @@ export async function exportAttendeesCsv(
   const when = (value: string | null) =>
     value ? formatEventDateTime(new Date(value), record.timeZone) : '';
   const columns = answerCsvColumns(record.fields);
+  const isOnline = record.format === 'online';
+  const checkedInLabel = isOnline ? 'Joined' : 'Checked-in';
   return {
     rows: items.length,
     csv: toCsv([
@@ -234,9 +280,9 @@ export async function exportAttendeesCsv(
         'Company',
         'Status',
         'Registered at',
-        'Checked in at',
+        isOnline ? 'Joined at' : 'Checked in at',
         'Labels',
-        'Walk-in',
+        ...(isOnline ? [] : ['Walk-in']),
         ...columns.map((column) => column.header),
       ],
       ...items.map((attendee) => [
@@ -245,11 +291,11 @@ export async function exportAttendeesCsv(
         attendee.phone ?? '',
         attendee.role,
         attendee.company,
-        attendee.status === 'checked_in' ? 'Checked-in' : 'Registered',
+        attendee.status === 'checked_in' ? checkedInLabel : 'Registered',
         when(attendee.registeredAt),
         when(attendee.checkedInAt),
         attendee.labels.map((label) => label.name).join(', '),
-        attendee.isWalkIn ? 'Yes' : '',
+        ...(isOnline ? [] : [attendee.isWalkIn ? 'Yes' : '']),
         ...columns.map((column) => column.value(attendee.answers)),
       ]),
     ]),
@@ -301,6 +347,7 @@ async function assertCanRegister(
     assertRegistrationOpen(record, registeredCount);
     return;
   }
+  assertInPerson(record);
   assertWalkInWindow(record);
   assertSelfWalkInMode(record);
   if (record.capacity != null && registeredCount >= record.capacity) {
@@ -551,6 +598,12 @@ export async function declineRegistration(
   return { status: 'declined' };
 }
 
+/** Door tools (QR check-in, walk-ins) and the manual reminder are for in-person events. */
+function assertInPerson(record: SelectEvent) {
+  if (record.format === 'in_person') return;
+  throw conflict('This is an online event.', 'event_is_online');
+}
+
 function assertWalkInWindow(record: SelectEvent) {
   if (
     checkInPhase(record.startsAt, record.endsAt, record.timeZone) !== 'live'
@@ -600,6 +653,7 @@ export async function lookUpTicket(
   record: SelectEvent,
   cardSlug: string
 ): Promise<TicketLookup> {
+  assertInPerson(record);
   assertCheckInOpen(record);
   const ticket = await findTicket(record, cardSlug);
   if (!ticket) return { status: 'not_found' };
@@ -643,6 +697,7 @@ export async function checkInAttendee(
   params: { record: SelectEvent; organization: Organization; cardSlug: string }
 ) {
   const { record, organization, cardSlug } = params;
+  assertInPerson(record);
   assertCheckInOpen(record);
   const ticket = await findTicket(record, cardSlug);
   if (
@@ -680,6 +735,7 @@ export async function createWalkInRegistration(params: {
   request: CreateWalkInRequest;
 }) {
   const { record, createdByUserId, request } = params;
+  assertInPerson(record);
   assertCheckInOpen(record);
   const phoneFields = resolvedPhoneFields(
     request.phone,
@@ -706,6 +762,8 @@ export async function broadcastToAttendees(
   }
 ) {
   const { record, organization, kind } = params;
+  // Online events send their reminders on a schedule.
+  if (kind === 'reminder') assertInPerson(record);
   const phase = eventPhase(record.startsAt, record.endsAt);
   if (kind === 'reminder' && phase === 'past') {
     throw conflict('This event has ended.', 'event_ended');
@@ -715,7 +773,7 @@ export async function broadcastToAttendees(
   }
   return sendEventBroadcastEmail(h3Event, {
     kind,
-    event: { id: record.id, title: record.title },
+    event: { id: record.id, title: record.title, format: record.format },
     organization: { id: organization.id, slug: organization.slug },
   });
 }
@@ -767,9 +825,14 @@ export async function addEventToGoogleCalendar(
       `${userId}:${record.id}`,
       toGoogleEventBody(record, {
         organizationName: organization.name,
-        qrTicketUrl: card
-          ? qrTicketImageUrl(card.slug, setting?.updatedAt.getTime() ?? 0)
-          : null,
+        qrTicketUrl:
+          card && record.format === 'in_person'
+            ? qrTicketImageUrl(card.slug, setting?.updatedAt.getTime() ?? 0)
+            : null,
+        joinUrl:
+          record.format === 'online' && registration.joinToken
+            ? eventJoinUrl(record.id, registration.joinToken)
+            : null,
       })
     );
     enrichLog(h3Event, { google_calendar: { ...logContext, result } });
@@ -798,24 +861,33 @@ export async function addEventToGoogleCalendar(
   }
 }
 
+function isConfirmed(status: string | undefined) {
+  return status === 'registered' || status === 'checked_in';
+}
+
 async function viewerOfEvent(
   viewer: { id: string; email: string },
-  organizationId: string,
-  eventId: string
+  record: SelectEvent
 ): Promise<PublicEventViewer> {
   const [membership, registration, request] = await Promise.all([
-    findMembership(viewer.id, organizationId),
-    findRegistrationByEventAndUser(eventId, viewer.id),
-    findRegistrationRequest(eventId, viewer.email.toLowerCase()),
+    findMembership(viewer.id, record.organizationId),
+    findRegistrationByEventAndUser(record.id, viewer.id),
+    findRegistrationRequest(record.id, viewer.email.toLowerCase()),
   ]);
   const card = membership
-    ? await findUserCardInOrganization(viewer.id, organizationId)
+    ? await findUserCardInOrganization(viewer.id, record.organizationId)
     : null;
   return {
     isMember: !!membership,
     cardSlug: card?.slug || null,
     viewerRegistrationStatus: toViewerStatus(registration?.status),
     hasRegistrationRequest: !!request,
+    joinPath:
+      record.format === 'online' &&
+      isConfirmed(registration?.status) &&
+      registration?.joinToken
+        ? ROUTES.EVENTS.JOIN(record.id, registration.joinToken)
+        : null,
   };
 }
 
@@ -832,7 +904,7 @@ export async function describePublicEvent(
     attendees,
     imageSizes,
   ] = await Promise.all([
-    viewer ? viewerOfEvent(viewer, row.event.organizationId, eventId) : null,
+    viewer ? viewerOfEvent(viewer, row.event) : null,
     findOrganizerCardSlug(row.event.organizationId),
     countCountedRegistrations(eventId),
     // The page shows up to 7 faces, then a plus.
@@ -851,6 +923,84 @@ export async function describePublicEvent(
     registeredCount,
     attendees,
     viewer: viewerState,
+    recordingUrl:
+      row.event.recordingUrl &&
+      eventStatus(row.event.endsAt) === 'past' &&
+      (row.event.recordingVisibility === 'public' ||
+        isConfirmed(viewerState?.viewerRegistrationStatus))
+        ? row.event.recordingUrl
+        : null,
     imageSizes,
   };
+}
+
+/** A personal join link of an online event; pending and declined registrations can't use it. */
+async function loadJoinLink(h3Event: H3Event, joinToken: string) {
+  const row = await findRegistrationWithEventByJoinToken(joinToken);
+  if (!row || row.event.format !== 'online') throw notFound('Join link');
+  enrichLog(h3Event, {
+    organization_id: row.event.organizationId,
+    event: { id: row.event.id, title: row.event.title },
+    registration: { id: row.registration.id },
+  });
+  if (!isConfirmed(row.registration.status)) {
+    throw conflict(
+      'Your registration is not confirmed yet.',
+      'registration_not_confirmed'
+    );
+  }
+  return row;
+}
+
+export async function describeJoinLink(
+  h3Event: H3Event,
+  joinToken: string
+): Promise<EventJoinLink> {
+  const { event: record, organizationName } = await loadJoinLink(
+    h3Event,
+    joinToken
+  );
+  const now = Date.now();
+  const phase = joinPhase(record.startsAt, record.endsAt, now);
+  return {
+    event: {
+      id: record.id,
+      title: record.title,
+      coverUrl: record.coverUrl,
+      startsAt: record.startsAt.toISOString(),
+      endsAt: record.endsAt.toISOString(),
+      timeZone: record.timeZone,
+      organizerName: organizationName,
+    },
+    phase,
+    recordingUrl: phase === 'ended' ? record.recordingUrl : null,
+    serverTime: new Date(now).toISOString(),
+  };
+}
+
+/**
+ * The attendee clicked Join: records attendance once, then hands over the
+ * meeting link. Only open from shortly before the start until the end.
+ */
+export async function joinOnlineEvent(
+  h3Event: H3Event,
+  joinToken: string
+): Promise<EventJoinResult> {
+  const { event: record, registration } = await loadJoinLink(
+    h3Event,
+    joinToken
+  );
+  const phase = joinPhase(record.startsAt, record.endsAt);
+  if (phase !== 'live') {
+    enrichLog(h3Event, { join: { result: phase } });
+    throw phase === 'ended'
+      ? conflict('This event has ended.', 'event_ended')
+      : conflict('This event has not started yet.', 'event_not_started');
+  }
+  const joined = await checkInRegistration(registration.id, new Date());
+  enrichLog(h3Event, {
+    join: { result: joined ? 'recorded' : 'already_joined' },
+  });
+  // The format check keeps meetingUrl set for online events.
+  return { meetingUrl: record.meetingUrl! };
 }

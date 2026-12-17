@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmailButton from './components/EmailButton.vue';
 import EmailContactInfoCta from './components/EmailContactInfoCta.vue';
 import EmailEventDetails from './components/EmailEventDetails.vue';
 import EmailLayout from './components/EmailLayout.vue';
@@ -22,6 +23,8 @@ withDefaults(
     eventLocation?: string;
     directionsUrl?: string | null;
     qrImageUrl?: string;
+    /** Online events: the attendee's personal join link, in place of the QR. */
+    joinUrl?: string | null;
     contactInfoUrl?: string;
     /** Origin for /public images; empty keeps them relative for local preview. */
     assetBaseUrl?: string;
@@ -34,6 +37,7 @@ withDefaults(
     eventLocation: 'Design Institute',
     directionsUrl: 'https://maps.google.com',
     qrImageUrl: '/api/public/cards/sample-card/qr-ticket',
+    joinUrl: null,
     contactInfoUrl: '#',
     assetBaseUrl: '',
   }
@@ -44,6 +48,12 @@ const checkInSteps = [
   'Find your QR attached to this\u00A0email.',
   'Show your QR to the organizer when you\u00A0arrive.',
   "Once checked in, you're ready to enjoy the\u00A0event!",
+];
+
+const joinSteps = [
+  "We'll email you the link again 1 day and 15 minutes\u00A0before.",
+  'The Join button works from 15 minutes before the\u00A0start.',
+  'Click Join to open the\u00A0meeting.',
 ];
 </script>
 
@@ -62,21 +72,28 @@ const checkInSteps = [
       :directions-url="directionsUrl"
       :asset-base-url="assetBaseUrl"
     />
-    <EImg
-      :src="qrImageUrl"
-      :alt="`Your ${eventTitle} check-in QR`"
-      :style="imageStyle"
-    />
+    <template v-if="joinUrl">
+      <EmailButton :href="joinUrl">Join Event</EmailButton>
+      <EText :style="sectionTitleStyle">How to <strong>join</strong></EText>
+      <EmailList :items="joinSteps" />
+    </template>
+    <template v-else>
+      <EImg
+        :src="qrImageUrl"
+        :alt="`Your ${eventTitle} check-in QR`"
+        :style="imageStyle"
+      />
 
-    <EText :style="sectionTitleStyle"
-      >How to <strong>check&nbsp;in</strong></EText
-    >
-    <EmailList :items="checkInSteps" />
-    <EText :style="labelStyle">Pro Tip:</EText>
-    <EText :style="`${bodyStyle}; margin-top: 4px`">
-      Scan other participants' QR to view their Community Cards and exchange
-      contact&nbsp;information.
-    </EText>
+      <EText :style="sectionTitleStyle"
+        >How to <strong>check&nbsp;in</strong></EText
+      >
+      <EmailList :items="checkInSteps" />
+      <EText :style="labelStyle">Pro Tip:</EText>
+      <EText :style="`${bodyStyle}; margin-top: 4px`">
+        Scan other participants' QR to view their Community Cards and exchange
+        contact&nbsp;information.
+      </EText>
+    </template>
     <EHr :style="dividerStyle" />
 
     <EmailContactInfoCta :href="contactInfoUrl" />

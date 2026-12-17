@@ -261,15 +261,24 @@ export async function emailsTo(email: string, subject = '') {
 }
 
 export async function latestEmailHtml(email: string) {
+  return (await latestEmail(email)).html;
+}
+
+/** The newest email to `email`, with `subject` when given. */
+export async function latestEmail(email: string, subject = '') {
+  const query = `to:"${email}"${subject ? ` subject:"${subject}"` : ''}`;
   const search = await fetch(
-    `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`
+    `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(query)}`
   ).then((response) => response.json());
   const newest = search.messages?.[0];
   if (!newest) throw new Error(`No email reached ${email}`);
   const message = await fetch(
     `${MAILPIT_URL}/api/v1/message/${newest.ID}`
   ).then((response) => response.json());
-  return message.HTML as string;
+  return {
+    html: message.HTML as string,
+    attachments: (message.Attachments ?? []).length as number,
+  };
 }
 
 export async function waitForEmail(email: string, subject: string) {
