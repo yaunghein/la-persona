@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import type { EventAttendee } from '~~/shared/contracts/event';
+import {
+  isAwaitingReview,
+  type EventAttendee,
+} from '~~/shared/contracts/event';
 import {
   formatFormAnswer,
   visibleFormFields,
@@ -29,7 +32,7 @@ const emit = defineEmits<{
 }>();
 
 const isReviewable = computed(
-  () => !!props.canReview && props.attendee?.status === 'pending'
+  () => !!props.canReview && isAwaitingReview(props.attendee?.status)
 );
 
 type ProfileRow = {
@@ -41,6 +44,7 @@ type ProfileRow = {
 
 const STATUS_LABELS: Record<EventAttendee['status'], string> = {
   pending: 'Pending approval',
+  waitlisted: 'Waitlisted',
   registered: 'Registered',
   checked_in: 'Checked in',
   declined: 'Declined',

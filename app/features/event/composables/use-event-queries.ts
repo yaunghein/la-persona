@@ -138,6 +138,18 @@ export function useRegisterForEventMutation() {
   });
 }
 
+/** The attendee cancels their registration or leaves the waitlist. */
+export function useCancelRegistrationMutation() {
+  const invalidateEvents = useInvalidateEvents();
+  return useMutation({
+    mutationFn: (eventId: string) =>
+      $fetch<void>(eventUrl(eventId, 'registrations/me'), {
+        method: 'DELETE',
+      }),
+    onSuccess: invalidateEvents,
+  });
+}
+
 /** A visitor who isn't signed in sends the event form; a magic link confirms it. */
 export function useSubmitEventFormMutation() {
   return useMutation({
@@ -152,7 +164,7 @@ export function useSubmitEventFormMutation() {
   });
 }
 
-/** An organizer approves or declines (with a reason) a pending registration. */
+/** An organizer approves or declines (with a reason) a pending or waitlisted registration. */
 export function useReviewRegistrationMutation() {
   const invalidateEvents = useInvalidateEvents();
   return useMutation({

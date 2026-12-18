@@ -33,14 +33,17 @@ import { ROUTES } from '~~/shared/utils/routes';
 
 const TEMPLATE = 'event_registration';
 const OWNER_TEMPLATE = 'event_registration_owner';
+const SPOT_OPENED_TEMPLATE = 'event_spot_opened';
+
+type AwaitingStatus = 'pending' | 'waitlisted';
 
 type EventRegistrationEmailParams = {
   userId: string;
   registrationId: string;
   organization: { id: string; name: string; slug: string };
   event: { id: string; title: string };
-  /** Only `registered` gets the attendee QR email; `pending` waits for approval. */
-  status: 'registered' | 'pending';
+  /** Only `registered` gets the attendee QR email; the others wait for the organizer. */
+  status: 'registered' | AwaitingStatus;
   notifyOwner: boolean;
 };
 
@@ -132,22 +135,24 @@ async function sendAttendeeEmail(
   }
 }
 
+/** The community's first organizer, who gets the registration heads-ups. */
+async function findEventOwner(organizationId: string) {
+  const [owner] = await db
+    .select({ id: user.id, name: user.name, email: user.email })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(
+      and(eq(member.organizationId, organizationId), eq(member.role, 'admin'))
+    )
+    .orderBy(asc(member.createdAt))
+    .limit(1);
+  return owner ?? null;
+}
+
 async function buildOwnerEmail(params: EventRegistrationEmailParams) {
   const [owner, attendee, eventRow, registeredCount, organization] =
     await Promise.all([
-      db
-        .select({ id: user.id, name: user.name, email: user.email })
-        .from(member)
-        .innerJoin(user, eq(user.id, member.userId))
-        .where(
-          and(
-            eq(member.organizationId, params.organization.id),
-            eq(member.role, 'admin')
-          )
-        )
-        .orderBy(asc(member.createdAt))
-        .limit(1)
-        .then((rows) => rows[0]),
+      findEventOwner(params.organization.id),
       db.query.user.findFirst({
         where: eq(user.id, params.userId),
         columns: { name: true, email: true },
@@ -176,13 +181,13 @@ async function buildOwnerEmail(params: EventRegistrationEmailParams) {
       attendeeName,
       attendeeEmail: attendee.email,
       eventTitle: params.event.title,
-      pending: params.status === 'pending',
+      status: params.status,
       registeredCount,
       capacity: eventRow?.capacity ?? null,
       attendeesUrl: `${env.BASE_URL}${ROUTES.EVENTS.PLATFORM(
         params.organization.slug,
         params.event.id
-      )}?tab=attendees${params.status === 'pending' ? `&attendee=${params.registrationId}` : ''}`,
+      )}?tab=attendees${params.status === 'registered' ? '' : `&attendee=${params.registrationId}`}`,
     },
   };
 }
@@ -199,9 +204,11 @@ async function sendOwnerEmail(
     await sendEmail({
       to,
       fromName: email.fromName,
-      subject: email.props.pending
-        ? `${email.props.attendeeName} is waiting for approval to join ${email.props.eventTitle}`
-        : `${email.props.attendeeName} registered for ${email.props.eventTitle}`,
+      subject: {
+        registered: `${email.props.attendeeName} registered for ${email.props.eventTitle}`,
+        pending: `${email.props.attendeeName} is waiting for approval to join ${email.props.eventTitle}`,
+        waitlisted: `${email.props.attendeeName} joined the waitlist for ${email.props.eventTitle}`,
+      }[email.props.status],
       html,
     });
     return { ok: true, template: OWNER_TEMPLATE, to };
@@ -216,8 +223,8 @@ async function sendOwnerEmail(
 }
 
 /**
- * Attendee QR email when registered, "request received" when it waits for
- * approval, plus the community owner's heads-up.
+ * Attendee QR email when registered, "request received" or "on the waitlist"
+ * while it waits, plus the community owner's heads-up.
  */
 export async function sendEventRegistrationEmails(
   event: H3Event,
@@ -225,7 +232,9 @@ export async function sendEventRegistrationEmails(
 ) {
   const [attendeeEmail, pendingEmail, ownerEmail] = await Promise.all([
     params.status === 'registered' ? buildEventRegistrationEmail(params) : null,
-    params.status === 'pending' ? buildRequestUpdateEmail(params) : null,
+    params.status === 'registered'
+      ? null
+      : buildRequestUpdateEmail({ ...params, kind: params.status }),
     params.notifyOwner ? buildOwnerEmail(params) : null,
   ]);
 
@@ -247,18 +256,35 @@ export async function sendEventRegistrationEmails(
   if (sends.length > 0) trackEmailSends(event, Promise.all(sends));
 }
 
-const PENDING_TEMPLATE = 'event_registration_pending';
-const DECLINED_TEMPLATE = 'event_registration_declined';
+const REQUEST_UPDATES = {
+  pending: {
+    template: 'event_registration_pending',
+    component: 'EventRegistrationPending',
+    subject: (title: string) => `We got your request to join ${title}`,
+  },
+  waitlisted: {
+    template: 'event_registration_waitlisted',
+    component: 'EventRegistrationWaitlisted',
+    subject: (title: string) => `You're on the waitlist for ${title}`,
+  },
+  declined: {
+    template: 'event_registration_declined',
+    component: 'EventRegistrationDeclined',
+    subject: (title: string) => `Your request to join ${title}`,
+  },
+} as const;
 
 /**
- * The person's side of an approval: "request received" while it waits, or
- * the decline with the organizer's reason. `null` when they have no email.
+ * The person's side of an approval: "request received" or "on the waitlist"
+ * while it waits, or the decline with the organizer's reason. `null` when
+ * they have no email.
  */
 async function buildRequestUpdateEmail(params: {
   userId: string;
   organization: { id: string; name: string; slug: string };
   event: { id: string; title: string };
-  /** Set when the organizer declined; left out while the request waits. */
+  kind: keyof typeof REQUEST_UPDATES;
+  /** The organizer's words, for `declined`. */
   declineReason?: string;
 }) {
   const [account, communityCard, organization] = await Promise.all([
@@ -283,8 +309,7 @@ async function buildRequestUpdateEmail(params: {
   if (!account?.email) return null;
 
   const to = [account.email];
-  const isDeclined = params.declineReason !== undefined;
-  const template = isDeclined ? DECLINED_TEMPLATE : PENDING_TEMPLATE;
+  const { template, component, subject } = REQUEST_UPDATES[params.kind];
   const shared = {
     brand: emailBrand(organization),
     reason: `You received this because you asked to join ${params.event.title}.`,
@@ -295,12 +320,12 @@ async function buildRequestUpdateEmail(params: {
   };
   const send = async (): Promise<EmailSendResult> => {
     try {
-      const html = isDeclined
-        ? await renderEmailComponent('EventRegistrationDeclined', {
-            ...shared,
-            note: params.declineReason,
-          })
-        : await renderEmailComponent('EventRegistrationPending', shared);
+      const html = await renderEmailComponent(
+        component,
+        params.kind === 'declined'
+          ? { ...shared, note: params.declineReason }
+          : shared
+      );
       await sendEmail({
         to,
         // Events belong to communities.
@@ -308,9 +333,7 @@ async function buildRequestUpdateEmail(params: {
           name: params.organization.name,
           type: 'community',
         }),
-        subject: isDeclined
-          ? `Your request to join ${params.event.title}`
-          : `We got your request to join ${params.event.title}`,
+        subject: subject(params.event.title),
         html,
       });
       return { ok: true, template, to };
@@ -333,6 +356,7 @@ export async function sendEventRegistrationDeclinedEmail(
 ) {
   const email = await buildRequestUpdateEmail({
     ...params,
+    kind: 'declined',
     declineReason: params.reason,
   });
   enrichLog(event, {
@@ -344,4 +368,72 @@ export async function sendEventRegistrationDeclinedEmail(
       email.send().then((result) => [result])
     );
   }
+}
+
+/**
+ * Tells the organizer a seat freed up while people wait. Nobody is promoted
+ * automatically; the organizer picks who gets it.
+ */
+export async function sendSpotOpenedEmail(
+  event: H3Event,
+  params: {
+    organization: { id: string; name: string; slug: string };
+    event: { id: string; title: string };
+    /** Pending requests and the waitlist together. */
+    waitingCount: number;
+  }
+) {
+  const [owner, eventRow, registeredCount, organization] = await Promise.all([
+    findEventOwner(params.organization.id),
+    db.query.event.findFirst({
+      where: eq(eventTable.id, params.event.id),
+      columns: { capacity: true },
+    }),
+    countCountedRegistrations(params.event.id),
+    findOrganizationById(params.organization.id),
+  ]);
+  enrichLog(event, {
+    email: { attempted: !!owner?.email, to: owner?.email ? [owner.email] : [] },
+  });
+  if (!owner?.email) return;
+
+  const to = [owner.email];
+  const send = async (): Promise<EmailSendResult> => {
+    try {
+      const html = await renderEmailComponent('EventSpotOpened', {
+        brand: emailBrand(organization),
+        reason: `You received this because you organize ${params.organization.name}.`,
+        ownerName: owner.name?.split(' ')[0] || 'there',
+        eventTitle: params.event.title,
+        waitingCount: params.waitingCount,
+        registeredCount,
+        capacity: eventRow?.capacity ?? null,
+        attendeesUrl: `${env.BASE_URL}${ROUTES.EVENTS.PLATFORM(
+          params.organization.slug,
+          params.event.id
+        )}?tab=attendees`,
+      });
+      await sendEmail({
+        to,
+        fromName: organizationSender({
+          name: params.organization.name,
+          type: 'community',
+        }),
+        subject: `A spot opened at ${params.event.title}`,
+        html,
+      });
+      return { ok: true, template: SPOT_OPENED_TEMPLATE, to };
+    } catch (error) {
+      return {
+        ok: false,
+        template: SPOT_OPENED_TEMPLATE,
+        to,
+        error: emailErrorLabel(error),
+      };
+    }
+  };
+  trackEmailSends(
+    event,
+    send().then((result) => [result])
+  );
 }

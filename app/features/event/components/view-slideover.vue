@@ -61,11 +61,13 @@ function registrationBlock(event: EventListItemDTO) {
     registrationMode: event.registrationMode,
     capacity: event.capacity,
     registeredCount: event.registeredCount,
+    waitlistEnabled: event.waitlistEnabled,
   });
 }
 
 function closedLabel(event: EventListItemDTO) {
   if (event.viewerRegistrationStatus === 'pending') return 'Pending';
+  if (event.viewerRegistrationStatus === 'waitlisted') return 'Waitlisted';
   if (event.viewerRegistrationStatus === 'checked_in')
     return event.format === 'online' ? 'Joined' : 'Checked in';
   if (event.viewerRegistrationStatus === 'registered') return 'Registered';

@@ -4,7 +4,7 @@ import { applyCombinedCardToSpline } from '~/features/card/utils/spline-card';
 
 const props = defineProps<{
   eventTitle?: string | null;
-  registrationStatus: 'registered' | 'pending';
+  registrationStatus: 'registered' | 'pending' | 'waitlisted';
   /** They confirmed through the magic link just now. */
   isEmailVerified?: boolean;
   canAddToGoogleCalendar?: boolean;
@@ -25,11 +25,29 @@ const props = defineProps<{
   /** Online events, after they end, when the organizer shared it. */
   recordingUrl?: string | null;
   hasEnded?: boolean;
+  /** Waitlisted until the event ends; registered until it starts. */
+  canCancel?: boolean;
+  isCancelling?: boolean;
 }>();
 
 const emit = defineEmits<{
   addToGoogleCalendar: [];
+  cancel: [];
 }>();
+
+const isCancelConfirmOpen = ref(false);
+function openCancelConfirm() {
+  isCancelConfirmOpen.value = true;
+}
+const isWaitlisted = computed(() => props.registrationStatus === 'waitlisted');
+
+// The modal stays open while the request runs, and closes once it's done.
+watch(
+  () => props.isCancelling,
+  (isCancelling, wasCancelling) => {
+    if (wasCancelling && !isCancelling) isCancelConfirmOpen.value = false;
+  }
+);
 
 const colorMode = useColorMode();
 const canvasEl = ref<HTMLCanvasElement | null>(null);
@@ -104,7 +122,13 @@ onBeforeUnmount(disposeSpline);
     <p
       class="shrink-0 border-b border-line px-2.5 py-6 text-center text-sm font-bold leading-[1.1] text-ink"
     >
-      {{ registrationStatus === 'pending' ? 'Request sent' : "You're all set" }}
+      {{
+        registrationStatus === 'pending'
+          ? 'Request sent'
+          : isWaitlisted
+            ? "You're on the waitlist"
+            : "You're all set"
+      }}
     </p>
 
     <div class="flex min-h-0 flex-1 flex-col overflow-x-hidden">
@@ -128,6 +152,29 @@ onBeforeUnmount(disposeSpline);
               <span class="font-bold">{{ eventTitle }}</span>
               has been sent. We'll email you once the organizer
               approves&nbsp;it.
+            </p>
+          </div>
+        </template>
+        <template v-else-if="isWaitlisted">
+          <UIcon name="i-lucide-hourglass" class="size-23 text-ink" />
+          <div class="flex w-full max-w-82 flex-col items-center gap-4">
+            <p
+              class="text-xl font-medium leading-[1.35] tracking-[0.125rem] uppercase text-ink"
+            >
+              <template v-if="hasEnded">This event has&nbsp;ended.</template>
+              <template v-else>The event is&nbsp;full.</template>
+            </p>
+            <p v-if="hasEnded" class="text-sm leading-normal text-ink">
+              No spot opened for you this time. Thanks for your&nbsp;interest.
+            </p>
+            <p v-else class="text-sm leading-normal text-ink">
+              {{
+                isEmailVerified
+                  ? 'Your email has been verified and you are on the waitlist for'
+                  : 'You are on the waitlist for'
+              }}
+              <span class="font-bold">{{ eventTitle }}.</span>
+              We'll email you if the organizer gives you a&nbsp;spot.
             </p>
           </div>
         </template>
@@ -192,6 +239,27 @@ onBeforeUnmount(disposeSpline);
       </div>
     </div>
 
+    <UiConfirmDeleteModal
+      v-model:open="isCancelConfirmOpen"
+      :title="
+        isWaitlisted ? 'Leave the waitlist?' : 'Cancel your registration?'
+      "
+      :confirm-label="isWaitlisted ? 'Leave Waitlist' : 'Cancel Registration'"
+      :pending="isCancelling"
+      @confirm="emit('cancel')"
+    >
+      <template v-if="isWaitlisted">
+        You won't get a spot at
+        <span class="font-medium text-ink">{{ eventTitle }}</span> if one opens.
+        You can join the waitlist again later, at the back of the&nbsp;line.
+      </template>
+      <template v-else>
+        Your spot at
+        <span class="font-medium text-ink">{{ eventTitle }}</span> goes to
+        someone else. If the event fills up, you may not get it&nbsp;back.
+      </template>
+    </UiConfirmDeleteModal>
+
     <div class="shrink-0 border-t border-line px-6 py-4 sm:px-8 lg:px-16">
       <div
         class="mx-auto flex w-full max-w-120 flex-col items-center gap-4 sm:max-w-112"
@@ -228,6 +296,14 @@ onBeforeUnmount(disposeSpline);
           :disabled="isAddedToGoogleCalendar"
           class="h-13 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="emit('addToGoogleCalendar')"
+        />
+        <UButton
+          v-if="canCancel"
+          :label="isWaitlisted ? 'Leave Waitlist' : 'Cancel Registration'"
+          color="neutral"
+          variant="link"
+          class="cursor-pointer text-sm font-medium text-ink underline underline-offset-4 hover:text-ink/80"
+          @click="openCancelConfirm"
         />
         <UiPoweredByLaPersona />
       </div>

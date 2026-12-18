@@ -96,6 +96,7 @@ export type EventBroadcastKind = (typeof EVENT_BROADCAST_KINDS)[number];
 
 export const EVENT_REGISTRATION_STATUSES = [
   'pending',
+  'waitlisted',
   'registered',
   'checked_in',
   'declined',
@@ -104,6 +105,11 @@ export type EventRegistrationStatus =
   (typeof EVENT_REGISTRATION_STATUSES)[number];
 
 export type ViewerRegistrationStatus = 'none' | EventRegistrationStatus;
+
+/** Statuses with no seat yet, waiting for the organizer to approve or decline. */
+export function isAwaitingReview(status: string | null | undefined) {
+  return status === 'pending' || status === 'waitlisted';
+}
 
 export type PublicEventViewer = {
   isMember: boolean;
@@ -129,6 +135,8 @@ export type PublicEventAttendee = {
 export type PublicEventDTO = EventDTO & {
   organizer: EventOrganizer;
   registeredCount: number;
+  /** Someone is waitlisted: new online registrations join the waitlist even with a seat free. */
+  hasWaitlist: boolean;
   /** The most recent registrations, newest first. */
   attendees: PublicEventAttendee[];
   viewer: PublicEventViewer | null;
@@ -209,6 +217,8 @@ const eventBodyFields = {
   startsAt: z.iso.datetime({ offset: true, message: 'Start time is required' }),
   endsAt: z.iso.datetime({ offset: true, message: 'End time is required' }),
   capacity: z.number().int().positive().nullable(),
+  /** Ignored without a capacity. */
+  waitlistEnabled: z.boolean().default(false),
   coverUrl: eventImageUrlSchema,
   photoUrls: z.array(eventImageUrlSchema).max(EVENT_MAX_EXTRA_PHOTOS),
   registrationMode: z.enum(EVENT_REGISTRATION_MODES).default('open'),
@@ -523,6 +533,7 @@ export function attendeeStatusLabel(
       : label;
   }
   if (attendee.status === 'pending') return 'Pending approval';
+  if (attendee.status === 'waitlisted') return 'Waitlisted';
   if (attendee.status === 'declined') return 'Declined';
   return 'Registered';
 }
@@ -596,6 +607,7 @@ export type CommunityEvent = {
   photoUrls: string[];
   registrationMode: EventDTO['registrationMode'];
   approvalMode: EventDTO['approvalMode'];
+  waitlistEnabled: boolean;
   registeredCount: number;
   viewerRegistrationStatus: ViewerRegistrationStatus;
 };
@@ -637,6 +649,7 @@ export function toCommunityEvent(event: EventListItemDTO): CommunityEvent {
     photoUrls: event.photoUrls ?? [],
     registrationMode: event.registrationMode,
     approvalMode: event.approvalMode,
+    waitlistEnabled: event.waitlistEnabled,
     registeredCount: event.registeredCount,
     viewerRegistrationStatus: event.viewerRegistrationStatus,
   };

@@ -110,14 +110,37 @@ export function registrationBlockReason(input: {
   registrationMode: 'open' | 'closed' | 'invite_only';
   capacity: number | null;
   registeredCount: number;
+  /** A full event takes waitlist entries instead. Walk-ins leave it out. */
+  waitlistEnabled?: boolean;
 }): RegistrationBlock | null {
   if (eventStatus(input.endsAt) === 'past') return 'past';
   if (input.registrationMode === 'closed') return 'closed';
   if (input.registrationMode === 'invite_only') return 'invite_only';
-  if (input.capacity != null && input.registeredCount >= input.capacity) {
+  if (
+    input.capacity != null &&
+    input.registeredCount >= input.capacity &&
+    !input.waitlistEnabled
+  ) {
     return 'full';
   }
   return null;
+}
+
+/**
+ * A new online registration joins the waitlist: the event is full, or people
+ * already wait, so a freed seat goes to them first (the organizer approves).
+ */
+export function joinsWaitlist(input: {
+  capacity: number | null;
+  registeredCount: number;
+  waitlistEnabled: boolean;
+  hasWaitlist: boolean;
+}) {
+  return (
+    input.waitlistEnabled &&
+    input.capacity != null &&
+    (input.registeredCount >= input.capacity || input.hasWaitlist)
+  );
 }
 
 export function registrationBlockMessage(reason: RegistrationBlock) {

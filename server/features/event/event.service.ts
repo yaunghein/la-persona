@@ -41,10 +41,12 @@ import {
 import {
   buildEventOverview,
   confirmRegistrationWithinCapacity,
+  countAwaitingRegistrations,
   countCountedRegistrations,
+  existsWaitlistedRegistration,
   listRecentAttendees,
   countRegistrationsByEventIds,
-  declinePendingRegistration,
+  declineAwaitingRegistration,
   deleteEventRegistration,
   deleteRegistrationRequest,
   existsRegistrationForEvent,
@@ -63,6 +65,7 @@ import {
 import {
   sendEventRegistrationDeclinedEmail,
   sendEventRegistrationEmails,
+  sendSpotOpenedEmail,
 } from '~~/server/features/event/registration.notifications';
 import { verifyTurnstileToken } from '~~/server/lib/turnstile';
 import type { EventRegistrationSource } from '~~/server/db/schema';
@@ -71,6 +74,7 @@ import { sanitizeRichText } from '~~/server/lib/html-sanitizer';
 import { readImageSizes } from '~~/server/lib/image-dimensions';
 import {
   compareCheckedInDesc,
+  isAwaitingReview,
   type AddToGoogleCalendarResult,
   type AttendeeExportQuery,
   type CreateEventRequest,
@@ -124,6 +128,7 @@ function toEventValues(request: UpdateEventRequest) {
     startsAt: new Date(request.startsAt),
     endsAt: new Date(request.endsAt),
     capacity: request.capacity,
+    waitlistEnabled: request.capacity != null && request.waitlistEnabled,
     coverUrl: request.coverUrl,
     photoUrls: request.photoUrls,
     registrationMode: request.registrationMode,
@@ -309,6 +314,7 @@ function assertRegistrationOpen(record: SelectEvent, registeredCount: number) {
     registrationMode: record.registrationMode,
     capacity: record.capacity,
     registeredCount,
+    waitlistEnabled: record.waitlistEnabled,
   });
   if (!block) return;
   const message = registrationBlockMessage(block);
@@ -436,7 +442,8 @@ export async function submitEventForm(
  * The signed-in visitor registers (idempotent) and joins the hosting
  * community. The form they sent before signing in wins over this request's
  * answers. Manual-approval events hold online registrations as pending;
- * walk-ins skip approval. A declined person can register again.
+ * a full event with the waitlist on holds them as waitlisted; walk-ins skip
+ * both. A declined person can register again.
  */
 export async function registerForEvent(
   h3Event: H3Event,
@@ -507,16 +514,25 @@ export async function registerForEvent(
     registrationId: inserted.id,
     organization,
     event: { id: record.id, title: record.title },
-    status: inserted.status === 'pending' ? 'pending' : 'registered',
+    status:
+      inserted.status === 'pending' || inserted.status === 'waitlisted'
+        ? inserted.status
+        : 'registered',
     notifyOwner: true,
   });
   return { registration: inserted, created: true, organization };
 }
 
+/**
+ * The attendee withdraws. A seat can be given up until the event starts; a
+ * waitlist or pending entry until it ends. When a seat frees up and people
+ * wait, the organizer hears about it (nobody is promoted automatically).
+ */
 export async function cancelOwnRegistration(
-  record: SelectEvent,
-  userId: string
+  h3Event: H3Event,
+  params: { record: SelectEvent; organization: Organization; userId: string }
 ) {
+  const { record, organization, userId } = params;
   const existing = await findRegistrationByEventAndUser(record.id, userId);
   if (!existing) return null;
   if (existing.status === 'checked_in') {
@@ -525,11 +541,31 @@ export async function cancelOwnRegistration(
       'already_checked_in'
     );
   }
+  if (
+    existing.status === 'registered' &&
+    eventPhase(record.startsAt, record.endsAt) !== 'before'
+  ) {
+    throw conflict(
+      'This event has started. Registrations can no longer be cancelled.',
+      'event_started'
+    );
+  }
   await deleteEventRegistration(record.id, userId);
+
+  if (existing.status === 'registered') {
+    const waitingCount = await countAwaitingRegistrations(record.id);
+    if (waitingCount > 0) {
+      await sendSpotOpenedEmail(h3Event, {
+        organization,
+        event: { id: record.id, title: record.title },
+        waitingCount,
+      });
+    }
+  }
   return existing;
 }
 
-/** An organizer confirms a pending registration if a seat is still free. */
+/** An organizer confirms a pending or waitlisted registration if a seat is still free. */
 export async function approveRegistration(
   h3Event: H3Event,
   params: {
@@ -542,7 +578,9 @@ export async function approveRegistration(
   if (eventStatus(record.endsAt) === 'past') {
     throw conflict('This event has ended.', 'event_ended');
   }
-  if (registration.status !== 'pending') return { status: registration.status };
+  if (!isAwaitingReview(registration.status)) {
+    return { status: registration.status };
+  }
 
   const updated = await confirmRegistrationWithinCapacity(
     registration.id,
@@ -565,7 +603,7 @@ export async function approveRegistration(
   return { status: 'registered' };
 }
 
-/** An organizer declines a pending registration; the reason goes in the email. */
+/** An organizer declines a pending or waitlisted registration; the reason goes in the email. */
 export async function declineRegistration(
   h3Event: H3Event,
   params: {
@@ -577,10 +615,9 @@ export async function declineRegistration(
 ) {
   const { record, organization, registration, reason } = params;
   if (registration.status === 'declined') return { status: 'declined' };
-  const updated =
-    registration.status === 'pending'
-      ? await declinePendingRegistration(registration.id, reason)
-      : null;
+  const updated = isAwaitingReview(registration.status)
+    ? await declineAwaitingRegistration(registration.id, reason)
+    : null;
   if (!updated) {
     throw conflict(
       'Only registrations waiting for approval can be declined.',
@@ -658,11 +695,7 @@ export async function lookUpTicket(
   const ticket = await findTicket(record, cardSlug);
   if (!ticket) return { status: 'not_found' };
   const { card, registration } = ticket;
-  if (
-    !registration ||
-    registration.status === 'pending' ||
-    registration.status === 'declined'
-  ) {
+  if (!registration || !isConfirmed(registration.status)) {
     return { status: 'not_found', slug: card.card.slug };
   }
 
@@ -700,11 +733,7 @@ export async function checkInAttendee(
   assertInPerson(record);
   assertCheckInOpen(record);
   const ticket = await findTicket(record, cardSlug);
-  if (
-    !ticket?.registration ||
-    ticket.registration.status === 'pending' ||
-    ticket.registration.status === 'declined'
-  ) {
+  if (!ticket?.registration || !isConfirmed(ticket.registration.status)) {
     throw notFound('Attendee');
   }
   const { card, registration } = ticket;
@@ -901,12 +930,14 @@ export async function describePublicEvent(
     viewerState,
     organizerCardSlug,
     registeredCount,
+    hasWaitlist,
     attendees,
     imageSizes,
   ] = await Promise.all([
     viewer ? viewerOfEvent(viewer, row.event) : null,
     findOrganizerCardSlug(row.event.organizationId),
     countCountedRegistrations(eventId),
+    existsWaitlistedRegistration(eventId),
     // The page shows up to 7 faces, then a plus.
     listRecentAttendees(eventId, row.event.organizationId, 7),
     readImageSizes([row.event.coverUrl, ...(row.event.photoUrls ?? [])]),
@@ -921,6 +952,7 @@ export async function describePublicEvent(
       cardSlug: organizerCardSlug,
     },
     registeredCount,
+    hasWaitlist,
     attendees,
     viewer: viewerState,
     recordingUrl:

@@ -162,6 +162,7 @@ function registrationBlock(event: CommunityEvent) {
     registrationMode: event.registrationMode,
     capacity: event.capacity,
     registeredCount: event.registeredCount,
+    waitlistEnabled: event.waitlistEnabled,
   });
 }
 
@@ -176,6 +177,7 @@ function canRegister(event: CommunityEvent) {
 
 function unavailableLabel(event: CommunityEvent) {
   if (event.viewerRegistrationStatus === 'pending') return 'Pending';
+  if (event.viewerRegistrationStatus === 'waitlisted') return 'Waitlisted';
   if (event.viewerRegistrationStatus === 'registered') return 'Registered';
   if (event.viewerRegistrationStatus === 'checked_in') return 'Checked in';
 

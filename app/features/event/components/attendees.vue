@@ -4,6 +4,7 @@ import type { Cell } from '@tanstack/vue-table';
 import {
   attendeeStatusLabel,
   compareCheckedInDesc,
+  isAwaitingReview,
   type EventAttendee,
   type EventFormat,
 } from '~~/shared/contracts/event';
@@ -28,6 +29,7 @@ const emit = defineEmits<{
 type AttendeeTab =
   | 'all'
   | 'pending'
+  | 'waitlisted'
   | 'registered'
   | 'checked_in'
   | 'declined'
@@ -51,6 +53,7 @@ const { siblingCount, showEdges } = usePaginationWindow();
 const tabCounts = computed(() => ({
   all: props.attendees.length,
   pending: props.attendees.filter((a) => a.status === 'pending').length,
+  waitlisted: props.attendees.filter((a) => a.status === 'waitlisted').length,
   registered: props.attendees.filter((a) => a.status === 'registered').length,
   checkedIn: props.attendees.filter((a) => a.status === 'checked_in').length,
   declined: props.attendees.filter((a) => a.status === 'declined').length,
@@ -64,6 +67,15 @@ const tabs = computed(() => [
     label: `Pending (${tabCounts.value.pending})`,
     value: 'pending' as const,
   },
+  // Only events that ever had a waitlist have anyone here.
+  ...(tabCounts.value.waitlisted
+    ? [
+        {
+          label: `Waitlist (${tabCounts.value.waitlisted})`,
+          value: 'waitlisted' as const,
+        },
+      ]
+    : []),
   {
     label: `Registered (${tabCounts.value.registered})`,
     value: 'registered' as const,
@@ -132,6 +144,12 @@ const filteredAttendees = computed(() => {
 
   if (activeTab.value === 'checked_in') {
     matches.sort(compareCheckedInDesc);
+  }
+  // Longest wait first, so the organizer can give freed seats in order.
+  if (activeTab.value === 'waitlisted') {
+    matches.sort((a, b) =>
+      (a.registeredAt ?? '').localeCompare(b.registeredAt ?? '')
+    );
   }
   return matches;
 });
@@ -253,7 +271,7 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
     },
   ];
 
-  if (attendee.status === 'pending' && props.allowApprove !== false) {
+  if (isAwaitingReview(attendee.status) && props.allowApprove !== false) {
     items.push(
       {
         label: 'Approve',

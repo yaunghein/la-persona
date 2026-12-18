@@ -12,8 +12,8 @@ const props = withDefaults(
     attendeeName?: string;
     attendeeEmail?: string;
     eventTitle?: string;
-    /** Manual-approval events: the registration waits for the owner. */
-    pending?: boolean;
+    /** `pending` waits for approval; `waitlisted` joined a full event's waitlist. */
+    status?: 'registered' | 'pending' | 'waitlisted';
     registeredCount?: number;
     capacity?: number | null;
     attendeesUrl?: string;
@@ -23,12 +23,15 @@ const props = withDefaults(
     attendeeName: 'Aung Pyae Kyaw',
     attendeeEmail: 'aung@example.com',
     eventTitle: 'Imagine First 2026',
-    pending: false,
+    status: 'registered',
     registeredCount: 42,
     capacity: 100,
     attendeesUrl: '#',
   }
 );
+
+const pending = computed(() => props.status === 'pending');
+const waitlisted = computed(() => props.status === 'waitlisted');
 
 const rows = computed(() => [
   { label: 'Attendee', value: props.attendeeName },
@@ -36,7 +39,11 @@ const rows = computed(() => [
   { label: 'Event', value: props.eventTitle },
   {
     label: 'Status',
-    value: props.pending ? 'Waiting for approval' : 'Registered',
+    value: {
+      registered: 'Registered',
+      pending: 'Waiting for approval',
+      waitlisted: 'Waitlisted',
+    }[props.status],
   },
   {
     label: 'Registered',
@@ -51,22 +58,37 @@ const rows = computed(() => [
   <EmailLayout :preview="`${attendeeName} registered for ${eventTitle}`">
     <EText :style="bodyStyle">Hi&nbsp;{{ ownerName }},</EText>
     <EText :style="titleStyle">
-      {{ pending ? 'New registration to review' : 'New registration' }}
+      {{
+        pending
+          ? 'New registration to review'
+          : waitlisted
+            ? 'New waitlist entry'
+            : 'New registration'
+      }}
     </EText>
     <EText :style="bodyStyle">
       <strong>{{ attendeeName }}</strong>
-      {{ pending ? 'asked to join' : 'registered for' }}
+      {{
+        pending
+          ? 'asked to join'
+          : waitlisted
+            ? 'joined the waitlist for'
+            : 'registered for'
+      }}
       <strong>{{ eventTitle }}</strong
       >.
       <template v-if="pending"
         >Approve them to confirm their&nbsp;spot.</template
+      >
+      <template v-else-if="waitlisted"
+        >The event is full. Approve them if a spot&nbsp;opens.</template
       >
     </EText>
 
     <EmailDetails :rows="rows" />
 
     <EmailButton :href="attendeesUrl">
-      {{ pending ? 'Review Registration' : 'View Attendees' }}
+      {{ pending || waitlisted ? 'Review Registration' : 'View Attendees' }}
     </EmailButton>
   </EmailLayout>
 </template>

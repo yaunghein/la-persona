@@ -3,6 +3,8 @@ import { clearEventFormDraft } from '~/features/event/utils/event-form-draft';
 import { eventPlace, type PublicEventDTO } from '~~/shared/contracts/event';
 import {
   checkInPhase,
+  eventPhase,
+  joinsWaitlist,
   registrationBlockReason,
 } from '~~/shared/utils/event-datetime';
 import type { RegistrationIntent } from '~~/shared/utils/event-flow';
@@ -103,8 +105,42 @@ const registeredStatus = computed(() => {
   if (status === 'none' || status === 'declined' || !viewer.value?.cardSlug) {
     return null;
   }
-  return status === 'pending' ? 'pending' : 'registered';
+  return status === 'pending' || status === 'waitlisted'
+    ? status
+    : 'registered';
 });
+const canCancel = computed(() => {
+  if (!event.value) return false;
+  const phase = eventPhase(event.value.startsAt, event.value.endsAt);
+  if (registeredStatus.value === 'waitlisted') return phase !== 'past';
+  return (
+    viewer.value?.viewerRegistrationStatus === 'registered' &&
+    phase === 'before'
+  );
+});
+const toast = useToast();
+const { mutate: cancelRegistration, isPending: isCancelling } =
+  useCancelRegistrationMutation();
+function cancelOwnRegistration() {
+  const wasWaitlisted = registeredStatus.value === 'waitlisted';
+  cancelRegistration(eventId.value, {
+    onSuccess: async () => {
+      await refresh();
+      toast.add({
+        title: wasWaitlisted
+          ? 'You left the waitlist'
+          : 'Your registration is cancelled',
+        color: 'success',
+      });
+    },
+    onError: (cancelError) =>
+      toast.add({
+        title: 'Could not cancel',
+        description: apiErrorMessage(cancelError),
+        color: 'error',
+      }),
+  });
+}
 // Server-side fetches carry no session cookie, so load the private card in the browser only.
 const isMounted = useMounted();
 const { data: viewerCard } = useCardQuery(() =>
@@ -131,6 +167,7 @@ const registrationBlock = computed(() => {
     registrationMode: event.value.registrationMode,
     capacity: event.value.capacity,
     registeredCount: event.value.registeredCount,
+    waitlistEnabled: props.intent !== 'walk_in' && event.value.waitlistEnabled,
   });
   if (
     props.intent === 'walk_in' &&
@@ -140,6 +177,18 @@ const registrationBlock = computed(() => {
   }
   return block;
 });
+
+const isWaitlistRegistration = computed(
+  () =>
+    !!event.value &&
+    props.intent !== 'walk_in' &&
+    joinsWaitlist({
+      capacity: event.value.capacity,
+      registeredCount: event.value.registeredCount,
+      waitlistEnabled: event.value.waitlistEnabled,
+      hasWaitlist: event.value.hasWaitlist,
+    })
+);
 
 // Members with nothing to answer register in one tap; everyone else gets the form.
 const canRegister = computed(
@@ -319,7 +368,10 @@ function onBlocked() {
         :join-path="viewer?.joinPath"
         :recording-url="event.recordingUrl"
         :has-ended="hasEnded"
+        :can-cancel="canCancel"
+        :is-cancelling="isCancelling"
         @add-to-google-calendar="addToGoogleCalendar()"
+        @cancel="cancelOwnRegistration"
       />
 
       <EventRegistrationForm
@@ -330,6 +382,7 @@ function onBlocked() {
         :organizer-name="event.organizer?.name || 'this community'"
         :organizer-logo-url="event.organizer?.logoUrl ?? null"
         :is-walk-in="intent === 'walk_in'"
+        :is-waitlist="isWaitlistRegistration"
         :account="account"
         @registered="onRegistered"
         @blocked="onBlocked"
@@ -346,6 +399,7 @@ function onBlocked() {
         :organizer="event.organizer"
         :organization-slug="orgSlug"
         :can-register="canRegister"
+        :is-waitlist="isWaitlistRegistration"
         :viewer-registration-status="viewer?.viewerRegistrationStatus"
         @register="onRegister"
       />

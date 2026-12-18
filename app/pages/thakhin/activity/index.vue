@@ -194,6 +194,7 @@ const STATUS_PILLS: Record<
   checked_in: { label: 'Attended', tone: 'success' },
   registered: { label: 'Registered', tone: 'info' },
   pending: { label: 'Pending', tone: 'warning' },
+  waitlisted: { label: 'Waitlisted', tone: 'warning' },
   declined: { label: 'Declined', tone: 'neutral' },
   none: { label: 'Not registered', tone: 'neutral' },
 };

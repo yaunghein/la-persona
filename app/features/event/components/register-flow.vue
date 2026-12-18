@@ -35,6 +35,8 @@ const props = withDefaults(
     variant?: 'slideover' | 'page';
     organizationSlug?: string;
     canRegister?: boolean;
+    /** Registering now joins the waitlist (public page only). */
+    isWaitlist?: boolean;
     viewerRegistrationStatus?: ViewerRegistrationStatus;
     intent?: RegistrationIntent;
   }>(),
@@ -53,8 +55,14 @@ const toast = useToast();
 const isPage = computed(() => props.variant === 'page');
 // The slideover swaps to the event's questions in place.
 const isFormOpen = ref(false);
-const registrationStatus = ref<'registered' | 'pending'>(
-  props.viewerRegistrationStatus === 'pending' ? 'pending' : 'registered'
+type ShownStatus = 'registered' | 'pending' | 'waitlisted';
+function shownStatus(status: string | undefined): ShownStatus {
+  return status === 'pending' || status === 'waitlisted'
+    ? status
+    : 'registered';
+}
+const registrationStatus = ref<ShownStatus>(
+  shownStatus(props.viewerRegistrationStatus)
 );
 
 const resolvedOrgSlug = computed(
@@ -98,9 +106,10 @@ const step = ref<RegisterStep>(
 );
 
 // The form's submit says "Request to Join the Event" when approval is on.
-const registerLabel = computed(() =>
-  props.intent === 'walk_in' ? 'Register as Walk-in' : 'Register'
-);
+const registerLabel = computed(() => {
+  if (props.intent === 'walk_in') return 'Register as Walk-in';
+  return props.isWaitlist ? 'Join Waitlist' : 'Register';
+});
 
 const galleryImages = computed(() => {
   const sizes = props.event.imageSizes ?? {};
@@ -157,6 +166,7 @@ const registrationBlock = computed(() => {
     registrationMode: props.event.registrationMode,
     capacity: props.event.capacity,
     registeredCount: registeredCount.value,
+    waitlistEnabled: props.intent !== 'walk_in' && props.event.waitlistEnabled,
   });
   if (
     props.intent === 'walk_in' &&
@@ -222,6 +232,7 @@ const details = computed(() => {
 const spotsLabel = computed(() => {
   const remaining = spotsRemaining(props.event.capacity, registeredCount.value);
   if (remaining == null) return '';
+  if (props.isWaitlist) return 'Event full · waitlist open';
   return `${remaining} spot${remaining === 1 ? '' : 's'} available`;
 });
 
@@ -243,8 +254,7 @@ async function startRegister() {
       eventId: props.event.id,
       isWalkIn: props.intent === 'walk_in',
     });
-    registrationStatus.value =
-      result.status === 'pending' ? 'pending' : 'registered';
+    registrationStatus.value = shownStatus(result.status);
     step.value = 'success';
     await queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
     emit('register', props.event);
@@ -260,7 +270,7 @@ async function startRegister() {
 
 function onFormRegistered(status: string) {
   isFormOpen.value = false;
-  registrationStatus.value = status === 'pending' ? 'pending' : 'registered';
+  registrationStatus.value = shownStatus(status);
   step.value = 'success';
   emit('register', props.event);
 }
@@ -500,15 +510,36 @@ watch(
         class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 px-6 py-13 text-center"
         :class="isPage ? 'sm:px-8 lg:px-16' : ''"
       >
-        <UIcon name="i-material-symbols:verified" class="size-23 text-green" />
+        <UIcon
+          v-if="registrationStatus === 'waitlisted'"
+          name="i-lucide-hourglass"
+          class="size-23 text-ink"
+        />
+        <UIcon
+          v-else
+          name="i-material-symbols:verified"
+          class="size-23 text-green"
+        />
         <div class="flex w-full max-w-88 flex-col items-center gap-4">
           <p
+            v-if="registrationStatus === 'waitlisted'"
+            class="text-xl font-medium leading-[1.35] tracking-[2px] uppercase text-ink"
+          >
+            The event is&nbsp;full.
+          </p>
+          <p
+            v-else
             class="text-xl font-medium leading-[1.35] tracking-[2px] uppercase text-green"
           >
             We'll see you there.
           </p>
           <p class="text-sm leading-normal text-ink">
-            <template v-if="registrationStatus === 'pending'">
+            <template v-if="registrationStatus === 'waitlisted'">
+              You are on the waitlist for
+              <span class="font-bold">{{ event.title }}.</span>
+              We'll email you if the organizer gives you a&nbsp;spot.
+            </template>
+            <template v-else-if="registrationStatus === 'pending'">
               Your registration for
               <span class="font-bold">{{ event.title }}</span>
               is waiting for organizer approval.

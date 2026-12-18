@@ -38,13 +38,18 @@ import {
   viewerDaysBetween,
   type TimezoneOffset,
 } from '~~/shared/utils/datetime';
-import { isDuringEventDays } from '~~/shared/utils/event-datetime';
+import {
+  isDuringEventDays,
+  joinsWaitlist,
+} from '~~/shared/utils/event-datetime';
 import { viewerDaySql } from '~~/server/utils/request-timezone';
 
 const COUNTED_STATUSES: EventRegistrationStatus[] = [
   'registered',
   'checked_in',
 ];
+
+const AWAITING_STATUSES: EventRegistrationStatus[] = ['pending', 'waitlisted'];
 
 export async function findRegistrationByEventAndUser(
   eventId: string,
@@ -118,6 +123,35 @@ export async function countCountedRegistrations(eventId: string) {
     );
 
   return row?.value ?? 0;
+}
+
+/** People waiting for a seat: pending requests and the waitlist. */
+export async function countAwaitingRegistrations(eventId: string) {
+  const [row] = await db
+    .select({ value: count() })
+    .from(eventRegistration)
+    .where(
+      and(
+        eq(eventRegistration.eventId, eventId),
+        inArray(eventRegistration.status, AWAITING_STATUSES)
+      )
+    );
+
+  return row?.value ?? 0;
+}
+
+export async function existsWaitlistedRegistration(eventId: string) {
+  const [row] = await db
+    .select({ id: eventRegistration.id })
+    .from(eventRegistration)
+    .where(
+      and(
+        eq(eventRegistration.eventId, eventId),
+        eq(eventRegistration.status, 'waitlisted')
+      )
+    )
+    .limit(1);
+  return !!row;
 }
 
 export async function listRecentAttendees(
@@ -499,7 +533,9 @@ export async function listEventAttendees(
 /**
  * Places a registration while holding a row lock on the event, so concurrent
  * sign-ups cannot exceed capacity. Pending (manual approval) registrations do
- * not take a seat. Returns 'full' when no seat is left.
+ * not take a seat. With the waitlist on, an online registration is waitlisted
+ * when the event is full or others already wait; otherwise returns 'full'
+ * when no seat is left.
  *
  * The new registration starts with the carry-over labels of the person's
  * latest earlier registration in the same community. This copy happens once;
@@ -516,6 +552,7 @@ export async function insertRegistrationWithinCapacity(values: {
     const [locked] = await tx
       .select({
         capacity: event.capacity,
+        waitlistEnabled: event.waitlistEnabled,
         organizationId: event.organizationId,
       })
       .from(event)
@@ -523,23 +560,50 @@ export async function insertRegistrationWithinCapacity(values: {
       .for('update');
     if (!locked) return 'not_found' as const;
 
-    if (locked.capacity != null && COUNTED_STATUSES.includes(values.status)) {
+    let status = values.status;
+    const canWaitlist =
+      values.source === 'online' &&
+      locked.waitlistEnabled &&
+      locked.capacity != null;
+    if (
+      locked.capacity != null &&
+      (COUNTED_STATUSES.includes(status) || canWaitlist)
+    ) {
       const [taken] = await tx
-        .select({ value: count() })
+        .select({
+          seated:
+            sql<number>`count(*) filter (where ${inArray(eventRegistration.status, COUNTED_STATUSES)})`.mapWith(
+              Number
+            ),
+          waitlisted:
+            sql<number>`count(*) filter (where ${eq(eventRegistration.status, 'waitlisted')})`.mapWith(
+              Number
+            ),
+        })
         .from(eventRegistration)
-        .where(
-          and(
-            eq(eventRegistration.eventId, values.eventId),
-            inArray(eventRegistration.status, COUNTED_STATUSES)
-          )
-        );
-      if ((taken?.value ?? 0) >= locked.capacity) return 'full' as const;
+        .where(eq(eventRegistration.eventId, values.eventId));
+      const seated = taken?.seated ?? 0;
+      if (
+        joinsWaitlist({
+          capacity: locked.capacity,
+          registeredCount: seated,
+          waitlistEnabled: canWaitlist,
+          hasWaitlist: (taken?.waitlisted ?? 0) > 0,
+        })
+      ) {
+        status = 'waitlisted';
+      } else if (
+        COUNTED_STATUSES.includes(status) &&
+        seated >= locked.capacity
+      ) {
+        return 'full' as const;
+      }
     }
 
     // A double submit by the same person lands here; the caller returns their existing row.
     const [inserted] = await tx
       .insert(eventRegistration)
-      .values(values)
+      .values({ ...values, status })
       .onConflictDoNothing({
         target: [eventRegistration.eventId, eventRegistration.userId],
       })
@@ -610,7 +674,7 @@ export async function insertWalkInRegistration(values: {
   return inserted!;
 }
 
-/** Moves a pending registration to registered if a seat is still free. */
+/** Moves a pending or waitlisted registration to registered if a seat is still free. */
 export async function confirmRegistrationWithinCapacity(
   registrationId: string,
   eventId: string
@@ -642,7 +706,7 @@ export async function confirmRegistrationWithinCapacity(
       .where(
         and(
           eq(eventRegistration.id, registrationId),
-          eq(eventRegistration.status, 'pending')
+          inArray(eventRegistration.status, AWAITING_STATUSES)
         )
       )
       .returning();
@@ -675,8 +739,8 @@ export async function findRegistrationWithEventByJoinToken(joinToken: string) {
   return row ?? null;
 }
 
-/** Declines a registration still waiting for approval; `null` once it was decided. */
-export async function declinePendingRegistration(
+/** Declines a pending or waitlisted registration; `null` once it was decided. */
+export async function declineAwaitingRegistration(
   registrationId: string,
   reason: string
 ) {
@@ -686,7 +750,7 @@ export async function declinePendingRegistration(
     .where(
       and(
         eq(eventRegistration.id, registrationId),
-        eq(eventRegistration.status, 'pending')
+        inArray(eventRegistration.status, AWAITING_STATUSES)
       )
     )
     .returning();

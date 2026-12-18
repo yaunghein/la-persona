@@ -4,6 +4,7 @@ import {
   text,
   timestamp,
   integer,
+  boolean,
   jsonb,
   index,
   check,
@@ -45,6 +46,8 @@ export const event = pgTable(
     // IANA zone of the venue; emails and the check-in window use it.
     timeZone: text().default('Asia/Yangon').notNull(),
     capacity: integer(),
+    // Over capacity, online registrations join a waitlist instead of being refused.
+    waitlistEnabled: boolean().default(false).notNull(),
     coverUrl: text().notNull(),
     photoUrls: jsonb().$type<string[]>().default([]).notNull(),
     registrationMode: text()

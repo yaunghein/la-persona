@@ -15,6 +15,7 @@ import { user } from './auth';
 
 export const EVENT_REGISTRATION_STATUSES = [
   'pending',
+  'waitlisted',
   'registered',
   'checked_in',
   'declined',

@@ -1596,6 +1596,7 @@ async function editEvent(
       photoUrls: [],
       registrationMode: detail.registrationMode,
       approvalMode: detail.approvalMode,
+      waitlistEnabled: detail.waitlistEnabled,
       ...changes,
     },
   });
@@ -1912,5 +1913,286 @@ test.describe('Part 4.13: Online events', () => {
     ).toBe(200);
     expect(await emailsTo(M.email, daySubject)).toBe(1);
     expect(await emailsTo(M.email, startSubject)).toBe(1);
+  });
+});
+
+/** Capacity 1 with the waitlist on; M holds the seat, VOL waits. */
+async function fullWaitlistEvent(
+  world: World,
+  options: Parameters<typeof createEvent>[2] = {}
+) {
+  const crew = await yangonDevs(world);
+  const event = await createEvent(crew.O, crew.community, {
+    capacity: 1,
+    waitlistEnabled: true,
+    ...options,
+  });
+  expect((await (await register(crew.M, event.id)).json()).status).toBe(
+    'registered'
+  );
+  const waiting = await register(crew.VOL, event.id);
+  expect(waiting.status()).toBe(201);
+  expect((await waiting.json()).status).toBe('waitlisted');
+  return { ...crew, event };
+}
+
+function review(
+  organizer: Person,
+  registrationId: string,
+  data: { status: 'registered' } | { status: 'declined'; reason: string }
+) {
+  return organizer.api.patch(`/api/registrations/${registrationId}`, { data });
+}
+
+function cancelOwn(person: Person, eventId: string) {
+  return person.api.delete(`/api/events/${eventId}/registrations/me`);
+}
+
+test.describe('Part 4.14: Waitlist', () => {
+  test('4.14.1 join the waitlist', async ({ world }) => {
+    const { O, VOL, event } = await fullWaitlistEvent(world);
+    expect((await registrationOf(event.id, VOL))?.status).toBe('waitlisted');
+    const visitor = await world.anonymous();
+    const shown = await (
+      await visitor.request.get(`/api/public/events/${event.id}`)
+    ).json();
+    expect(shown.registeredCount).toBe(1);
+    expect(shown.hasWaitlist).toBe(true);
+    await waitForEmail(VOL.email, `on the waitlist for ${event.title}`);
+    await waitForEmail(O.email, `joined the waitlist for ${event.title}`);
+  });
+
+  test('4.14.2 a freed seat goes to the waitlist', async ({ world }) => {
+    const { O, M, VOL, event } = await fullWaitlistEvent(world);
+    const X = await world.person('outsider');
+    expect((await cancelOwn(M, event.id)).status()).toBe(204);
+    const late = await (await register(X, event.id)).json();
+    expect(late.status).toBe('waitlisted');
+
+    const volId = (await registrationOf(event.id, VOL))!.id;
+    const approved = await review(O, volId, { status: 'registered' });
+    expect((await approved.json()).status).toBe('registered');
+    await waitForEmail(VOL.email, `You're registered for ${event.title}`);
+
+    await expectError(
+      await review(O, late.id, { status: 'registered' }),
+      409,
+      'This event is at capacity.'
+    );
+    expect((await registrationOf(event.id, X))?.status).toBe('waitlisted');
+
+    const declined = await review(O, late.id, {
+      status: 'declined',
+      reason: 'We filled up with speakers.',
+    });
+    expect((await declined.json()).status).toBe('declined');
+    await waitForEmail(X.email, `Your request to join ${event.title}`);
+    expect((await (await register(X, event.id)).json()).status).toBe(
+      'waitlisted'
+    );
+  });
+
+  test('4.14.3 manual approval', async ({ world }) => {
+    const { community, O, M, VOL } = await yangonDevs(world);
+    const event = await createEvent(O, community, {
+      approvalMode: 'manual',
+      capacity: 1,
+      waitlistEnabled: true,
+    });
+    const pending = await (await register(M, event.id)).json();
+    expect(pending.status).toBe('pending');
+    expect(
+      (await review(O, pending.id, { status: 'registered' })).status()
+    ).toBe(200);
+    expect((await (await register(VOL, event.id)).json()).status).toBe(
+      'waitlisted'
+    );
+  });
+
+  test('4.14.4 leave the waitlist and cancel', async ({ world }) => {
+    const { O, M, VOL, event } = await fullWaitlistEvent(world);
+    const X = await world.person('outsider');
+    expect((await (await register(X, event.id)).json()).status).toBe(
+      'waitlisted'
+    );
+
+    expect((await cancelOwn(VOL, event.id)).status()).toBe(204);
+    expect(await registrationOf(event.id, VOL)).toBeNull();
+
+    // Y joins after VOL left, so M's email says "2 people" and a wrong one for VOL "1 person".
+    const Y = await world.person('stranger');
+    expect((await (await register(Y, event.id)).json()).status).toBe(
+      'waitlisted'
+    );
+    expect((await cancelOwn(M, event.id)).status()).toBe(204);
+    const spotOpened = `A spot opened at ${event.title}`;
+    await waitForEmail(O.email, spotOpened);
+    await expect
+      .poll(async () => (await latestEmail(O.email, spotOpened)).html)
+      .toContain('2 people are waiting');
+    expect(await emailsTo(O.email, spotOpened)).toBe(1);
+
+    const xId = (await registrationOf(event.id, X))!.id;
+    expect((await review(O, xId, { status: 'registered' })).status()).toBe(200);
+    await scheduleEvent(event.id, 'live');
+    await expectError(
+      await cancelOwn(X, event.id),
+      409,
+      'This event has started. Registrations can no longer be cancelled.'
+    );
+    expect((await registrationOf(event.id, X))?.status).toBe('registered');
+
+    expect((await (await register(VOL, event.id)).json()).status).toBe(
+      'waitlisted'
+    );
+    expect((await cancelOwn(VOL, event.id)).status()).toBe(204);
+    expect(await registrationOf(event.id, VOL)).toBeNull();
+  });
+
+  test('4.14.5 waitlisted people get no access', async ({ world }) => {
+    const { community, VOL, event } = await fullWaitlistEvent(world);
+    await scheduleEvent(event.id, 'live');
+    const slug = (await communityCard(community, VOL))!.slug;
+    expect(
+      (
+        await (
+          await VOL.api.get(`/api/events/${event.id}/tickets/${slug}`)
+        ).json()
+      ).status
+    ).toBe('not_found');
+    expect((await checkIn(VOL, event.id, slug)).status()).toBe(404);
+    expect((await registrationOf(event.id, VOL))?.status).toBe('waitlisted');
+
+    const X = await world.person('outsider');
+    await expectError(
+      await X.api.post(`/api/events/${event.id}/walk-in-registrations`, {
+        data: {},
+      }),
+      409,
+      'This event is at capacity'
+    );
+    expect(await registrationOf(event.id, X)).toBeNull();
+
+    const online = await fullWaitlistEvent(world, {
+      format: 'online',
+      meetingUrl: MEETING_URL,
+    });
+    await scheduleEvent(online.event.id, 'live');
+    await expectError(
+      await joinEvent(
+        online.VOL,
+        await joinTokenOf(online.event.id, online.VOL)
+      ),
+      409,
+      'Your registration is not confirmed yet.'
+    );
+  });
+
+  test('4.14.6 unlimited capacity turns the waitlist off', async ({
+    world,
+  }) => {
+    const { O, VOL, event } = await fullWaitlistEvent(world);
+    const saved = await editEvent(O, event.id, {
+      capacity: null,
+      waitlistEnabled: true,
+    });
+    expect(saved.status(), await saved.text()).toBe(200);
+    expect((await saved.json()).waitlistEnabled).toBe(false);
+    expect((await registrationOf(event.id, VOL))?.status).toBe('waitlisted');
+  });
+
+  test('4.14.7 last seat, twenty people at once', async ({ world }) => {
+    const { community, O, M, VOL } = await yangonDevs(world);
+    const event = await createEvent(O, community, {
+      capacity: 1,
+      waitlistEnabled: true,
+    });
+    const others = await Promise.all(
+      // Fewer racers rarely overlap inside the locked check, so a missing lock slips by.
+      Array.from({ length: 18 }, (_, n) => world.person(`racer${n}`))
+    );
+    const results = await Promise.all(
+      [M, VOL, ...others].map((person) => register(person, event.id))
+    );
+    expect(await statuses(results)).toEqual(Array(20).fill(201));
+    const rows = await sql<{ status: string }>(
+      `select status from event_registration where event_id = $1 order by status`,
+      [event.id]
+    );
+    expect(rows.map((row) => row.status)).toEqual([
+      'registered',
+      ...Array(19).fill('waitlisted'),
+    ]);
+  });
+
+  test('4.14.8 public page', async ({ world }) => {
+    const { community, O, M, VOL } = await yangonDevs(world);
+    const event = await createEvent(O, community, {
+      capacity: 1,
+      waitlistEnabled: true,
+    });
+    await register(M, event.id);
+    const page = await VOL.context.newPage();
+    await gotoHydrated(page, `/events/${event.id}`);
+
+    const join = page.getByRole('button', { name: /Join Waitlist/ });
+    await expect(join).toContainText('Event full · waitlist open');
+    await join.click();
+    await expect(
+      page.getByText("You're on the waitlist", { exact: true })
+    ).toBeVisible();
+    expect((await registrationOf(event.id, VOL))?.status).toBe('waitlisted');
+
+    await page.getByRole('button', { name: 'Leave Waitlist' }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Leave Waitlist' })
+      .click();
+    await expect(
+      page.getByText('You left the waitlist', { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /Join Waitlist/ })
+    ).toBeVisible();
+    expect(await registrationOf(event.id, VOL)).toBeNull();
+  });
+
+  test('4.14.9 online event: the join link comes with the seat', async ({
+    world,
+  }) => {
+    const { O, M, VOL, event } = await fullWaitlistEvent(world, {
+      format: 'online',
+      meetingUrl: MEETING_URL,
+    });
+    const joinPath = `/events/${event.id}/join/${await joinTokenOf(event.id, VOL)}`;
+    await waitForEmail(VOL.email, `on the waitlist for ${event.title}`);
+    expect(
+      (await latestEmail(VOL.email, `on the waitlist for ${event.title}`)).html
+    ).not.toContain(joinPath);
+
+    await sql(
+      `update event set starts_at = now() + interval '10 minutes', ends_at = now() + interval '130 minutes' where id = $1`,
+      [event.id]
+    );
+    const run = await O.api.get('/_nitro/tasks/events:send-online-reminders');
+    test.skip(run.status() === 404, 'Nitro tasks are only exposed in dev');
+    const startSubject = `${event.title} starts in 15 minutes`;
+    await waitForEmail(M.email, startSubject);
+    expect(await emailsTo(VOL.email, startSubject)).toBe(0);
+
+    expect((await cancelOwn(M, event.id)).status()).toBe(204);
+    const volId = (await registrationOf(event.id, VOL))!.id;
+    expect((await review(O, volId, { status: 'registered' })).status()).toBe(
+      200
+    );
+    const registered = `You're registered for ${event.title}`;
+    await waitForEmail(VOL.email, registered);
+    expect((await latestEmail(VOL.email, registered)).html).toContain(joinPath);
+
+    await scheduleEvent(event.id, 'live');
+    const joined = await joinEvent(VOL, await joinTokenOf(event.id, VOL));
+    expect(joined.status(), await joined.text()).toBe(201);
+    expect((await joined.json()).meetingUrl).toBe(MEETING_URL);
+    expect((await registrationOf(event.id, VOL))?.status).toBe('checked_in');
   });
 });

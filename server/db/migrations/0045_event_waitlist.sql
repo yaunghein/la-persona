@@ -1,0 +1,1 @@
+ALTER TABLE "event" ADD COLUMN "waitlist_enabled" boolean DEFAULT false NOT NULL;

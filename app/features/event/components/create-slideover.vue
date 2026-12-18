@@ -88,6 +88,7 @@ function buildEventFormSchema(allowPast: boolean) {
         .string()
         .refine(isEventTimeValue, { message: 'End time is required' }),
       capacity: z.number().int().positive().nullable(),
+      waitlistEnabled: z.boolean(),
       registrationMode: z.enum(['open', 'closed', 'invite_only']),
       approvalMode: z.enum(['everyone', 'manual']),
       timeZone: z.string().min(1, 'Time zone is required'),
@@ -184,6 +185,7 @@ const {
     startTime: '18:00',
     endTime: '21:00',
     capacity: null,
+    waitlistEnabled: false,
     registrationMode: 'open',
     approvalMode: 'everyone',
     timeZone: props.timeZone ?? PLATFORM_TIME_ZONE,
@@ -341,6 +343,7 @@ function hydrateFromEvent(event: EventDTO & Partial<EventManageFields>) {
     startTime: zonedTimeValue(event.startsAt, event.timeZone),
     endTime: zonedTimeValue(event.endsAt, event.timeZone),
     capacity: event.capacity,
+    waitlistEnabled: event.waitlistEnabled,
     registrationMode: event.registrationMode || 'open',
     approvalMode: event.approvalMode || 'everyone',
     timeZone: event.timeZone,
@@ -1122,6 +1125,24 @@ async function copyEventLink() {
               />
             </div>
           </div>
+        </div>
+
+        <div
+          v-if="state.capacity !== null"
+          class="flex items-start justify-between gap-4"
+        >
+          <div class="space-y-1">
+            <p class="text-sm font-medium text-ink">Waitlist when full</p>
+            <p class="text-sm text-subtle">
+              People can join a waitlist once the event is full. You approve who
+              gets a freed&nbsp;spot.
+            </p>
+          </div>
+          <USwitch
+            v-model="state.waitlistEnabled"
+            color="neutral"
+            aria-label="Waitlist when full"
+          />
         </div>
 
         <div class="flex items-start justify-between gap-4">

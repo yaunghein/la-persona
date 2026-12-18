@@ -21,6 +21,8 @@ const props = withDefaults(
     organizerName: string;
     organizerLogoUrl: string | null;
     isWalkIn: boolean;
+    /** The event is full (or people wait), so this joins the waitlist. */
+    isWaitlist?: boolean;
     /** The signed-in visitor; their email is locked to the account. */
     account: { name: string; email: string } | null;
     variant?: 'page' | 'slideover';
@@ -67,6 +69,7 @@ const sentAt = ref(0);
 const submitLabel = computed(() => {
   if (props.isWalkIn) return 'Register as Walk-in';
   if (!props.account) return 'Continue';
+  if (props.isWaitlist) return 'Join the Waitlist';
   return props.event.approvalMode === 'manual'
     ? 'Request to Join the Event'
     : 'Register';

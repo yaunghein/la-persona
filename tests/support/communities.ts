@@ -129,6 +129,7 @@ type EventOptions = {
   capacity?: number | null;
   registrationMode?: 'open' | 'closed' | 'invite_only';
   approvalMode?: 'everyone' | 'manual';
+  waitlistEnabled?: boolean;
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -155,6 +156,7 @@ export async function createEvent(
         photoUrls: [],
         registrationMode: options.registrationMode ?? 'open',
         approvalMode: options.approvalMode ?? 'everyone',
+        waitlistEnabled: options.waitlistEnabled ?? false,
       },
     }
   );
