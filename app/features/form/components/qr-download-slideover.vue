@@ -126,7 +126,7 @@ async function download(format: 'png' | 'svg') {
           label="SVG"
           leading-icon="i-lucide-download"
           color="neutral"
-          class="h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line"
+          class="h-10 cursor-pointer rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line disabled:bg-raised"
           :loading="isExporting"
           @click="download('svg')"
         />

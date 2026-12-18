@@ -246,7 +246,7 @@ const interview = computed(() => props.application.interview);
             :ui="{ leadingAvatar: 'rounded-none bg-transparent' }"
             color="neutral"
             :loading="addingToCalendar"
-            class="h-10 flex-auto cursor-pointer justify-center rounded-full bg-raised pr-5 pl-4 text-sm font-medium text-ink hover:bg-line"
+            class="h-10 flex-auto cursor-pointer justify-center rounded-full bg-raised pr-5 pl-4 text-sm font-medium text-ink hover:bg-line disabled:bg-raised"
             @click="emit('add-to-calendar')"
           />
         </div>

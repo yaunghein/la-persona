@@ -34,7 +34,7 @@ withDefaults(
     }}</EText>
     <EText :style="bodyStyle">{{
       noWidows(
-        "Once you're approved, that email has your QR ticket for check-in."
+        "Once you're approved, that email has your QR ticket for check-in. At the event, use the same QR to exchange contacts with other participants."
       )
     }}</EText>
 

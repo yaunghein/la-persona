@@ -675,7 +675,7 @@ defineExpose({ clearDraft: clearDraftAndStep });
           leading-icon="i-lucide-arrow-left"
           color="neutral"
           :disabled="saving || isUploading"
-          class="mr-auto h-10 cursor-pointer justify-center rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line max-sm:w-10 max-sm:px-0"
+          class="mr-auto h-10 cursor-pointer justify-center rounded-full bg-raised pr-6 pl-5 text-sm font-medium text-ink hover:bg-line disabled:bg-raised max-sm:w-10 max-sm:px-0"
           @click="
             () => {
               step = 'details';

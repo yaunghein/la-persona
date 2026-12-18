@@ -334,7 +334,7 @@ function onViewPersona() {
           <UButton
             label="Decline"
             color="neutral"
-            class="h-10 cursor-pointer rounded-full bg-raised px-6 text-sm font-medium text-ink hover:bg-line"
+            class="h-10 cursor-pointer rounded-full bg-raised px-6 text-sm font-medium text-ink hover:bg-line disabled:bg-raised"
             :disabled="reviewing"
             @click="emit('decline', attendee)"
           />
