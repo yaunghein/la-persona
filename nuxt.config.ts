@@ -7,11 +7,16 @@ const RATE_LIMITS_DISABLED = process.env.DISABLE_RATE_LIMITS === 'true';
 const rateLimit = (tokensPerInterval: number) =>
   RATE_LIMITS_DISABLED ? false : { tokensPerInterval, interval: 300000 };
 
+// Each deploy reads images and takes uploads from its own bucket only.
+const BUCKET_HOST = `${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com`;
+const LEGACY_BUCKET_HOST = `${process.env.AWS_BUCKET_NAME}.s3.amazonaws.com`;
+
 // Feature modules under app/features/<domain>. Components auto-import with the
 // domain as prefix (features/event/components/create-slideover.vue -> <EventCreateSlideover>).
 const FEATURE_DOMAINS = [
   'admin',
   'analytics',
+  'audit',
   'auth',
   'billing',
   'card',
@@ -42,12 +47,7 @@ export default defineNuxtConfig({
   ],
   image: {
     quality: 80,
-    domains: [
-      'la-persona-staging.s3.ap-southeast-2.amazonaws.com',
-      'la-persona-prod.s3.ap-southeast-2.amazonaws.com',
-      'la-persona-staging.s3.amazonaws.com',
-      'la-persona-prod.s3.amazonaws.com',
-    ],
+    domains: [BUCKET_HOST, LEGACY_BUCKET_HOST],
     ipx: {
       // 30 days. S3 keys are unique per upload; rename public/ images when replacing them.
       // TODO: when traffic grows, put Cloudflare in front so /_ipx is cached at the edge
@@ -81,8 +81,7 @@ export default defineNuxtConfig({
           'blob:',
           'https://*.googleusercontent.com',
           'https://avatar.vercel.sh',
-          'https://la-persona-staging.s3.ap-southeast-2.amazonaws.com',
-          'https://la-persona-prod.s3.ap-southeast-2.amazonaws.com',
+          `https://${BUCKET_HOST}`,
         ],
         'script-src': [
           "'self'",
@@ -103,8 +102,7 @@ export default defineNuxtConfig({
           'https://unpkg.com/@splinetool/', // Spline runtime fetches bevel.wasm from unpkg
           'https://www.googletagmanager.com',
           'https://www.google-analytics.com/',
-          'https://la-persona-staging.s3.ap-southeast-2.amazonaws.com',
-          'https://la-persona-prod.s3.ap-southeast-2.amazonaws.com',
+          `https://${BUCKET_HOST}`,
         ],
       },
     },

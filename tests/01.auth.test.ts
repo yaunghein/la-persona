@@ -12,6 +12,12 @@ import {
   personalSpace,
   test as worldTest,
 } from './support/communities';
+import {
+  expectError,
+  givePersonalCard,
+  sql,
+  type Person,
+} from './support/companies';
 import { countEmails, readMagicLink } from './support/mailpit';
 
 test.describe('Part 1.1: Signing in', () => {
@@ -164,6 +170,27 @@ test.describe('Part 1.3: Access boundaries', () => {
   });
 });
 
+worldTest.describe('Part 1.3: Access boundaries (staff)', () => {
+  worldTest('1.3.4 staff cannot sign in as a user', async ({ world }) => {
+    const T = await world.thakhin();
+    const U = await world.person('target');
+
+    const response = await T.api.post('/api/auth/admin/impersonate-user', {
+      data: { userId: U.userId },
+    });
+
+    // The access boundary hides /api/auth/admin/**; the platform role also lacks `impersonate`.
+    expect(response.status()).toBe(404);
+    const [row] = await sql<{ count: string }>(
+      `select count(*) from session where impersonated_by is not null and user_id = $1`,
+      [U.userId]
+    );
+    expect(Number(row!.count)).toBe(0);
+    const me = await (await T.api.get('/api/auth/get-session')).json();
+    expect(me.user.id).toBe(T.userId);
+  });
+});
+
 worldTest.describe('Part 1.4: Partner sign-in', () => {
   worldTest(
     '1.4.1 a community page signs in on the partner screen',
@@ -266,5 +293,103 @@ worldTest.describe('Part 1.4: Partner sign-in', () => {
         path
       ).toBeVisible();
     }
+  });
+});
+
+function deleteOwnAccount(person: Person, confirmEmail = person.email) {
+  return person.api.delete('/api/me', { data: { confirmEmail } });
+}
+
+async function userExists(userId: string) {
+  return (await sql(`select 1 from "user" where id = $1`, [userId])).length > 0;
+}
+
+worldTest.describe('Part 1.5: Deleting your account', () => {
+  worldTest('1.5.1 delete your own account', async ({ world }) => {
+    const A = await world.person('leaver');
+    const card = await givePersonalCard(A);
+    const space = await personalSpace(A);
+    const approvedId = `pay-${crypto.randomUUID().slice(0, 8)}`;
+    const submittedId = `pay-${crypto.randomUUID().slice(0, 8)}`;
+    await sql(
+      `insert into subscription_payment (id, organization_id, paid_by_user_id, receipt_url, status)
+       values ($1, $3, $4, $5, 'approved'), ($2, $3, $4, $6, 'submitted')`,
+      [
+        approvedId,
+        submittedId,
+        space.id,
+        A.userId,
+        `organizations/${space.id}/receipts/a.png`,
+        `organizations/${space.id}/receipts/b.png`,
+      ]
+    );
+
+    const preview = await (await A.api.get('/api/me')).json();
+    expect(preview.email).toBe(A.email);
+    expect(preview.deletion.personalCardCount).toBe(1);
+    expect(preview.deletion.blocker).toBeNull();
+
+    const response = await deleteOwnAccount(A, A.email.toUpperCase());
+    expect(response.status(), await response.text()).toBe(204);
+
+    expect(await userExists(A.userId)).toBe(false);
+    expect(
+      await sql(`select 1 from session where user_id = $1`, [A.userId])
+    ).toEqual([]);
+    expect(
+      await sql(`select 1 from organization where id = $1`, [space.id])
+    ).toEqual([]);
+    expect(await sql(`select 1 from card where id = $1`, [card.id])).toEqual(
+      []
+    );
+    const payments = await sql(
+      `select id, organization_id, paid_by_user_id, receipt_url, status
+       from subscription_payment where id = any($1) order by id`,
+      [[approvedId, submittedId]]
+    );
+    expect(payments).toEqual(
+      [
+        { id: approvedId, status: 'approved' },
+        { id: submittedId, status: 'rejected' },
+      ]
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .map((payment) => ({
+          ...payment,
+          organization_id: null,
+          paid_by_user_id: null,
+          receipt_url: null,
+        }))
+    );
+    expect((await A.api.get('/api/me')).status()).toBe(401);
+
+    const again = await world.person('again', A.email);
+    expect(again.userId).not.toBe(A.userId);
+  });
+
+  worldTest('1.5.2 refused deletes change nothing', async ({ world }) => {
+    const A = await world.person('keeper');
+    await expectError(
+      await deleteOwnAccount(A, 'someone-else@test.local'),
+      400,
+      'Type your email to confirm.'
+    );
+    expect(await userExists(A.userId)).toBe(true);
+
+    await sql(
+      `update session set created_at = now() - interval '25 hours' where user_id = $1`,
+      [A.userId]
+    );
+    await expectError(
+      await deleteOwnAccount(A),
+      403,
+      'Sign in again to continue.'
+    );
+    expect(await userExists(A.userId)).toBe(true);
+
+    const T = await world.thakhin();
+    const preview = await (await T.api.get('/api/me')).json();
+    expect(preview.deletion.blocker.code).toBe('platform_admin');
+    await expectError(await deleteOwnAccount(T), 409);
+    expect(await userExists(T.userId)).toBe(true);
   });
 });

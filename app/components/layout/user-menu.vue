@@ -60,6 +60,13 @@ const items = computed<DropdownMenuItem[][]>(() => [
   // ],
   [
     {
+      label: 'Account',
+      icon: 'i-lucide-user-round',
+      to: ROUTES.PLATFORM.ACCOUNT,
+    },
+  ],
+  [
+    {
       label: 'Log out',
       icon: 'i-lucide-log-out',
       color: 'error',

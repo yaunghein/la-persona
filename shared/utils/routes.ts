@@ -53,6 +53,7 @@ export const ROUTES = {
     CARDS: `${PLATFORM_ROOT}/cards`,
     CONTACTS: `${PLATFORM_ROOT}/contacts`,
     EMAIL_PREFERENCES: `${PLATFORM_ROOT}/email-preferences`,
+    ACCOUNT: `${PLATFORM_ROOT}/account`,
   },
   THAKHIN: {
     ROOT: THAKHIN_ROOT,

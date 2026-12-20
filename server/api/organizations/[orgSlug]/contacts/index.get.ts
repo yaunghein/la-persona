@@ -24,6 +24,10 @@ export default defineEventHandler(async (event) => {
       includeOrigin: ownerUserId === null,
       viewerUserId: access.principal.user.id,
     });
+    await recordAudit(event, {
+      organizationId: access.organization.id,
+      action: 'contacts.exported',
+    });
     return respondCsv(event, `contacts-${orgSlug}.csv`, csv);
   }
   return listContactPage(scope, query, access.principal.user.id);

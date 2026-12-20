@@ -14,9 +14,11 @@ import {
 } from '~~/server/features/organization/community.repository';
 import { vacateCompanyCards } from '~~/server/features/organization/company.service';
 import type {
+  AccountDeletionBlocker,
   AdminUserDetail,
   AdminUserSummary,
   CreateUserRequest,
+  OwnAccount,
   UpdateUserRequest,
 } from '~~/shared/contracts/account';
 import type { Collection } from '~~/shared/contracts/collection';
@@ -150,17 +152,11 @@ export async function updateAccount(
 }
 
 /** Throws when the account can't be deleted. Run it before anything irreversible. */
-export async function assertAccountDeletable(params: {
-  userId: string;
-  actorUserId: string;
-}) {
-  if (params.userId === params.actorUserId) {
-    throw forbidden('You cannot delete your own account.', 'self_delete');
-  }
-  const existing = await findUser(params.userId);
+export async function assertAccountDeletable(userId: string) {
+  const existing = await findUser(userId);
   if (!existing) throw notFound('User');
 
-  const footprint = await findUserFootprint(params.userId);
+  const footprint = await findUserFootprint(userId);
   for (const row of footprint.memberships) {
     if (
       row.organizationType === ORGANIZATION_TYPES.COMPANY &&
@@ -177,14 +173,12 @@ export async function assertAccountDeletable(params: {
 }
 
 /** Deletes personal workspaces and the account; community memberships end with it. */
-export async function deleteAccount(
-  event: H3Event,
-  params: { userId: string; actorUserId: string }
-) {
-  const { existing, footprint } = await assertAccountDeletable(params);
-  const deletedOrganizationIds = await deletePersonalOrganizationsForUser(
-    params.userId
-  );
+export async function deleteAccount(params: {
+  userId: string;
+  actorUserId: string;
+}) {
+  const { existing, footprint } = await assertAccountDeletable(params.userId);
+  const personal = await deletePersonalOrganizationsForUser(params.userId);
   // Company cards stay with the company; the holder's tenure ends here.
   await vacateCompanyCards({
     userId: params.userId,
@@ -192,17 +186,86 @@ export async function deleteAccount(
   });
   // Their community cards would otherwise stay public with no holder.
   await removeCommunityCardsOfUser(params.userId);
-  // removeUser also deletes the user's sessions.
-  await auth.api.removeUser({
-    body: { userId: params.userId },
-    headers: event.headers,
-  });
+  // Deletes sessions and sign-in accounts too, as better-auth's admin removeUser does.
+  await (await auth.$context).internalAdapter.deleteUser(params.userId);
 
   return {
     account: existing,
-    deletedOrganizationIds,
+    deletedOrganizationIds: personal.ids,
+    orphanedFiles: personal.orphanedFiles,
     communityOrganizationIds: footprint.memberships
       .filter((row) => row.organizationType === ORGANIZATION_TYPES.COMMUNITY)
       .map((row) => row.organizationId),
   };
+}
+
+/** Why the user can't delete their own account, or null when they can. */
+async function findOwnDeletionBlocker(user: {
+  id: string;
+  role?: string | null;
+}): Promise<AccountDeletionBlocker | null> {
+  if (user.role === 'admin') {
+    return {
+      code: 'platform_admin',
+      message:
+        "LA PERSONA admins can't delete their own account. Ask another admin to remove your admin role\u00a0first.",
+    };
+  }
+  const { memberships } = await findUserFootprint(user.id);
+  for (const row of memberships) {
+    const isCommunity = row.organizationType === ORGANIZATION_TYPES.COMMUNITY;
+    const isCompany = row.organizationType === ORGANIZATION_TYPES.COMPANY;
+    if (!isCommunity && !isCompany) continue;
+    if (row.role !== 'admin') continue;
+    if ((await countOwners(row.organizationId)) > 1) continue;
+    return {
+      code: 'last_organization_admin',
+      message: isCompany
+        ? `You are the only admin of ${row.organizationName}. Make someone else an admin, or delete the company\u00a0first.`
+        : `You are the only organizer of ${row.organizationName}. Delete the community first, or contact us to add another\u00a0organizer.`,
+    };
+  }
+  return null;
+}
+
+export async function describeOwnAccount(user: {
+  id: string;
+  email: string;
+  name: string;
+  role?: string | null;
+}): Promise<OwnAccount> {
+  const [footprint, blocker] = await Promise.all([
+    findUserFootprint(user.id),
+    findOwnDeletionBlocker(user),
+  ]);
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    deletion: {
+      personalCardCount: footprint.personalOrganizations
+        .filter((org) => org.id !== env.PLACEHOLDER_ORGANIZATION_ID)
+        .reduce((total, org) => total + Number(org.cardCount), 0),
+      organizations: footprint.memberships
+        .filter(
+          (row) =>
+            row.organizationType === ORGANIZATION_TYPES.COMMUNITY ||
+            row.organizationType === ORGANIZATION_TYPES.COMPANY
+        )
+        .map((row) => ({
+          name: row.organizationName,
+          type: row.organizationType as OrganizationType,
+        })),
+      blocker,
+    },
+  };
+}
+
+export async function deleteOwnAccount(user: {
+  id: string;
+  role?: string | null;
+}) {
+  const blocker = await findOwnDeletionBlocker(user);
+  if (blocker) throw conflict(blocker.message, blocker.code);
+  return deleteAccount({ userId: user.id, actorUserId: user.id });
 }

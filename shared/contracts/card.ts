@@ -106,6 +106,7 @@ export const UpdateCardRequest = z
         'Card URL slugs can only include lowercase letters, numbers, and hyphens.'
       ),
     visibility: CardVisibility,
+    hideFromSearch: z.boolean(),
     departmentId: z.string().trim().min(1).nullable(),
   })
   .partial();
@@ -138,6 +139,7 @@ export type CardDetail = {
   wallpaperUrl: string | null;
   cardBackUrl: string | null;
   visibility: CardVisibility;
+  hideFromSearch: boolean;
   organizationId: string;
   departmentId: string | null;
   userId: string | null;
@@ -147,6 +149,7 @@ export type CardDetail = {
     name: string;
     slug: string;
     type: OrganizationType;
+    hideCardsFromSearch: boolean;
   };
   subscription: CardSubscriptionSummary | null;
 };
@@ -184,6 +187,8 @@ export type PublicCard = Pick<
    * complimentary plan, lapsed) shows "Powered by LA PERSONA".
    */
   hasPaidPeriod: boolean;
+  /** The holder or the organization asked search engines not to index the card. */
+  isHiddenFromSearch: boolean;
   /**
    * The subscription ended: the card stays visible, but analytics
    * and contact exchanges are paused until it is extended.

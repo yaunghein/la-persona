@@ -110,6 +110,10 @@ export const organization = pgTable(
     brandColor: varchar('brand_color', { length: 7 }),
     /** IANA zone that deadlines, interview and form-close times are read and emailed in. */
     timeZone: text('time_zone').default('Asia/Yangon').notNull(),
+    /** Every card in the organization asks search engines not to index it. */
+    hideCardsFromSearch: boolean('hide_cards_from_search')
+      .default(false)
+      .notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     metadata: text('metadata'),
     type: text('type')

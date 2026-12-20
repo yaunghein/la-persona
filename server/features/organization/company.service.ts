@@ -1019,6 +1019,7 @@ export async function describeCompanySettings(organizationId: string) {
     brandColor: company.brandColor,
     coverImageUrl: setting?.coverUrl ?? null,
     timeZone: company.timeZone,
+    hideCardsFromSearch: company.hideCardsFromSearch,
     departments: departments.items,
   };
 }
@@ -1226,6 +1227,7 @@ export async function updateCompanySettings(
         ? { brandColor: request.brandColor }
         : {}),
       timeZone: request.timeZone,
+      hideCardsFromSearch: request.hideCardsFromSearch,
     })
     .where(eq(organization.id, organizationId));
   await ensureCompanySetting(organizationId);

@@ -34,6 +34,7 @@ export function toCardDetail(row: CardWithContext): CardDetail {
     wallpaperUrl: card.wallpaperUrl,
     cardBackUrl: card.cardBackUrl,
     visibility: card.visibility,
+    hideFromSearch: card.hideFromSearch,
     organizationId: card.organizationId,
     departmentId: card.departmentId,
     userId: card.userId,
@@ -43,6 +44,7 @@ export function toCardDetail(row: CardWithContext): CardDetail {
       name: row.organization.name,
       slug: row.organization.slug,
       type: row.organization.type as OrganizationType,
+      hideCardsFromSearch: row.organization.hideCardsFromSearch,
     },
     subscription:
       status && subscription
@@ -89,6 +91,8 @@ export function toPublicCard(
           }
         : null,
     hasPaidPeriod,
+    isHiddenFromSearch:
+      card.hideFromSearch || row.organization.hideCardsFromSearch,
     isPaused: false,
   };
 }

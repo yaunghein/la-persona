@@ -14,5 +14,10 @@ export default defineEventHandler(async (event) => {
 
   const asset = await deleteBrandAsset(organizationId, kind);
   enrichLog(event, { brand_asset: { key: asset.key } });
+  await recordAudit(event, {
+    organizationId,
+    action: 'branding.updated',
+    metadata: { kind, change: 'removed' },
+  });
   return respondNoContent(event);
 });

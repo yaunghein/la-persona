@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     AdminOrganizationRouteParams
   );
 
-  const { organization, memberEmails } =
+  const { organization, memberEmails, orphanedFiles } =
     await removeOrganization(organizationId);
   enrichLog(event, {
     organization: {
@@ -18,5 +18,6 @@ export default defineEventHandler(async (event) => {
       member_emails: memberEmails,
     },
   });
+  if (orphanedFiles) enrichLog(event, { orphaned_files: orphanedFiles });
   return respondNoContent(event);
 });

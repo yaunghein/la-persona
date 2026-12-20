@@ -17,5 +17,10 @@ export default defineEventHandler(async (event) => {
   }
   enrichLog(event, { department: { id: departmentId } });
   await deleteDepartment(access.organization.id, departmentId);
+  await recordAudit(event, {
+    organizationId: access.organization.id,
+    action: 'department.deleted',
+    target: { type: 'department', id: departmentId },
+  });
   return respondNoContent(event);
 });

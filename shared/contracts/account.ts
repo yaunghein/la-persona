@@ -72,3 +72,26 @@ export type AdminUserDetail = {
     communityMemberships: AdminUserDetail['memberships'];
   };
 };
+
+export type AccountDeletionBlocker = {
+  code: 'platform_admin' | 'last_organization_admin';
+  message: string;
+};
+
+/** The signed-in user's account, with what deleting it would remove. */
+export type OwnAccount = {
+  id: string;
+  email: string;
+  name: string;
+  deletion: {
+    personalCardCount: number;
+    /** Communities and companies the user leaves. */
+    organizations: { name: string; type: OrganizationType }[];
+    blocker: AccountDeletionBlocker | null;
+  };
+};
+
+/** The user types their email to confirm. */
+export const DeleteOwnAccountRequest = z.object({
+  confirmEmail: z.string().trim().toLowerCase().max(254),
+});

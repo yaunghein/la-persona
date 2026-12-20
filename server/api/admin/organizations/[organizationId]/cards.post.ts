@@ -24,6 +24,11 @@ export default defineEventHandler(async (event) => {
       owner_email: holderEmail,
     },
   });
+  await recordAudit(event, {
+    organizationId,
+    action: 'card.created',
+    target: { type: 'card', id: card.id, label: holderEmail },
+  });
   return respondCreated(event, `/api/admin/cards/${card.id}`, {
     id: card.id,
     slug: card.slug,

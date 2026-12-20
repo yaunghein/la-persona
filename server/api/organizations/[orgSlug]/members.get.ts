@@ -17,5 +17,10 @@ export default defineEventHandler(async (event) => {
 
   const { csv, rows } = await exportCommunityMembersCsv(organization);
   enrichLog(event, { export: { kind: 'members', rows } });
+  await recordAudit(event, {
+    organizationId: organization.id,
+    action: 'members.exported',
+    metadata: { rows },
+  });
   return respondCsv(event, `members-${orgSlug}.csv`, csv);
 });

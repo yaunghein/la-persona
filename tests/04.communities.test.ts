@@ -1,11 +1,14 @@
 // Steps mirror tests/guides/04.communities.md; keep the numbers in sync.
 import { gotoHydrated, uniqueEmail } from './support/auth';
 import {
+  accept,
+  auditRows,
   emailsTo,
   expectError,
   givePersonalCard,
   latestEmail,
   latestEmailHtml,
+  robotsMeta,
   setEmailDown,
   sql,
   waitForEmail,
@@ -20,6 +23,7 @@ import {
   createCommunity,
   createEvent,
   expect,
+  inviteToCommunity,
   membership,
   register,
   scheduleEvent,
@@ -581,6 +585,53 @@ test.describe('Part 4.4: Settings and About', () => {
       400
     );
     expect(await zoneOf()).toBe('Asia/Bangkok');
+  });
+
+  test('4.4.6 hide member cards from search engines', async ({ world }) => {
+    const { community, O, M } = await yangonDevs(world);
+    const card = (await communityCard(community, M))!;
+    const isHidden = async () =>
+      (
+        await (
+          await (
+            await world.anonymous()
+          ).request.get(`/api/public/cards/${card.slug}`)
+        ).json()
+      ).isHiddenFromSearch;
+    const organizationFlag = async () =>
+      (
+        await sql<{ hide_cards_from_search: boolean }>(
+          `select hide_cards_from_search from organization where id = $1`,
+          [community.id]
+        )
+      )[0]!.hide_cards_from_search;
+    expect(await isHidden()).toBe(false);
+
+    expect(
+      (
+        await M.api.patch(`/api/organizations/${community.slug}`, {
+          data: settings('Mine', { hideCardsFromSearch: true }),
+        })
+      ).status()
+    ).toBe(403);
+    expect(await organizationFlag()).toBe(false);
+
+    const saved = await O.api.patch(`/api/organizations/${community.slug}`, {
+      data: settings(community.name, { hideCardsFromSearch: true }),
+    });
+    expect(saved.status(), await saved.text()).toBe(200);
+    expect((await saved.json()).hideCardsFromSearch).toBe(true);
+    expect(await isHidden()).toBe(true);
+    expect(await robotsMeta(world, card.slug)).toBe('noindex, nofollow');
+    const [row] = await sql(`select hide_from_search from card where id = $1`, [
+      card.id,
+    ]);
+    expect(row?.hide_from_search).toBe(false);
+    const mine = await (await M.api.get('/api/me/cards')).json();
+    expect(
+      mine.items.find((item: { id: string }) => item.id === card.id)
+        .organization.hideCardsFromSearch
+    ).toBe(true);
   });
 });
 
@@ -2194,5 +2245,177 @@ test.describe('Part 4.14: Waitlist', () => {
     expect(joined.status(), await joined.text()).toBe(201);
     expect((await joined.json()).meetingUrl).toBe(MEETING_URL);
     expect((await registrationOf(event.id, VOL))?.status).toBe('checked_in');
+  });
+});
+
+test.describe('Part 4.15: Deleting', () => {
+  function deleteCommunity(
+    person: Person,
+    community: Community,
+    confirmName = community.name
+  ) {
+    return person.api.delete(`/api/organizations/${community.slug}`, {
+      data: { confirmName },
+    });
+  }
+
+  async function communityExists(community: Community) {
+    return (
+      (await sql(`select 1 from organization where id = $1`, [community.id]))
+        .length > 0
+    );
+  }
+
+  test("4.15.1 the last organizer can't delete their account", async ({
+    world,
+  }) => {
+    const { community, O } = await createCommunity(world);
+    const preview = await (await O.api.get('/api/me')).json();
+    expect(preview.deletion.blocker.code).toBe('last_organization_admin');
+    await expectError(
+      await O.api.delete('/api/me', { data: { confirmEmail: O.email } }),
+      409,
+      `You are the only organizer of ${community.name}.`
+    );
+    expect((await membership(community, O))?.role).toBe('admin');
+  });
+
+  test('4.15.2 the organizer deletes the community', async ({ world }) => {
+    const { community, O, M, VOL } = await yangonDevs(world);
+    const event = await createEvent(O, community);
+    expect((await register(M, event.id)).status()).toBe(201);
+    const memberCard = (await communityCard(community, M))!;
+    const beta = await createCommunity(world);
+    const invited = await inviteToCommunity(beta.O, beta.community, M.email);
+    expect((await accept(M, (await invited.json()).id)).status()).toBe(200);
+
+    await expectError(
+      await deleteCommunity(O, community, 'Wrong name'),
+      400,
+      'Type the name to confirm.'
+    );
+    for (const person of [M, VOL]) {
+      expect((await deleteCommunity(person, community)).status()).toBe(403);
+    }
+    expect((await deleteCommunity(beta.O, community)).status()).toBe(404);
+    expect(await communityExists(community)).toBe(true);
+
+    const response = await deleteCommunity(O, community);
+    expect(response.status(), await response.text()).toBe(204);
+
+    expect(await communityExists(community)).toBe(false);
+    expect(
+      await sql(`select 1 from member where organization_id = $1`, [
+        community.id,
+      ])
+    ).toEqual([]);
+    expect(
+      await sql(`select 1 from card where id = $1`, [memberCard.id])
+    ).toEqual([]);
+    expect(
+      await sql(`select 1 from event_registration where event_id = $1`, [
+        event.id,
+      ])
+    ).toEqual([]);
+    expect((await membership(beta.community, M))?.role).toBe('member');
+    expect(
+      await sql(`select 1 from "user" where id = any($1)`, [
+        [O.userId, M.userId, VOL.userId],
+      ])
+    ).toHaveLength(3);
+
+    const preview = await (await O.api.get('/api/me')).json();
+    expect(preview.deletion.blocker).toBeNull();
+  });
+});
+
+test.describe('Part 4.16: Audit log', () => {
+  function auditLog(person: Person, community: Community, query = '') {
+    return person.api.get(
+      `/api/organizations/${community.slug}/audit-events${query}`
+    );
+  }
+
+  test('4.16.1 actions are recorded once, refusals never', async ({
+    world,
+  }) => {
+    const { community, O, M, VOL } = await yangonDevs(world);
+    const members = `/api/organizations/${community.slug}/members`;
+    const csv = { headers: { accept: 'text/csv' } };
+
+    expect((await M.api.get(members, csv)).status()).toBe(403);
+    expect(await auditRows(community.id, 'members.exported')).toEqual([]);
+    expect((await O.api.get(members, csv)).status()).toBe(200);
+    expect(await auditRows(community.id, 'members.exported')).toMatchObject([
+      { actor_email: O.email, is_platform_staff: false, metadata: { rows: 3 } },
+    ]);
+
+    const vol = (await membership(community, VOL))!;
+    expect((await M.api.delete(`/api/members/${vol.id}`)).status()).toBe(403);
+    expect((await O.api.delete(`/api/members/${vol.id}`)).status()).toBe(204);
+    expect(await auditRows(community.id, 'member.removed')).toMatchObject([
+      {
+        actor_email: O.email,
+        target_id: vol.id,
+        target_label: VOL.email,
+        metadata: { role: 'volunteer' },
+      },
+    ]);
+
+    const T = await world.thakhin();
+    const staffEdit = await T.api.patch(
+      `/api/admin/organizations/${community.id}`,
+      { data: { name: community.name, slug: community.slug } }
+    );
+    expect(staffEdit.status(), await staffEdit.text()).toBe(200);
+    expect(await auditRows(community.id, 'settings.updated')).toMatchObject([
+      { actor_email: T.email, is_platform_staff: true },
+    ]);
+  });
+
+  test('4.16.2 organizers read the log, newest first', async ({ world }) => {
+    const { community, O, M, VOL } = await yangonDevs(world);
+    const O2 = await addOrganizer(world, community);
+    const beta = await createCommunity(world);
+    const csv = { headers: { accept: 'text/csv' } };
+    await O.api.get(`/api/organizations/${community.slug}/members`, csv);
+    await O2.api.get(`/api/organizations/${community.slug}/contacts`, csv);
+    await beta.O.api.get(
+      `/api/organizations/${beta.community.slug}/members`,
+      csv
+    );
+
+    for (const person of [M, VOL]) {
+      expect((await auditLog(person, community)).status()).toBe(403);
+    }
+    expect((await auditLog(beta.O, community)).status()).toBe(404);
+
+    const page = await (await auditLog(O, community)).json();
+    expect(
+      page.items.slice(0, 2).map((item: { action: string }) => item.action)
+    ).toEqual(['contacts.exported', 'members.exported']);
+    expect(page.items[0].actorEmail).toBe(O2.email);
+    expect(
+      page.items.some(
+        (item: { actorEmail: string }) => item.actorEmail === beta.O.email
+      )
+    ).toBe(false);
+
+    const filtered = await (
+      await auditLog(O, community, '?action=members.exported')
+    ).json();
+    expect(filtered.total).toBe(1);
+    const firstPage = await (await auditLog(O, community, '?limit=1')).json();
+    expect(firstPage).toMatchObject({ limit: 1, offset: 0, total: page.total });
+    expect(firstPage.items).toHaveLength(1);
+
+    // An organizer who deletes their account stays named in the log.
+    const deleted = await O2.api.delete('/api/me', {
+      data: { confirmEmail: O2.email },
+    });
+    expect(deleted.status(), await deleted.text()).toBe(204);
+    expect(await auditRows(community.id, 'contacts.exported')).toMatchObject([
+      { actor_email: O2.email, actor_user_id: null },
+    ]);
   });
 });

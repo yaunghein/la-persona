@@ -7,6 +7,7 @@ import {
   expect,
   expectError,
   givePersonalCard,
+  robotsMeta,
   setEmailDown,
   setPeriodEnd,
   sql,
@@ -454,6 +455,40 @@ test.describe('Part 5.4: The company workspace (as A)', () => {
     expect((await (await publicCard(world, mike.slug)).json()).website).toBe(
       'https://acme2.example'
     );
+  });
+
+  test('5.4.2a settings → hide cards from search engines', async ({
+    world,
+  }) => {
+    const { company, A, M1, mike } = await staffedCompany(world);
+    const org = `/api/organizations/${company.slug}/company-settings`;
+    const isHidden = async () =>
+      (await (await publicCard(world, mike.slug)).json()).isHiddenFromSearch;
+    expect(await isHidden()).toBe(false);
+
+    expect(
+      (
+        await M1.api.patch(org, {
+          data: { name: company.name, hideCardsFromSearch: true },
+        })
+      ).status()
+    ).toBe(403);
+    expect(await isHidden()).toBe(false);
+
+    const saved = await A.api.patch(org, {
+      data: { name: company.name, hideCardsFromSearch: true },
+    });
+    expect(saved.status(), await saved.text()).toBe(200);
+    expect((await (await A.api.get(org)).json()).hideCardsFromSearch).toBe(
+      true
+    );
+    expect(await isHidden()).toBe(true);
+    expect(await robotsMeta(world, mike.slug)).toBe('noindex, nofollow');
+
+    await A.api.patch(org, {
+      data: { name: company.name, hideCardsFromSearch: false },
+    });
+    expect(await robotsMeta(world, mike.slug)).toBeNull();
   });
 
   test('5.4.3 settings → departments', async ({ world }) => {
@@ -1118,6 +1153,74 @@ test.describe('Part 5.11: Deleting a user', () => {
     const M3 = await world.person('m3');
     const next = await (await assign(A, card, M3.email)).json();
     expect((await accept(M3, next.invitationId)).status()).toBe(200);
+  });
+
+  test("5.11.3 Thakhin can't delete themselves here", async ({ world }) => {
+    const T = await world.thakhin();
+    await expectError(
+      await T.api.delete(`/api/admin/users/${T.userId}`),
+      403,
+      'You cannot delete your own account.'
+    );
+    const [row] = await sql(`select 1 as found from "user" where id = $1`, [
+      T.userId,
+    ]);
+    expect(row?.found).toBe(1);
+  });
+
+  test('5.11.4 the company admin deletes the company', async ({ world }) => {
+    const { company, A, M1, mike } = await staffedCompany(world);
+    const deleteCompany = (person: Person, confirmName = company.name) =>
+      person.api.delete(`/api/organizations/${company.slug}`, {
+        data: { confirmName },
+      });
+    const paymentIds = (
+      await sql<{ id: string }>(
+        `select id from subscription_payment where organization_id = $1`,
+        [company.id]
+      )
+    ).map((row) => row.id);
+    expect(paymentIds.length).toBeGreaterThan(0);
+    await sql(
+      `update subscription_payment
+       set receipt_url = 'organizations/' || organization_id || '/receipts/r.png'
+       where organization_id = $1`,
+      [company.id]
+    );
+
+    expect((await deleteCompany(M1)).status()).toBe(403);
+    await expectError(await deleteCompany(A, 'Not the name'), 400);
+    expect(
+      await sql(`select 1 from organization where id = $1`, [company.id])
+    ).toHaveLength(1);
+
+    const response = await deleteCompany(A);
+    expect(response.status(), await response.text()).toBe(204);
+
+    expect(
+      await sql(`select 1 from organization where id = $1`, [company.id])
+    ).toEqual([]);
+    expect(await sql(`select 1 from card where id = $1`, [mike.id])).toEqual(
+      []
+    );
+    const kept = await sql(
+      `select organization_id, receipt_url from subscription_payment where id = any($1)`,
+      [paymentIds]
+    );
+    expect(kept).toEqual(
+      paymentIds.map(() => ({ organization_id: null, receipt_url: null }))
+    );
+    const T = await world.thakhin();
+    const listed = await (
+      await T.api.get('/api/admin/payments?limit=500')
+    ).json();
+    const listedIds = listed.items.map((item: { id: string }) => item.id);
+    for (const id of paymentIds) expect(listedIds).toContain(id);
+    expect(
+      await sql(`select 1 from "user" where id = any($1)`, [
+        [A.userId, M1.userId],
+      ])
+    ).toHaveLength(2);
   });
 });
 

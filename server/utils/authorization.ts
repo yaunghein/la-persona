@@ -22,13 +22,21 @@ export type Principal = {
   user: AuthSession['user'];
   session: AuthSession['session'];
   isPlatformAdmin: boolean;
-  /** Set when a platform admin is impersonating `user`. */
-  impersonatorId: string | null;
 };
 
 export type OrganizationAccess = OrganizationMembership & {
   principal: Principal;
 };
+
+const FRESH_SESSION_MS = 24 * 60 * 60 * 1000;
+
+/** Irreversible actions need a recent sign-in, so an old stolen session can't do them. */
+export function assertFreshSession(principal: Principal) {
+  const age = Date.now() - new Date(principal.session.createdAt).getTime();
+  if (age > FRESH_SESSION_MS) {
+    throw forbidden('Sign in again to continue.', 'session_not_fresh');
+  }
+}
 
 export function findPrincipal(event: H3Event): Principal | null {
   return event.context.principal ?? null;

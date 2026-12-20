@@ -36,5 +36,11 @@ export default defineEventHandler(async (event) => {
     audit: 'opportunity_applications_export',
     export: { kind: 'opportunity_applications', rows },
   });
+  await recordAudit(event, {
+    organizationId: organization.id,
+    action: 'applications.exported',
+    target: { type: 'opportunity', id: record.id, label: record.title },
+    metadata: { rows },
+  });
   return respondCsv(event, `opportunity-${opportunityId}.csv`, csv);
 });

@@ -34,5 +34,11 @@ export default defineEventHandler(async (event) => {
     audit: 'form_submissions_export',
     export: { kind: 'form_submissions', rows, source_id: query.sourceId },
   });
+  await recordAudit(event, {
+    organizationId: organization.id,
+    action: 'form_responses.exported',
+    target: { type: 'form', id: record.id, label: record.title },
+    metadata: { rows },
+  });
   return respondCsv(event, `form-${formId}.csv`, csv);
 });

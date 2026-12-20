@@ -106,6 +106,7 @@ export const UpdateCompanySettingsRequest = z.object({
   coverImageUrl: StoredImageReference.optional(),
   brandColor: BrandColor.optional(),
   timeZone: TimeZoneName.optional(),
+  hideCardsFromSearch: z.boolean().optional(),
 });
 
 export type UpdateCompanySettingsRequest = z.infer<
@@ -143,6 +144,7 @@ export type CompanySettings = {
   brandColor: string | null;
   coverImageUrl: string | null;
   timeZone: string;
+  hideCardsFromSearch: boolean;
   departments: Department[];
 };
 

@@ -5,7 +5,10 @@ export default defineEventHandler(async (event) => {
   const principal = authorizePlatformAccess(event, 'user:delete');
   const { userId } = await parseRouteParams(event, AdminUserRouteParams);
 
-  const result = await deleteAccount(event, {
+  if (userId === principal.user.id) {
+    throw forbidden('You cannot delete your own account.', 'self_delete');
+  }
+  const result = await deleteAccount({
     userId,
     actorUserId: principal.user.id,
   });
@@ -17,5 +20,7 @@ export default defineEventHandler(async (event) => {
       community_organization_ids: result.communityOrganizationIds,
     },
   });
+  if (result.orphanedFiles)
+    enrichLog(event, { orphaned_files: result.orphanedFiles });
   return respondNoContent(event);
 });

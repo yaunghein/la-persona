@@ -185,7 +185,20 @@ export async function reviewInvitation(
         'not_invitee'
       );
     }
-    return acceptAsInvitee(event, invitation, viewer);
+    const result = await acceptAsInvitee(event, invitation, viewer);
+    if (result.status === 'accepted') {
+      await recordAudit(event, {
+        organizationId: invitation.organizationId,
+        action: 'invitation.accepted',
+        target: {
+          type: 'invitation',
+          id: invitation.id,
+          label: invitation.email,
+        },
+        metadata: { role: invitation.role },
+      });
+    }
+    return result;
   }
 
   await authorizeOrganizationAccessById(
@@ -202,6 +215,12 @@ export async function reviewInvitation(
   await auth.api.cancelInvitation({
     body: { invitationId },
     headers: event.headers,
+  });
+  await recordAudit(event, {
+    organizationId: invitation.organizationId,
+    action: 'invitation.canceled',
+    target: { type: 'invitation', id: invitation.id, label: invitation.email },
+    metadata: { role: invitation.role },
   });
   return { status: 'canceled' };
 }

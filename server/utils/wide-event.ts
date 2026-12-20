@@ -29,7 +29,6 @@ export type WideEvent = {
   outcome?: 'success' | 'client_error' | 'error';
   user_id?: string;
   user_email?: string;
-  impersonator_id?: string;
   organization_id?: string;
   organization_name?: string;
   error?: WideEventError;
@@ -42,6 +41,8 @@ export type WideEvent = {
   };
   /** Names a read of personal data; forces the line out even for a fast GET. */
   audit?: string;
+  /** Stored files left behind after their rows were deleted; clean them up by hand. */
+  orphaned_files?: { prefixes: string[]; error: string };
   [key: string]: unknown;
 };
 
@@ -202,9 +203,6 @@ export function emitWideEvent(event: H3Event) {
   if (!wide.user_email && principal?.user.email) {
     wide.user_email = principal.user.email;
   }
-  // `user_*` is the impersonated user; this records the admin acting as them.
-  if (principal?.impersonatorId)
-    wide.impersonator_id = principal.impersonatorId;
 
   // Top-level `organization_id` is set by authorization for the organization the
   // request acted on; the caller's active workspace is kept apart so it can't be mistaken for it.
@@ -222,7 +220,7 @@ export function emitWideEvent(event: H3Event) {
     delete wide.error.stack;
   }
 
-  const emailFailed = wide.email?.ok === false;
+  const emailFailed = wide.email?.ok === false || !!wide.orphaned_files;
   const failed = status >= 400 || emailFailed;
   const slow = wide.duration_ms > SLOW_MS;
   const path =

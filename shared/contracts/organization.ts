@@ -16,6 +16,11 @@ export const OrganizationRouteParams = z.object({
   orgSlug: z.string().trim().min(1),
 });
 
+/** The admin types the organization's name to confirm. */
+export const DeleteOrganizationRequest = z.object({
+  confirmName: z.string().trim().max(200),
+});
+
 export const MemberRouteParams = z.object({
   memberId: z.string().trim().min(1),
 });
@@ -169,6 +174,7 @@ export type CommunitySettingsFormValues = {
   organizerMemberId: string;
   foundedYear: number;
   timeZone: string;
+  hideCardsFromSearch: boolean;
 };
 
 /** Community-branded email artwork; only Thakhin edits these. */
@@ -196,6 +202,7 @@ export const UpdateCommunitySettingsRequest = z.object({
   coverImageUrl: StoredImageReference.optional(),
   brandColor: BrandColor.optional(),
   timeZone: TimeZoneName.optional(),
+  hideCardsFromSearch: z.boolean().optional(),
   /** null clears the choice; omitted keeps it. */
   organizerMemberId: z.string().trim().min(1).nullable().optional(),
   foundedYear: z
@@ -256,6 +263,7 @@ export function toCommunitySettings(params: {
   organizerMemberId?: string | null;
   foundedYear?: number | null;
   timeZone: string;
+  hideCardsFromSearch: boolean;
 }): CommunitySettings {
   return {
     name: params.name,
@@ -275,6 +283,7 @@ export function toCommunitySettings(params: {
     organizerMemberId: params.organizerMemberId ?? '',
     foundedYear: params.foundedYear ?? new Date().getFullYear(),
     timeZone: params.timeZone,
+    hideCardsFromSearch: params.hideCardsFromSearch,
   };
 }
 

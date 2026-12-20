@@ -116,7 +116,8 @@ export type ListPaymentsQuery = z.infer<typeof ListPaymentsQuery>;
 
 export type PaymentForReview = {
   id: string;
-  organizationId: string;
+  /** Null once the organization was deleted. */
+  organizationId: string | null;
   paidByUserId: string | null;
   payerName: string | null;
   payerEmail: string | null;

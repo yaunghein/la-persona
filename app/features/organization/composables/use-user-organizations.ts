@@ -1,4 +1,4 @@
-import { useQuery, type QueryClient } from '@tanstack/vue-query';
+import { useMutation, useQuery, type QueryClient } from '@tanstack/vue-query';
 import type { Collection } from '~~/shared/contracts/collection';
 import type { UserOrganization } from '~~/shared/contracts/organization';
 
@@ -50,4 +50,16 @@ export async function loadUserOrganizations(): Promise<UserOrganization[]> {
       $fetch<Collection<UserOrganization>>('/api/me/organizations'),
   });
   return collection.items;
+}
+
+export function useDeleteOrganizationMutation(
+  organizationSlug: MaybeRefOrGetter<string>
+) {
+  return useMutation({
+    mutationFn: (confirmName: string) =>
+      $fetch(`/api/organizations/${toValue(organizationSlug)}` as string, {
+        method: 'DELETE',
+        body: { confirmName },
+      }),
+  });
 }

@@ -12,6 +12,7 @@ import {
   test,
 } from './support/communities';
 import {
+  auditRows,
   emailsTo,
   expectError,
   setEmailDown,
@@ -964,6 +965,11 @@ test.describe('Part 6.3: Responses and insights', () => {
     );
     expect(row).toContain('"Default"');
     expect(row).toContain(`"'=HYPERLINK(""x"")"`);
+    expect(
+      await auditRows(community.id, 'form_responses.exported')
+    ).toMatchObject([
+      { actor_email: O.email, target_id: form.id, metadata: { rows: 1 } },
+    ]);
   });
 
   test('6.3.3 delete one response', async ({ world }) => {
@@ -997,6 +1003,9 @@ test.describe('Part 6.3: Responses and insights', () => {
     ]);
     const detail = await (await O.api.get(`/api/forms/${form.id}`)).json();
     expect(detail.submissionCount).toBe(1);
+    expect(
+      await auditRows(community.id, 'form_response.deleted')
+    ).toMatchObject([{ actor_email: O.email, target_id: first.id }]);
   });
 
   test('6.3.4 insights', async ({ world }) => {

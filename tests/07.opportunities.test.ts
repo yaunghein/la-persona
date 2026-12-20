@@ -9,6 +9,7 @@ import {
   type Community,
 } from './support/communities';
 import {
+  auditRows,
   emailsTo,
   expectError,
   latestEmailHtml,
@@ -684,6 +685,15 @@ test.describe('Part 7.3: Review', () => {
     );
     const mRow = rows.find((row) => row.includes(M.email));
     expect(mRow).toContain(`"'=cmd|calc"`);
+    expect(
+      await auditRows(community.id, 'applications.exported')
+    ).toMatchObject([
+      {
+        actor_email: O.email,
+        target_id: opportunity.id,
+        metadata: { rows: 2 },
+      },
+    ]);
   });
 
   test('7.3.5 interview time in the community time zone', async ({ world }) => {

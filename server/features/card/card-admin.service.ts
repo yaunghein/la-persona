@@ -1,4 +1,3 @@
-import type { H3Event } from 'h3';
 import { nanoid } from 'nanoid';
 import { env } from '~~/env';
 import {
@@ -191,18 +190,21 @@ export async function deleteCardForAdmin(cardId: string) {
 }
 
 /** Purges the card, then its holder's account. */
-export async function deleteCardAndHolderForAdmin(
-  event: H3Event,
-  params: { cardId: string; actorUserId: string }
-) {
+export async function deleteCardAndHolderForAdmin(params: {
+  cardId: string;
+  actorUserId: string;
+}) {
   const existing = await findAdminCard(params.cardId);
   if (!existing) throw notFound('Card');
   const userId = existing.card.userId;
   if (!userId) throw conflict('This card has no holder.', 'card_has_no_holder');
   // The card purge can't be undone, so refuse before it if the account delete would.
-  await assertAccountDeletable({ userId, actorUserId: params.actorUserId });
+  if (userId === params.actorUserId) {
+    throw forbidden('You cannot delete your own account.', 'self_delete');
+  }
+  await assertAccountDeletable(userId);
   await deleteCardWithPendingRequests(params.cardId);
-  const result = await deleteAccount(event, {
+  const result = await deleteAccount({
     userId,
     actorUserId: params.actorUserId,
   });

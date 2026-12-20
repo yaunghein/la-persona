@@ -26,5 +26,10 @@ export default defineEventHandler(async (event) => {
     });
   }
   await updateCompanySettings(access.organization.id, body);
+  await recordAudit(event, {
+    organizationId: access.organization.id,
+    action: 'settings.updated',
+    metadata: { fields: Object.keys(body) },
+  });
   return describeCompanySettings(access.organization.id);
 });

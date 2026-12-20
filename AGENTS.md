@@ -153,7 +153,7 @@ Follow the `api-design` skill (Microsoft REST guidelines).
 
 ## Authorization (fail-closed)
 
-1. `01.authentication` resolves the session once into `event.context.principal` (`{ user, session, isPlatformAdmin, isImpersonated }`).
+1. `01.authentication` resolves the session once into `event.context.principal` (`{ user, session, isPlatformAdmin }`).
 2. `02.access-boundary` guards by prefix:
    - `/api/public/**` and `/api/auth/**` are open.
    - `/api/admin/**` and `/api/auth/admin/**` are platform-admin only; everyone else gets 404.
@@ -193,7 +193,7 @@ Follow the `api-design` skill (Microsoft REST guidelines).
 One wide event per API request ([Logging Sucks](https://loggingsucks.com/)). Log high-cardinality ids you would search for, not each step. Structured JSON without a user, email, or business id is not enough.
 
 - `server/middleware/00.wide-event.ts` starts the event for `/api/**`, and `server/plugins/wide-event.ts` emits it once through `server/utils/logger.ts` (JSON in production, pretty in dev). Never call `logger` or `console.*` from handlers.
-- The line already has `time`, `env` (Railway environment, else `NODE_ENV`), `version` (commit SHA), `request_id`, `method`, `route` (param names, so tokens stay out), `status_code`, `duration_ms`, `outcome`, `user_id`, `user_email`, and `impersonator_id` when an admin impersonates.
+- The line already has `time`, `env` (Railway environment, else `NODE_ENV`), `version` (commit SHA), `request_id`, `method`, `route` (param names, so tokens stay out), `status_code`, `duration_ms`, `outcome`, `user_id` and `user_email`.
 - Top-level `organization_id` is the organization the request acted on, set by authorization. The caller's active workspace is `session.organization_id`. Every `organization_id` (top level or nested) gets its name filled in, and so does `organization.id`.
 - Written for mutations, any 4xx/5xx, and anything slower than 1000 ms. Successful fast GETs are skipped, as are successful `/api/auth/get-session`, `/api/public/cards/{cardSlug}/interactions` and `/api/public/image-proxy` calls. Level: 5xx or a failed email is `error`, 4xx or slow is `warn`, everything else is `info`.
 - On a new or changed route, call `enrichLog(event, { … })` (`server/utils/wide-event.ts`) with the ids you'd search when a user reports a failure. Put them on a nested object so you don't overwrite `request_id`; nested objects merge.
@@ -201,6 +201,8 @@ One wide event per API request ([Logging Sucks](https://loggingsucks.com/)). Log
   - Payments, requests, invitations, contact exchange, registration, check-in: the ids those handlers already use (payment id, plan, decision, invitation id, invited email, event id and title, organization name, registration id, result).
 - Never log passwords, cookies, auth headers, invitation or join tokens, email HTML, or request bodies. Do log email addresses (`user_email`, `email.to`, payer, requester, invited address). Validation failures name the fields, never the values.
 - Email that outlives the response: notification helpers return `{ ok, template, to, error? }`. Set `email.attempted` and `email.to`, then `trackEmailSends(event, promise)`. A later failure emits one extra error line with the same `request_id`. No `console.error` in `.catch`.
+- Files left in S3 after their rows were deleted: set `orphaned_files: { prefixes, error }`. The request still succeeds, and the line is logged as `error`.
+- Actions on an organization's data (exports, deletes, role and settings changes, Thakhin edits) also call `recordAudit(event, …)`, which writes the audit log organization admins read.
 - No client logger, no per-query SQL logs. CLI scripts are not requests.
 
 ## UI

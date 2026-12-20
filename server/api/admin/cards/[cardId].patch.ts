@@ -16,5 +16,11 @@ export default defineEventHandler(async (event) => {
       ...(updated.email ? { email: updated.email } : {}),
     },
   });
+  await recordAudit(event, {
+    organizationId: updated.organizationId,
+    action: 'card.updated',
+    target: { type: 'card', id: updated.id, label: updated.slug },
+    metadata: { fields: Object.keys(changes) },
+  });
   return updated;
 });

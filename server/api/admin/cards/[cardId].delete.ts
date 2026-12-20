@@ -15,11 +15,16 @@ export default defineEventHandler(async (event) => {
   if (!withUser) {
     const deleted = await deleteCardForAdmin(cardId);
     enrichLog(event, { card: { id: deleted.id, slug: deleted.slug } });
+    await recordAudit(event, {
+      organizationId: deleted.organizationId,
+      action: 'card.deleted',
+      target: { type: 'card', id: deleted.id, label: deleted.slug },
+    });
     return respondNoContent(event);
   }
 
   authorizePlatformAccess(event, 'user:delete');
-  const result = await deleteCardAndHolderForAdmin(event, {
+  const result = await deleteCardAndHolderForAdmin({
     cardId,
     actorUserId: principal.user.id,
   });
@@ -32,5 +37,15 @@ export default defineEventHandler(async (event) => {
       community_organization_ids: result.communityOrganizationIds,
     },
   });
+  // A personal card's organization went with the account.
+  if (!result.deletedOrganizationIds.includes(result.card.organizationId)) {
+    await recordAudit(event, {
+      organizationId: result.card.organizationId,
+      action: 'card.deleted',
+      target: { type: 'card', id: result.card.id, label: result.card.slug },
+    });
+  }
+  if (result.orphanedFiles)
+    enrichLog(event, { orphaned_files: result.orphanedFiles });
   return respondNoContent(event);
 });

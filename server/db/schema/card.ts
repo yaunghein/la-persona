@@ -1,4 +1,11 @@
-import { pgTable, text, timestamp, jsonb, index } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  text,
+  timestamp,
+  jsonb,
+  index,
+  boolean,
+} from 'drizzle-orm/pg-core';
 import { nanoid } from 'nanoid';
 import type { BackgroundTheme } from '~~/shared/utils/constants';
 import { user, organization } from './auth';
@@ -32,6 +39,7 @@ export const card = pgTable(
       .$type<'public' | 'members'>()
       .notNull()
       .default('public'),
+    hideFromSearch: boolean().default(false).notNull(),
     organizationId: text()
       .notNull()
       .references(() => organization.id, { onDelete: 'cascade' }),

@@ -23,15 +23,13 @@ export default defineEventHandler(async (event) => {
     user: resolved.user,
     session: resolved.session,
     isPlatformAdmin: resolved.user.role === 'admin',
-    impersonatorId: resolved.session.impersonatedBy ?? null,
   };
   event.context.principal = principal;
   await recordDailyActivity(event, principal);
 });
 
 async function recordDailyActivity(event: H3Event, principal: Principal) {
-  // Impersonated sessions count toward the admin, not the impersonated user.
-  const actorId = principal.impersonatorId ?? principal.user.id;
+  const actorId = principal.user.id;
   const day = yangonDay();
   const marker = `${actorId}:${day}`;
   if (getCookie(event, DAILY_ACTIVITY_COOKIE) === marker) return;

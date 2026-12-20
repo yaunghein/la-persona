@@ -59,6 +59,43 @@ async function changeVisibility(makePublic: boolean) {
   }
 }
 
+const { mutateAsync: updateSearchListing, isPending: isUpdatingSearch } =
+  useUpdateCardMutation(() => props.card.slug);
+const isHiddenByOrganization = computed(
+  () => props.card.organization.hideCardsFromSearch
+);
+const isListedInSearch = computed(
+  () => !props.card.hideFromSearch && !isHiddenByOrganization.value
+);
+const searchHint = computed(() => {
+  if (isHiddenByOrganization.value)
+    return `${props.card.organization.name} hides its cards from search\u00a0engines.`;
+  return isListedInSearch.value
+    ? 'Search engines like Google can list this\u00a0card.'
+    : "Search engines won't list this\u00a0card.";
+});
+
+async function changeSearchListing(isListed: boolean) {
+  try {
+    await updateSearchListing({ hideFromSearch: !isListed });
+    toast.add({
+      title: isListed
+        ? 'Card is visible to search engines'
+        : 'Card is hidden from search engines',
+      description: isListed
+        ? 'Google and other search engines can list it\u00a0again.'
+        : 'It still opens from your QR code and\u00a0link.',
+      color: 'success',
+    });
+  } catch (error) {
+    toast.add({
+      title: 'Could not change search visibility',
+      description: apiErrorMessage(error),
+      color: 'error',
+    });
+  }
+}
+
 function onBadgeClick() {
   if (isPending.value) emit('showPendingInfo', cardHolderName(props.card));
 }
@@ -112,7 +149,10 @@ function onBadgeClick() {
 
     <template #footer>
       <div>{{ cardHolderName(card) }}</div>
-      <div class="mt-4 flex items-center justify-start gap-1.5" @click.stop>
+      <div
+        class="mt-4 flex flex-wrap items-center justify-start gap-x-1.5 gap-y-3"
+        @click.stop
+      >
         <UButton
           v-if="hasSplinePreview"
           label="View"
@@ -189,6 +229,26 @@ function onBadgeClick() {
                 }"
                 :aria-label="visibilityHint"
                 @update:model-value="changeVisibility"
+              />
+            </span>
+          </UTooltip>
+          <UTooltip :text="searchHint">
+            <span class="flex">
+              <USwitch
+                :model-value="isListedInSearch"
+                :disabled="isUpdatingSearch || isHiddenByOrganization"
+                checked-icon="i-lucide-search"
+                unchecked-icon="i-lucide-search-x"
+                size="md"
+                :ui="{
+                  container: 'h-7',
+                  base: 'h-7 w-12 px-0.5 data-[state=checked]:bg-ink/5 data-[state=unchecked]:bg-ink/5',
+                  thumb:
+                    'size-5 shadow-none data-[state=checked]:translate-x-5 data-[state=checked]:bg-ink data-[state=unchecked]:bg-ink/20',
+                  icon: 'size-3 group-data-[state=checked]:text-dark group-data-[state=unchecked]:text-ink',
+                }"
+                :aria-label="searchHint"
+                @update:model-value="changeSearchListing"
               />
             </span>
           </UTooltip>

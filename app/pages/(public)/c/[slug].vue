@@ -119,7 +119,7 @@ usePageSeo({
   image: () => resolveObjectStorageUrl(card.value?.cardBackUrl),
   imageAlt: () => cardFullName.value || 'LA PERSONA',
   type: 'profile',
-  noindex: isMembersOnly,
+  noindex: () => isMembersOnly || !!card.value?.isHiddenFromSearch,
 });
 
 useInAppBrowserPreview(() => {

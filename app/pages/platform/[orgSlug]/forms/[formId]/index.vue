@@ -156,6 +156,9 @@ const activeEditor = computed<FormEditor | null>(() => {
 useLeaveGuard(() => !!(builder.value?.isDirty || settings.value?.isDirty));
 
 const isDiscardOpen = ref(false);
+function openDiscard() {
+  isDiscardOpen.value = true;
+}
 function discardChanges() {
   activeEditor.value?.discard();
   isDiscardOpen.value = false;
@@ -543,7 +546,7 @@ function lastResponseText(source: FormSource) {
           variant="ghost"
           :disabled="!activeEditor.isDirty || isSaving"
           class="h-11 cursor-pointer justify-center rounded-full px-5 text-sm font-medium text-subtle hover:bg-raised hover:text-ink"
-          @click="isDiscardOpen = true"
+          @click="openDiscard"
         />
         <UButton
           label="Save Changes"

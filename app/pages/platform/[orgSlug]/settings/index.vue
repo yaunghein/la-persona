@@ -27,6 +27,7 @@ const companyForm = reactive({
   coverImageUrl: '',
   brandColor: '',
   timeZone: PLATFORM_TIME_ZONE,
+  hideCardsFromSearch: false,
 });
 const isSavingCompany = ref(false);
 const selectedLogoFile = ref<File | null>(null);
@@ -43,6 +44,32 @@ watch(
   },
   { immediate: true }
 );
+const isAdmin = computed(() => companyOrg.value?.role === 'admin');
+const { mutate: deleteOrganization, isPending: isDeletingOrganization } =
+  useDeleteOrganizationMutation(organizationSlug);
+
+function deleteThisOrganization(confirmName: string) {
+  deleteOrganization(confirmName, {
+    onSuccess: () => {
+      clearFormDrafts();
+      // A full reload drops every cached query of the deleted organization.
+      reloadNuxtApp({ path: ROUTES.PLATFORM.ROOT });
+    },
+    onError: (error) => {
+      const isStale = apiErrorCode(error) === 'session_not_fresh';
+      toast.add({
+        title: 'Could not delete',
+        description: isStale
+          ? 'For your safety, sign in again, then delete it within a\u00a0day.'
+          : apiErrorMessage(error),
+        color: 'error',
+        ...(isStale && {
+          actions: [{ label: 'Sign in again', onClick: () => signOut() }],
+        }),
+      });
+    },
+  });
+}
 const isDepartmentsOpen = ref(false);
 const { data: companySettings } = useCompanySettingsQuery(organizationSlug, {
   enabled: isCompany,
@@ -58,6 +85,7 @@ watch(
     companyForm.coverImageUrl = settings.coverImageUrl ?? '';
     companyForm.brandColor = settings.brandColor ?? '';
     companyForm.timeZone = settings.timeZone;
+    companyForm.hideCardsFromSearch = settings.hideCardsFromSearch;
   },
   { immediate: true }
 );
@@ -210,6 +238,7 @@ async function saveCompany() {
             brandColor: companyForm.brandColor || null,
           }),
           timeZone: companyForm.timeZone,
+          hideCardsFromSearch: companyForm.hideCardsFromSearch,
         },
       }
     );
@@ -245,6 +274,7 @@ const emptyForm = (): CommunitySettingsFormValues => ({
   organizerMemberId: '',
   foundedYear: new Date().getFullYear(),
   timeZone: PLATFORM_TIME_ZONE,
+  hideCardsFromSearch: false,
 });
 
 const {
@@ -308,6 +338,7 @@ function saveSettings(values: CommunitySettingsFormValues) {
       organizerMemberId: values.organizerMemberId || null,
       foundedYear: values.foundedYear,
       timeZone: values.timeZone,
+      hideCardsFromSearch: values.hideCardsFromSearch,
       ...(values.logoUrl !== loaded?.logoUrl && { logoUrl: values.logoUrl }),
       ...(values.coverImageUrl !== loaded?.coverImageUrl && {
         coverImageUrl: values.coverImageUrl,
@@ -498,6 +529,23 @@ function retry() {
         <UiTimeZoneField v-model="companyForm.timeZone" />
       </UFormField>
 
+      <div class="flex items-start justify-between gap-4">
+        <div class="space-y-1">
+          <p class="text-sm font-medium text-ink">
+            Hide cards from search engines
+          </p>
+          <p class="max-w-lg text-sm text-subtle">
+            Cards still open from a QR code or link, but Google and other search
+            engines won't list&nbsp;them.
+          </p>
+        </div>
+        <USwitch
+          v-model="companyForm.hideCardsFromSearch"
+          color="neutral"
+          aria-label="Hide cards from search engines"
+        />
+      </div>
+
       <div
         class="flex items-center justify-between gap-4 border-t border-raised pt-6"
       >
@@ -532,6 +580,17 @@ function retry() {
       :departments="companySettings?.departments ?? []"
       @changed="reloadDepartments"
     />
+    <AuditLinkCard
+      v-if="isAdmin"
+      :to="`/platform/${organizationSlug}/settings/audit-log`"
+    />
+    <OrganizationDeleteSection
+      v-if="isAdmin && companySettings"
+      :name="companySettings.name"
+      is-company
+      :pending="isDeletingOrganization"
+      @delete="deleteThisOrganization"
+    />
   </div>
   <div v-else-if="isLoading" class="flex flex-col gap-8">
     <USkeleton class="h-8 w-64 rounded-md" />
@@ -548,12 +607,24 @@ function retry() {
       @click="retry"
     />
   </div>
-  <OrganizationSettingsForm
-    v-else
-    :model-value="form"
-    :organizers="organizers"
-    @update:model-value="updateForm"
-    :saving="isSaving"
-    @submit="onSubmit"
-  />
+  <div v-else class="flex flex-col gap-8">
+    <OrganizationSettingsForm
+      :model-value="form"
+      :organizers="organizers"
+      @update:model-value="updateForm"
+      :saving="isSaving"
+      @submit="onSubmit"
+    />
+    <AuditLinkCard
+      v-if="isAdmin"
+      :to="`/platform/${organizationSlug}/settings/audit-log`"
+    />
+    <OrganizationDeleteSection
+      v-if="isAdmin && data"
+      :name="data.name"
+      :is-company="false"
+      :pending="isDeletingOrganization"
+      @delete="deleteThisOrganization"
+    />
+  </div>
 </template>

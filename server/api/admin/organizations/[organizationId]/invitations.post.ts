@@ -29,6 +29,12 @@ export default defineEventHandler(async (event) => {
     email: { attempted: true, to: [invitation.email] },
   });
   trackEmailSends(event, emails);
+  await recordAudit(event, {
+    organizationId: organization.id,
+    action: 'invitation.sent',
+    target: { type: 'invitation', id: invitation.id, label: invitation.email },
+    metadata: { role: invitation.role },
+  });
   return respondCreated(event, `/api/invitations/${invitation.id}`, {
     id: invitation.id,
     email: invitation.email,

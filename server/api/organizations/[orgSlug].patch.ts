@@ -26,5 +26,10 @@ export default defineEventHandler(async (event) => {
     });
   }
   await updateCommunitySettings(organization.id, changes);
+  await recordAudit(event, {
+    organizationId: organization.id,
+    action: 'settings.updated',
+    metadata: { fields: Object.keys(changes) },
+  });
   return describeCommunityAbout(organization.id);
 });

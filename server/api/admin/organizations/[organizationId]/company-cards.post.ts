@@ -23,6 +23,13 @@ export default defineEventHandler(async (event) => {
     },
   });
   trackEmailSends(event, Promise.resolve(created.emails));
+  for (const item of created.cards) {
+    await recordAudit(event, {
+      organizationId,
+      action: 'card.created',
+      target: { type: 'card', id: item.id, label: item.email },
+    });
+  }
   return respondCreated(event, `/api/admin/organizations/${organizationId}`, {
     items: created.cards,
     unsentEmails: created.emails

@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { db } from '~~/server/db';
 import { member, organization } from '~~/server/db/schema';
@@ -70,12 +70,4 @@ export async function listOwnedPersonalOrganizationIds(userId: string) {
       )
     );
   return rows.map((row) => row.id);
-}
-
-export async function deleteOrganizations(organizationIds: string[]) {
-  if (organizationIds.length) {
-    await db
-      .delete(organization)
-      .where(inArray(organization.id, organizationIds));
-  }
 }

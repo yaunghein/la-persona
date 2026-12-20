@@ -442,6 +442,7 @@ export async function describeCommunitySettings(
     logo: organization.logo,
     brandColor: organization.brandColor,
     timeZone: organization.timeZone,
+    hideCardsFromSearch: organization.hideCardsFromSearch,
   });
 }
 
@@ -470,6 +471,7 @@ export async function updateCommunitySettings(
     name: changes.name,
     logo: changes.logoUrl,
     brandColor: changes.brandColor,
+    hideCardsFromSearch: changes.hideCardsFromSearch,
   });
   if (!organization) throw notFound('Community');
 
@@ -488,6 +490,7 @@ export async function updateCommunitySettings(
     logo: organization.logo,
     brandColor: organization.brandColor,
     timeZone: organization.timeZone,
+    hideCardsFromSearch: organization.hideCardsFromSearch,
   });
 }
 

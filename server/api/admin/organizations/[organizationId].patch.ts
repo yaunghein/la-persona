@@ -22,5 +22,10 @@ export default defineEventHandler(async (event) => {
       cards_updated: result.cardsUpdated,
     },
   });
+  await recordAudit(event, {
+    organizationId,
+    action: 'settings.updated',
+    metadata: { fields: Object.keys(changes) },
+  });
   return result;
 });

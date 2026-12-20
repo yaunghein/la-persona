@@ -29,6 +29,17 @@ export const platformAccessControl = createAccessControl(
 
 export const platformAdminRole = platformAccessControl.newRole({
   ...adminAc.statements,
+  // No `impersonate`: staff can never sign in as a user.
+  user: [
+    'create',
+    'list',
+    'set-role',
+    'ban',
+    'delete',
+    'set-password',
+    'get',
+    'update',
+  ],
   organization: ['read', 'create', 'update', 'delete'],
   card: ['read', 'create', 'update', 'delete'],
   cardRequest: ['read', 'review'],

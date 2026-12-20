@@ -20,6 +20,8 @@ export const organizationPermissionStatements = {
   opportunity: ['create', 'read', 'update', 'delete'],
   // `create` is applying; `read`/`update` are reviewing everyone's applications.
   opportunityApplication: ['create', 'read', 'update'],
+  // The organization's audit log.
+  audit: ['read'],
 } as const;
 
 export const organizationAccessControl = createAccessControl(
@@ -57,11 +59,11 @@ export const organizationVolunteerRole = organizationAccessControl.newRole({
 });
 
 export const organizationAdminRole = organizationAccessControl.newRole({
+  audit: ['read'],
   insight: ['read'],
   billing: ['read'],
   department: ['read', 'create', 'update', 'delete'],
-  // Only Thakhin deletes a community (`/api/admin/organizations/{id}`).
-  organization: ['read', 'update'],
+  organization: ['read', 'update', 'delete'],
   member: ['create', 'update', 'delete'],
   invitation: ['create', 'cancel'],
   event: ['create', 'read', 'update', 'delete'],

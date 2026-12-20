@@ -439,7 +439,7 @@ These need a person (owner / ops / legal), not a developer.
    - Contacts at Railway/AWS.
 8. **Access review**: quarterly check of who has Thakhin admin (`ADMIN_EMAILS`), Railway, AWS, and HubSpot access. Remove ex-staff. Enable 2FA on all of them.
 9. **Secrets hygiene**: rotate `AWS_SECRET_ACCESS_KEY` (used for both S3 and SES) and `BETTER_AUTH_SECRET` when someone leaves. Store `PRIVACY_LINK_SECRET` only in Railway.
-10. **Data location decision**: write down the current DB (Railway region) and S3 (`AWS_REGION`) locations. If EU customers come, decide between EU hosting and Standard Contractual Clauses + Transfer Impact Assessment.
+10. **Data location decision**: the database (Railway) and files and email (AWS S3 and SES, `AWS_REGION=ap-southeast-1`) are in Singapore. If EU customers come, decide between EU hosting and Standard Contractual Clauses + Transfer Impact Assessment.
 11. **Staff awareness**: a short note to the team: don't export contact lists to personal tools, don't paste user data into chat or AI tools, and route privacy requests to the inbox.
 12. **Customer-facing answers**: prepare a short "Security & Privacy" FAQ (hosting, encryption, deletion, DPA available, sub-processors) for sales to send to business customers.
 13. **Annual review**: re-check this document, the policy, the sub-processors, and the retention numbers once a year.

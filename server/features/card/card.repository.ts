@@ -39,6 +39,7 @@ function selectCardsWithContext() {
         type: organization.type,
         logo: organization.logo,
         brandColor: organization.brandColor,
+        hideCardsFromSearch: organization.hideCardsFromSearch,
       },
       subscription: {
         status: cardSubscription.status,

@@ -19,9 +19,10 @@ export const subscriptionPayment = pgTable(
       .primaryKey()
       .notNull()
       .$defaultFn(() => nanoid()),
-    organizationId: text()
-      .notNull()
-      .references(() => organization.id, { onDelete: 'cascade' }),
+    // Null once the organization is deleted: the payment stays for the books.
+    organizationId: text().references(() => organization.id, {
+      onDelete: 'set null',
+    }),
     paidByUserId: text().references(() => user.id, { onDelete: 'set null' }),
     requestId: text().references(() => cardRequest.id, {
       onDelete: 'set null',

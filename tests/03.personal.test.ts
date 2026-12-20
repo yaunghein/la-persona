@@ -5,6 +5,7 @@ import {
   expectError,
   givePersonalCard,
   latestEmailHtml,
+  robotsMeta,
   setEmailDown,
   setPeriodEnd,
   sql,
@@ -631,6 +632,31 @@ test.describe('Part 3.3: Editing a card', () => {
     expect((await publicCard(world, card.slug, B)).status()).toBe(200);
     await patchCard(A, card.slug, { visibility: 'public' });
     expect((await publicCard(world, card.slug)).status()).toBe(200);
+  });
+
+  test('3.3.8a hide from search engines', async ({ world }) => {
+    const A = await world.person('alice');
+    const B = await world.person('bob');
+    const card = await activeCard(A);
+    expect(await robotsMeta(world, card.slug)).toBeNull();
+
+    const hidden = await patchCard(A, card.slug, { hideFromSearch: true });
+    expect(hidden.status()).toBe(200);
+    expect((await hidden.json()).hideFromSearch).toBe(true);
+    const body = await (await publicCard(world, card.slug)).json();
+    expect(body.isHiddenFromSearch).toBe(true);
+    expect(await robotsMeta(world, card.slug)).toBe('noindex, nofollow');
+
+    expect(
+      (await patchCard(B, card.slug, { hideFromSearch: false })).status()
+    ).toBe(404);
+    const [row] = await sql(`select hide_from_search from card where id = $1`, [
+      card.id,
+    ]);
+    expect(row?.hide_from_search).toBe(true);
+
+    await patchCard(A, card.slug, { hideFromSearch: false });
+    expect(await robotsMeta(world, card.slug)).toBeNull();
   });
 
   test('3.3.9 phone normalization', async ({ world }) => {

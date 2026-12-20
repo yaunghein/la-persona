@@ -18,6 +18,12 @@ export default defineEventHandler(async (event) => {
   enrichLog(event, {
     invitation: { id: invitation.id, email: request.email, role: request.role },
   });
+  await recordAudit(event, {
+    organizationId: organization.id,
+    action: 'invitation.sent',
+    target: { type: 'invitation', id: invitation.id, label: invitation.email },
+    metadata: { role: invitation.role },
+  });
   return respondCreated(event, `/api/invitations/${invitation.id}`, {
     id: invitation.id,
     email: invitation.email,

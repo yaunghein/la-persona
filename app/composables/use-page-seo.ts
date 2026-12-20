@@ -11,7 +11,7 @@ type PageSeoOptions = {
   image?: MaybeRefOrGetter<string | null | undefined>;
   imageAlt?: MaybeRefOrGetter<string | null | undefined>;
   type?: 'website' | 'profile' | 'article';
-  noindex?: boolean;
+  noindex?: MaybeRefOrGetter<boolean>;
 };
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -81,7 +81,7 @@ export function usePageSeo(options: PageSeoOptions) {
     ogSiteName: SITE_NAME,
     ogType: options.type ?? 'website',
     twitterCard: 'summary_large_image',
-    robots: options.noindex ? 'noindex, nofollow' : undefined,
+    robots: () => (toValue(options.noindex) ? 'noindex, nofollow' : undefined),
   });
 
   useHead({

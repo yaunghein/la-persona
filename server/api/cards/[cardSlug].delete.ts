@@ -10,5 +10,10 @@ export default defineEventHandler(async (event) => {
     'card:delete'
   );
   await deleteCard(card, principal.user.id);
+  await recordAudit(event, {
+    organizationId: card.card.organizationId,
+    action: 'card.deleted',
+    target: { type: 'card', id: card.card.id, label: card.card.slug },
+  });
   return respondNoContent(event);
 });

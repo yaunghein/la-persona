@@ -209,6 +209,30 @@ export function accept(person: Person, invitationId: string) {
   });
 }
 
+/** Audit log rows of one action in an organization, oldest first. */
+export function auditRows(organizationId: string, action: string) {
+  return sql<{
+    actor_email: string;
+    actor_user_id: string | null;
+    is_platform_staff: boolean;
+    target_id: string | null;
+    target_label: string | null;
+    metadata: Record<string, unknown> | null;
+  }>(
+    `select actor_email, actor_user_id, is_platform_staff, target_id, target_label, metadata
+     from audit_event where organization_id = $1 and action = $2 order by created_at`,
+    [organizationId, action]
+  );
+}
+
+/** The robots meta of the server-rendered card page, or null when there is none. */
+export async function robotsMeta(world: World, slug: string) {
+  const html = await (
+    await (await world.anonymous()).request.get(`/c/${slug}`)
+  ).text();
+  return html.match(/<meta name="robots" content="([^"]*)"/)?.[1] ?? null;
+}
+
 /** One company card per test needs a personal card for seamless exchange. */
 export async function givePersonalCard(person: Person) {
   const [space] = await sql<{ id: string }>(

@@ -23,5 +23,6 @@ export * from './attendee-label';
 export * from './faq';
 export * from './form';
 export * from './opportunity';
+export * from './audit-event';
 
 import './relations';

@@ -18,6 +18,12 @@ export default defineEventHandler(async (event) => {
       amount_minor: payment.amountMinor,
     },
   });
+  await recordAudit(event, {
+    organizationId,
+    action: 'payment.recorded',
+    target: { type: 'payment', id: payment.paymentId },
+    metadata: { cards: payment.cardIds.length },
+  });
   return respondCreated(
     event,
     `/api/admin/payments/${payment.paymentId}`,

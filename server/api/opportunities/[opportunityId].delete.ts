@@ -14,5 +14,10 @@ export default defineEventHandler(async (event) => {
     'opportunity:delete'
   );
   await deleteOpportunityForever(record);
+  await recordAudit(event, {
+    organizationId: record.organizationId,
+    action: 'opportunity.deleted',
+    target: { type: 'opportunity', id: record.id, label: record.title },
+  });
   return respondNoContent(event);
 });

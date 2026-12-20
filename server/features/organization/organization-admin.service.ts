@@ -4,6 +4,7 @@ import { env } from '~~/env';
 import {
   countOrganizationCardsAndPayments,
   deleteOrganization,
+  detachOrganizationPayments,
   findOrganizationDetail,
   hasPersonalOrganization,
   insertOrganizationWithOwner,
@@ -232,6 +233,7 @@ export async function describeOrganization(
           logo: organization.logo,
           brandColor: organization.brandColor,
           timeZone: organization.timeZone,
+          hideCardsFromSearch: organization.hideCardsFromSearch,
         })
       : null,
     company: isCompany
@@ -406,13 +408,49 @@ export async function removeOrganization(organizationId: string) {
   }
 
   const memberEmails = await listMemberEmails(organizationId);
+  const orphanedFiles = await deleteOrganizationWithFiles(organizationId);
+  return { organization: detail.organization, memberEmails, orphanedFiles };
+}
+
+/**
+ * Deletes the organization (everything it owns cascades) and every file under
+ * its prefix: images, receipts, form and opportunity uploads. Returns the
+ * storage error, if any: the rows are already gone, so an outage must not fail
+ * the request. Callers log it as `orphaned_files`.
+ */
+export async function deleteOrganizationWithFiles(
+  organizationId: string
+): Promise<OrphanedFiles | null> {
+  await detachOrganizationPayments(organizationId);
   await deleteOrganization(organizationId);
-  // Visitors' form files are personal data; nothing points to them once the
-  // organization's forms are gone.
-  await deleteObjects(
-    (await listObjectsUnder(`organizations/${organizationId}/forms/`)).map(
-      (object) => object.key
-    )
-  );
-  return { organization: detail.organization, memberEmails };
+  const prefix = `organizations/${organizationId}/`;
+  try {
+    await deleteObjects(
+      (await listObjectsUnder(prefix)).map((object) => object.key)
+    );
+    return null;
+  } catch (error) {
+    return { prefixes: [prefix], error: emailErrorLabel(error) };
+  }
+}
+
+export type OrphanedFiles = { prefixes: string[]; error: string };
+
+/** An organization admin deletes their community or company. */
+export async function deleteOwnOrganization(organization: {
+  id: string;
+  type: string | null;
+}) {
+  if (
+    organization.type === ORGANIZATION_TYPES.PERSONAL ||
+    organization.id === env.PLACEHOLDER_ORGANIZATION_ID
+  ) {
+    throw conflict(
+      'Delete your account to remove your personal workspace.',
+      'personal_org'
+    );
+  }
+  const memberEmails = await listMemberEmails(organization.id);
+  const orphanedFiles = await deleteOrganizationWithFiles(organization.id);
+  return { memberEmails, orphanedFiles };
 }

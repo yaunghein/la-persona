@@ -26,6 +26,12 @@ export default defineEventHandler(async (event) => {
       rows,
     },
   });
+  await recordAudit(event, {
+    organizationId: access.organization.id,
+    action: 'attendees.exported',
+    target: { type: 'event', id: access.record.id, label: access.record.title },
+    metadata: { rows, roster },
+  });
   const fileName =
     roster === 'checked_in'
       ? `check-ins-${eventId}.csv`

@@ -53,7 +53,12 @@ export async function findCommunityBySlug(slug: string) {
 
 export async function updateOrganizationProfile(
   organizationId: string,
-  values: { name: string; logo?: string | null; brandColor?: string | null }
+  values: {
+    name: string;
+    logo?: string | null;
+    brandColor?: string | null;
+    hideCardsFromSearch?: boolean;
+  }
 ) {
   const [row] = await db
     .update(organization)
@@ -64,6 +69,7 @@ export async function updateOrganizationProfile(
       logo: organization.logo,
       brandColor: organization.brandColor,
       timeZone: organization.timeZone,
+      hideCardsFromSearch: organization.hideCardsFromSearch,
     });
   return row ?? null;
 }

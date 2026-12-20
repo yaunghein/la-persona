@@ -221,3 +221,26 @@ export async function listMemberEmails(organizationId: string) {
 export async function deleteOrganization(organizationId: string) {
   await db.delete(organization).where(eq(organization.id, organizationId));
 }
+
+/** Payments outlive their organization; receipts don't, and nobody can approve them later. */
+export async function detachOrganizationPayments(organizationId: string) {
+  await db.transaction(async (tx) => {
+    await tx
+      .update(subscriptionPayment)
+      .set({
+        status: 'rejected',
+        note: 'Organization deleted',
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(subscriptionPayment.organizationId, organizationId),
+          eq(subscriptionPayment.status, 'submitted')
+        )
+      );
+    await tx
+      .update(subscriptionPayment)
+      .set({ receiptUrl: null })
+      .where(eq(subscriptionPayment.organizationId, organizationId));
+  });
+}
