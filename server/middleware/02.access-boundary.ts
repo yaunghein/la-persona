@@ -2,6 +2,11 @@ import type { H3Event } from 'h3';
 import { env } from '~~/env';
 
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+// Anonymous analytics pings carry no authority, and a client without `Origin`
+// can already send them, so the CSRF check would only drop real visitors
+// (in-app webviews sending `Origin: null`, translation proxies).
+const CROSS_SITE_ALLOWED_PATHS =
+  /^\/api\/public\/(cards\/[^/]+\/interactions|form-sources\/[^/]+\/views)$/;
 
 /**
  * Fail-closed API perimeter. A route that forgets its policy check is still
@@ -55,12 +60,14 @@ function assertPlatformAdmin(event: H3Event) {
 function assertSameOriginWrite(event: H3Event, path: string) {
   if (!STATE_CHANGING_METHODS.has(event.method)) return;
   if (path.startsWith('/api/auth/')) return;
+  if (CROSS_SITE_ALLOWED_PATHS.test(path)) return;
 
   const origin = getRequestHeader(event, 'origin');
   if (!origin) {
     // Non-browser clients (no cookies sent cross-site) omit Origin; browsers mark fetch metadata.
     const fetchSite = getRequestHeader(event, 'sec-fetch-site');
     if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+      enrichLog(event, { cross_site: { fetch_site: fetchSite } });
       throw forbidden('Cross-site request blocked.', 'cross_site_request');
     }
     return;
@@ -74,9 +81,11 @@ function assertSameOriginWrite(event: H3Event, path: string) {
   try {
     originHost = new URL(origin).host;
   } catch {
+    enrichLog(event, { cross_site: { origin_host: origin.slice(0, 100) } });
     throw forbidden('Cross-site request blocked.', 'cross_site_request');
   }
   if (!allowedHosts.has(originHost)) {
+    enrichLog(event, { cross_site: { origin_host: originHost } });
     throw forbidden('Cross-site request blocked.', 'cross_site_request');
   }
 }
