@@ -383,7 +383,7 @@ async function uploadQuestionImage(event: Event) {
             v-if="field.imageKey"
             :src="resolveObjectStorageUrl(field.imageKey)"
             alt=""
-            class="mt-4 block h-auto max-h-80 w-auto max-w-full rounded-md"
+            class="mt-4 block h-auto w-full rounded-md"
           />
           <div v-if="hasRows(field.kind)" class="mt-4 flex flex-col gap-2.5">
             <p class="text-xs text-subtle">
@@ -495,12 +495,12 @@ async function uploadQuestionImage(event: Event) {
 
           <div
             v-if="field.imageKey"
-            class="group/image relative w-fit max-w-full overflow-hidden rounded-md"
+            class="group/image relative w-full overflow-hidden rounded-md"
           >
             <UiSkeletonImage
               :src="resolveObjectStorageUrl(field.imageKey)"
               alt=""
-              class="block h-auto max-h-80 w-auto max-w-full"
+              class="block h-auto w-full"
             />
             <!-- 4px in from a 6px corner, so a 2px corner of its own. -->
             <UButton

@@ -164,7 +164,7 @@ function onFileChange(field: FormField, event: Event) {
         v-if="field.imageKey"
         :src="resolveObjectStorageUrl(field.imageKey)"
         alt=""
-        class="mb-3 block h-auto max-h-96 w-auto max-w-full rounded-md"
+        class="mb-3 block h-auto w-full rounded-md"
       />
       <UiPhoneField
         v-if="field.type === 'input' && field.inputType === 'phone'"
