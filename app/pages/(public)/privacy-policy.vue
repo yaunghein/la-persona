@@ -1,298 +1,288 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'legal' });
+
 usePageSeo({
-  title: 'Terms & Privacy Policy - LA PERSONA',
+  title: 'Privacy Policy & Terms - LA PERSONA',
   description:
-    'How LA PERSONA collects, uses, and protects your data, and the terms for using our digital business cards.',
+    'How LA PERSONA collects, uses, stores and deletes your data, and the terms for using our digital business cards.',
 });
 
-const termsSections = [
+type LegalSection = {
+  id: string;
+  title: string;
+  body?: string[];
+  bullets?: string[];
+};
+
+const lastUpdated = 'December 22, 2026';
+const contactEmail = 'duodesignlab.mm@gmail.com';
+
+const privacySections: LegalSection[] = [
   {
-    title: '1. About La Persona',
+    id: 'information-we-collect',
+    title: 'Information we collect',
     body: [
-      'La Persona provides digital business cards and related tools that help professionals present, share, and manage their contact information and personal links online.',
-      'By accessing or using La Persona, you agree to these Terms.',
+      'We collect only what we need to run your card, your communities and your\u00a0events.',
     ],
-  },
-  {
-    title: '2. Your Account',
     bullets: [
-      'You are responsible for the accuracy of the information you provide.',
-      'You must keep your login access secure.',
-      'You may not use La Persona for unlawful, misleading, or harmful purposes.',
+      'Account details: your name, email address, and the sign-in provider you choose (email link, Google, GitHub or\u00a0LinkedIn).',
+      'Card details: name, job title, company, phone number, email, website, social links and\u00a0photo.',
+      'Community and event details: registrations, form answers, check-ins, opportunity applications and the files you\u00a0upload.',
+      'Contacts: the details people share with you, and you with them, through contact\u00a0exchange.',
+      'Payments: the plan, the amount and the receipt you upload when you pay for a\u00a0card.',
+      'Usage and device data: card views and link clicks, and the IP address and browser of each signed-in\u00a0session.',
     ],
   },
   {
-    title: '3. Your Content',
+    id: 'how-we-use-it',
+    title: 'How we use your information',
+    bullets: [
+      'Create, show and share your digital\u00a0card.',
+      'Run contact exchange, event registration and community\u00a0features.',
+      'Send emails about your account, your events and the communities you\u00a0join.',
+      'Keep the platform secure, prevent abuse and limit request\u00a0rates.',
+      'Understand usage and improve our\u00a0features.',
+    ],
+  },
+  {
+    id: 'communities-and-companies',
+    title: 'Communities and companies',
     body: [
-      'You retain full ownership of all content you upload or link to (name, contact details, portfolio links, media, etc.).',
-      'By using La Persona, you grant us permission to display your content on your digital card, share it when someone scans or accesses your card, and store/process it to provide our services.',
-      'We do not claim ownership of your content.',
+      'When you join a community or a company, its organizers and admins can see your card and the details you give that\u00a0organization.',
+      'Organizers can export member lists. Each export, delete, role change and settings change is recorded in the audit log, which organizers can\u00a0read.',
+      'LA PERSONA staff actions on an organization are recorded in the same audit log. Staff cannot sign in as a\u00a0user.',
     ],
   },
   {
-    title: '4. Digital Cards & Availability',
+    id: 'contact-exchange',
+    title: 'Contact exchange',
     bullets: [
-      'Your digital card is hosted on our platform and accessible via link or QR code.',
-      'We aim for reliable availability but do not guarantee uninterrupted access at all times.',
-      'Features and designs may evolve over time as we improve the platform.',
+      'People receive only the information you choose to\u00a0share.',
+      'We do not sell or rent contact\u00a0data.',
+      'Each exchange is logged for your\u00a0reference.',
     ],
   },
   {
-    title: '5. Payments & Subscriptions',
-    bullets: [
-      'One-time fees and recurring fees (e.g. hosting or updates) will be clearly stated before payment.',
-      'Payments are non-refundable unless otherwise stated.',
-      'Failure to renew paid services may result in limited access or deactivation.',
-    ],
-  },
-  {
-    title: '6. Acceptable Use',
-    bullets: [
-      'Do not upload illegal, abusive, or misleading content.',
-      'Do not impersonate others or misrepresent your identity.',
-      'Do not attempt to disrupt or exploit the platform.',
-      'We reserve the right to suspend or terminate accounts that violate these rules.',
-    ],
-  },
-  {
-    title: '7. Termination',
+    id: 'search-engines',
+    title: 'Public cards and search engines',
     body: [
-      'You may stop using La Persona at any time.',
-      'We may suspend or terminate access if these Terms are violated.',
+      'Your card is public to anyone with its link or QR code. You can hide a card from search engines, and organizers can hide every card in their organization. Hidden cards tell search engines not to index\u00a0them.',
     ],
   },
   {
-    title: '8. Limitation of Liability',
-    bullets: [
-      'La Persona is provided "as is".',
-      'We are not liable for lost business opportunities.',
-      'We are not liable for data loss caused by third parties.',
-      'We are not liable for indirect or consequential damages.',
-    ],
-  },
-  {
-    title: '9. Changes to These Terms',
+    id: 'where-we-store-it',
+    title: 'Where we store your data',
     body: [
-      'We may update these Terms from time to time.',
-      'Continued use means you accept the updated version.',
+      'Our application, database, uploaded files and email service run in Singapore. Data moves between your device and our servers over an encrypted (HTTPS)\u00a0connection.',
+    ],
+  },
+  {
+    id: 'service-providers',
+    title: 'Service providers',
+    body: [
+      'We do not sell your personal data. We share only the data each provider needs to do its job for\u00a0us:',
+    ],
+    bullets: [
+      'Railway: hosts our application and\u00a0database.',
+      'Amazon Web Services: stores uploaded files and sends our\u00a0emails.',
+      'Google Analytics: measures how people use our\u00a0website.',
+      'Google, GitHub and LinkedIn: sign you in, if you choose one of\u00a0them.',
+    ],
+  },
+  {
+    id: 'security',
+    title: 'Security',
+    body: [
+      'No online service can guarantee 100% security, but we work to protect your data at every\u00a0step.',
+    ],
+    bullets: [
+      'Encrypted connections (HTTPS) for every\u00a0request.',
+      'Access by role: each member sees only what their role\u00a0allows.',
+      'Rate limits on sign-in and public\u00a0forms.',
+      'When an account is banned or deleted, all of its sessions end at\u00a0once.',
+    ],
+  },
+  {
+    id: 'deleting-your-data',
+    title: 'Deleting your data',
+    bullets: [
+      'Delete your account yourself from your Account page. This removes your personal cards, your personal workspace, your community cards and your sign-in\u00a0sessions.',
+      'Cards issued by a company stay with that company. Your access to them ends when your account is\u00a0deleted.',
+      'Organizers can delete their community from its settings. This removes its members, cards, events, forms and uploaded\u00a0files.',
+      'If you are the only organizer of a community, delete the community first, or ask us to add another\u00a0organizer.',
+    ],
+  },
+  {
+    id: 'your-rights',
+    title: 'Your rights',
+    bullets: [
+      'See and correct your data: edit your card and account at any\u00a0time.',
+      'Delete your data: use self-service deletion, or email\u00a0us.',
+      'Stop emails: unsubscribe with the link in our emails or in your email\u00a0settings.',
+      'Ask a question about your data: email us and we will\u00a0answer.',
+    ],
+  },
+  {
+    id: 'cookies',
+    title: 'Cookies',
+    body: [
+      'We use a cookie to keep you signed in. Google Analytics also sets cookies to measure how people use our\u00a0website.',
+    ],
+  },
+  {
+    id: 'policy-updates',
+    title: 'Updates to this policy',
+    body: [
+      'We may update this policy as the platform changes. We post every change on this page and update the date at the\u00a0top.',
     ],
   },
 ];
 
-const privacySections = [
+const termsSections: LegalSection[] = [
   {
-    title: '1. Information We Collect',
-    bullets: [
-      'Name, job title, and company',
-      'Email address and phone number',
-      'Social links, websites, portfolio links',
-      'Contacts exchanged through the platform',
-      'Usage data to improve the service',
-    ],
-  },
-  {
-    title: '2. How We Use Your Information',
-    bullets: [
-      'Create and display your digital card',
-      'Enable contact exchange and saving',
-      'Communicate with you about your account',
-      'Improve platform performance and features',
-    ],
-  },
-  {
-    title: '3. Contact Exchange',
-    bullets: [
-      'People receive only the information you choose to share.',
-      'We do not sell or rent contact data.',
-      'Each exchange is logged for your reference.',
-    ],
-  },
-  {
-    title: '4. Data Storage & Security',
+    id: 'about',
+    title: 'About LA PERSONA',
     body: [
-      'We take reasonable steps to protect your data using industry-standard practices.',
-      'No online service can guarantee 100% security.',
+      'LA PERSONA provides digital business cards and related tools that help professionals present, share and manage their contact information and links\u00a0online.',
+      'By using LA PERSONA, you agree to these\u00a0Terms.',
     ],
   },
   {
-    title: '5. Sharing Your Data',
-    body: ['We do not sell your personal data.'],
+    id: 'your-account',
+    title: 'Your account',
     bullets: [
-      'We may share limited data with trusted service providers (hosting, analytics, payments).',
-      'We may disclose data to legal authorities if required by law.',
+      'You are responsible for the accuracy of the information you\u00a0provide.',
+      'You must keep your sign-in access\u00a0secure.',
+      'You may not use LA PERSONA for unlawful, misleading or harmful\u00a0purposes.',
     ],
   },
   {
-    title: '6. Your Rights',
+    id: 'your-content',
+    title: 'Your content',
+    body: [
+      'You keep full ownership of all content you upload or link to (name, contact details, portfolio links, media and so\u00a0on).',
+      'You give us permission to show your content on your digital card, share it when someone scans or opens your card, and store and process it to provide our\u00a0services.',
+      'We do not claim ownership of your\u00a0content.',
+    ],
+  },
+  {
+    id: 'cards-and-availability',
+    title: 'Digital cards and availability',
     bullets: [
-      'Request updates or corrections to your data',
-      'Request deletion of your account and its data (subject to legal requirements)',
+      'Your digital card is hosted on our platform and opens from a link or QR\u00a0code.',
+      'We aim for reliable availability but do not guarantee uninterrupted access at all\u00a0times.',
+      'Features and designs may change as we improve the\u00a0platform.',
     ],
   },
   {
-    title: '7. Cookies',
-    body: [
-      'We may use cookies or similar technologies to improve user experience and analytics.',
+    id: 'payments',
+    title: 'Payments and subscriptions',
+    bullets: [
+      'We show one-time and recurring fees (for example hosting or updates) before you\u00a0pay.',
+      'Payments are non-refundable unless we state\u00a0otherwise.',
+      'If you do not renew a paid service, we may limit or deactivate\u00a0it.',
     ],
   },
   {
-    title: '8. Updates to This Policy',
+    id: 'acceptable-use',
+    title: 'Acceptable use',
+    bullets: [
+      'Do not upload illegal, abusive or misleading\u00a0content.',
+      'Do not impersonate others or misrepresent your\u00a0identity.',
+      'Do not attempt to disrupt or exploit the\u00a0platform.',
+      'We may suspend or terminate accounts that break these\u00a0rules.',
+    ],
+  },
+  {
+    id: 'termination',
+    title: 'Termination',
     body: [
-      'We may update this Privacy Policy as the platform evolves.',
-      'Changes will be posted on this page.',
+      'You may stop using LA PERSONA and delete your account at any time from your Account\u00a0page.',
+      'We may suspend or terminate access if these Terms are\u00a0broken.',
+    ],
+  },
+  {
+    id: 'liability',
+    title: 'Limitation of liability',
+    bullets: [
+      'LA PERSONA is provided "as\u00a0is".',
+      'We are not liable for lost business\u00a0opportunities.',
+      'We are not liable for data loss caused by third\u00a0parties.',
+      'We are not liable for indirect or consequential\u00a0damages.',
+    ],
+  },
+  {
+    id: 'terms-updates',
+    title: 'Changes to these terms',
+    body: [
+      'We may update these Terms from time to time. If you continue to use LA PERSONA, you accept the updated\u00a0version.',
     ],
   },
 ];
+
+const documents = [
+  {
+    value: 'privacy',
+    label: 'Privacy Policy',
+    sections: privacySections,
+    contactLabel: 'Questions about your data?',
+  },
+  {
+    value: 'terms',
+    label: 'Terms of Service',
+    sections: termsSections,
+    contactLabel: 'Questions about these Terms?',
+  },
+];
+
+// The hash keeps the open document in shareable links (/privacy-policy#terms).
+const route = useRoute();
+const router = useRouter();
+const activeDocument = computed({
+  get: () => {
+    const hash = route.hash.slice(1);
+    return hash === 'terms' ||
+      termsSections.some((section) => section.id === hash)
+      ? 'terms'
+      : 'privacy';
+  },
+  set: (value: string | number) =>
+    router.replace({ hash: value === 'terms' ? '#terms' : '' }),
+});
 </script>
 
 <template>
-  <header class="z-30 bg-canvas px-4 sm:px-18">
-    <div
-      class="flex items-center justify-center border-b border-ink/10 py-7 sm:py-13"
-    >
-      <NuxtLink to="/" class="aspect-[1/0.09] w-32 sm:w-[11.6rem]">
-        <IconLogo />
-      </NuxtLink>
-    </div>
-  </header>
-  <div
-    class="min-h-dvh bg-[#e9e9ec] dark:bg-[#111111] px-4 py-10 text-ink sm:px-6 sm:py-11 lg:px-8"
+  <MarketingLegalHero
+    eyebrow="Legal"
+    title="Privacy Policy &amp;&nbsp;Terms"
+    lead="How LA PERSONA handles your data, and the rules for using our&nbsp;platform."
+    :last-updated="lastUpdated"
+  />
+
+  <UTabs
+    v-model="activeDocument"
+    :items="documents"
+    :unmount-on-hide="false"
+    color="neutral"
+    variant="pill"
+    size="lg"
+    class="mt-12 gap-8 sm:mt-16"
+    :ui="{
+      root: 'items-start',
+      list: 'bg-surface w-fit max-w-full rounded-lg p-1 overflow-x-auto',
+      indicator: 'bg-raised',
+      trigger:
+        'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow-0',
+      content: 'w-full',
+    }"
   >
-    <UContainer class="max-w-5xl">
-      <div class="mx-auto mb-10 max-w-3xl text-center">
-        <h1 class="text-3xl font-medium uppercase tracking-widest sm:text-4xl">
-          Terms & Privacy Policy
-        </h1>
-        <p class="mt-4 text-sm text-subtle">Last updated: March 10, 2026</p>
-      </div>
-
-      <div class="space-y-6">
-        <section
-          class="rounded-[12px] border border-line dark:border-[#262626] bg-surface-soft dark:bg-[#141414] p-5 sm:p-7"
-        >
-          <h2
-            class="mb-6 text-2xl font-medium uppercase tracking-widest text-ink"
-          >
-            Terms of Service
-          </h2>
-          <div class="divide-y divide-line dark:divide-[#262626]">
-            <div
-              v-for="section in termsSections"
-              :key="section.title"
-              class="px-4 py-4 sm:px-5 sm:py-8"
-            >
-              <h3
-                class="text-base font-medium uppercase tracking-widest text-ink"
-              >
-                {{ section.title }}
-              </h3>
-              <p
-                v-for="paragraph in section.body || []"
-                :key="paragraph"
-                class="mt-3 text-sm leading-7 text-soft"
-              >
-                {{ paragraph }}
-              </p>
-              <ul
-                v-if="section.bullets?.length"
-                class="mt-3 space-y-2 pl-4 text-sm text-soft"
-              >
-                <li
-                  v-for="item in section.bullets"
-                  :key="item"
-                  class="list-disc leading-7"
-                >
-                  {{ item }}
-                </li>
-              </ul>
-            </div>
-            <div class="px-5 pt-3 sm:pt-7 text-sm text-soft">
-              Questions about these Terms?
-              <a
-                href="mailto:duodesignlab.mm@gmail.com"
-                class="ml-1 underline decoration-line-heavy dark:decoration-[#525252] underline-offset-4"
-              >
-                duodesignlab.mm@gmail.com
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <section
-          class="rounded-[12px] border border-line dark:border-[#262626] bg-surface-soft dark:bg-[#141414] p-5 sm:p-7"
-        >
-          <h2
-            class="mb-6 text-2xl font-medium uppercase tracking-widest text-ink"
-          >
-            Privacy Policy
-          </h2>
-          <div class="divide-y divide-line dark:divide-[#262626]">
-            <div
-              v-for="section in privacySections"
-              :key="section.title"
-              class="px-4 py-4 sm:px-5 sm:py-8"
-            >
-              <h3
-                class="text-base font-medium uppercase tracking-widest text-ink"
-              >
-                {{ section.title }}
-              </h3>
-              <p
-                v-for="paragraph in section.body || []"
-                :key="paragraph"
-                class="mt-3 text-sm leading-7 text-soft"
-              >
-                {{ paragraph }}
-              </p>
-              <ul
-                v-if="section.bullets?.length"
-                class="mt-3 space-y-2 pl-4 text-sm text-soft"
-              >
-                <li
-                  v-for="item in section.bullets"
-                  :key="item"
-                  class="list-disc leading-7"
-                >
-                  {{ item }}
-                </li>
-              </ul>
-            </div>
-            <div class="px-5 pt-3 sm:pt-7 text-sm text-soft">
-              Privacy-related questions?
-              <a
-                href="mailto:duodesignlab.mm@gmail.com"
-                class="ml-1 underline decoration-line-heavy dark:decoration-[#525252] underline-offset-4"
-              >
-                duodesignlab.mm@gmail.com
-              </a>
-            </div>
-          </div>
-        </section>
-      </div>
-    </UContainer>
-  </div>
-
-  <footer
-    class="mt-2 flex flex-row-reverse flex-wrap-reverse items-center justify-center gap-8 px-18 pb-10 sm:mt-0 sm:flex-row sm:justify-between"
-  >
-    <div
-      class="mr-auto w-full text-xs font-light text-center sm:text-left uppercase leading-normal text-ink/30 sm:w-auto"
-    >
-      © la persona. All rights reserved.
-    </div>
-    <a
-      href="https://www.facebook.com/share/15cAByXMcX/"
-      target="_blank"
-      class="group text-xs font-light uppercase leading-normal"
-    >
-      <UiAnimatedText text="Facebook" />
-    </a>
-    <a
-      href="https://www.linkedin.com/company/la-persona-mm/"
-      target="_blank"
-      class="group text-xs font-light uppercase leading-normal"
-    >
-      <UiAnimatedText text="LinkedIn" />
-    </a>
-  </footer>
+    <template #content="{ item }">
+      <MarketingLegalDocument
+        :title="item.label"
+        :sections="item.sections"
+        :contact-label="item.contactLabel"
+        :contact-email="contactEmail"
+      />
+    </template>
+  </UTabs>
 </template>
