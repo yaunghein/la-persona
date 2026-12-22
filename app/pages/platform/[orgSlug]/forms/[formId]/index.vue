@@ -101,6 +101,7 @@ function goBack() {
   const list = ROUTES.FORMS.PLATFORM_LIST(organizationSlug.value);
   navigateTo(listUrl.value.split('?')[0] === list ? listUrl.value : list);
 }
+const goBackToPrevious = useBackNavigation(goBack);
 
 async function copyLink(url: string, name?: string) {
   try {
@@ -509,7 +510,7 @@ function lastResponseText(source: FormSource) {
         : undefined
     "
     :tab-actions="tabActions"
-    @back="goBack"
+    @back="goBackToPrevious"
     @duplicate="isDuplicateFormOpen = true"
   >
     <template
@@ -538,7 +539,7 @@ function lastResponseText(source: FormSource) {
 
     <template v-if="activeEditor" #actions>
       <div
-        class="fixed bottom-6 left-1/2 z-10 flex shrink-0 -translate-x-1/2 items-center gap-1 rounded-full bg-surface p-1 shadow-lg sm:static sm:translate-x-0 sm:gap-2 sm:bg-transparent sm:p-0 sm:shadow-none"
+        class="fixed bottom-6 left-1/2 z-40 flex shrink-0 -translate-x-1/2 items-center gap-1 rounded-full bg-surface p-1 shadow-lg sm:static sm:translate-x-0 sm:gap-2 sm:bg-transparent sm:p-0 sm:shadow-none"
       >
         <UButton
           label="Discard"

@@ -8,6 +8,7 @@ import {
   isNull,
   lt,
   lte,
+  min,
   ne,
   sql,
 } from 'drizzle-orm';
@@ -360,7 +361,28 @@ export async function getRegistrationTrend(
   eventEndsAt: Date,
   timezoneOffset?: TimezoneOffset
 ) {
-  const days = viewerDaysBetween(eventCreatedAt, eventEndsAt, timezoneOffset);
+  // Registration opens when the event is created. Seeded or back-dated events
+  // can hold earlier registrations, or be created after they ended; the chart
+  // still runs from the first registration to the event's end, never to today.
+  const [earliest] = await db
+    .select({ registeredAt: min(eventRegistration.registeredAt) })
+    .from(eventRegistration)
+    .where(
+      and(
+        eq(eventRegistration.eventId, eventId),
+        inArray(eventRegistration.status, COUNTED_STATUSES)
+      )
+    );
+  const firstRegisteredAt = earliest?.registeredAt;
+  const opensAt =
+    firstRegisteredAt && firstRegisteredAt < eventCreatedAt
+      ? firstRegisteredAt
+      : eventCreatedAt;
+  const days = viewerDaysBetween(
+    opensAt < eventEndsAt ? opensAt : eventEndsAt,
+    eventEndsAt,
+    timezoneOffset
+  );
   const first = days[0];
   const last = days[days.length - 1];
   if (!first || !last) return { labels: [], values: [] };

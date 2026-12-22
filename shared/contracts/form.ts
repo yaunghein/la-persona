@@ -79,6 +79,8 @@ export type FormField = {
   helpText: string;
   placeholder: string;
   inputType?: FormInputType;
+  /** Object key of the picture shown under the question. */
+  imageKey?: string | null;
   /** A grid's columns. */
   options?: FormFieldOption[];
   /** A grid's rows. */
@@ -167,6 +169,7 @@ export const FormFieldInput = z
     helpText: z.string().trim().max(500).default(''),
     placeholder: z.string().trim().max(200).default(''),
     inputType: z.enum(FORM_INPUT_TYPES).optional(),
+    imageKey: StoredImageReference.nullish(),
     options: z.array(FieldOptionInput).max(FORM_OPTIONS_MAX).optional(),
     rows: z.array(FieldOptionInput).max(FORM_GRID_ROWS_MAX).optional(),
   })

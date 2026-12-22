@@ -13,21 +13,26 @@ const { data, isLoading, isError, error, refetch } = useAuditEventsQuery(
 function retry() {
   refetch();
 }
+
+const goBack = useBackNavigation(() =>
+  navigateTo(`/platform/${organizationSlug.value}/settings`)
+);
 </script>
 
 <template>
   <div class="flex flex-col gap-8">
-    <div class="flex flex-col gap-2">
-      <UButton
-        label="Settings"
-        leading-icon="i-lucide-arrow-left"
-        color="neutral"
-        variant="link"
-        :to="`/platform/${organizationSlug}/settings`"
-        class="self-start p-0 text-sm text-subtle hover:text-ink"
-      />
+    <div class="flex min-w-0 items-start gap-3">
+      <UTooltip text="Back">
+        <UButton
+          icon="i-lucide-chevron-left"
+          color="primary"
+          class="mt-1 mr-1 flex size-7! items-center justify-center bg-ink/5 text-ink hover:bg-ink/10 sm:mr-2"
+          aria-label="Back"
+          @click="goBack"
+        />
+      </UTooltip>
       <h1
-        class="text-xl font-normal leading-tight tracking-widest uppercase text-ink sm:text-2xl"
+        class="mt-1 text-xl leading-[1.2] font-normal tracking-widest text-ink uppercase sm:text-2xl"
       >
         Audit log
       </h1>

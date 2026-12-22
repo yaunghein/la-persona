@@ -633,10 +633,7 @@ test.describe('Part 5.6: Offboarding', () => {
     const page = await A.context.newPage();
     await page.goto(`/platform/${company.slug}/members`);
     await page
-      .getByRole('button', {
-        name: `Actions for ${M1.email.split('@')[0]}`,
-        exact: true,
-      })
+      .getByRole('button', { name: 'Actions for Mike', exact: true })
       .click();
     await page.getByRole('menuitem', { name: 'Offboard' }).click();
     await page

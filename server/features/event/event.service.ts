@@ -132,6 +132,9 @@ function toEventValues(request: UpdateEventRequest) {
     coverUrl: request.coverUrl,
     photoUrls: request.photoUrls,
     registrationMode: request.registrationMode,
+    registrationClosesAt: request.registrationClosesAt
+      ? new Date(request.registrationClosesAt)
+      : null,
     approvalMode: request.approvalMode,
     timeZone: request.timeZone,
   };
@@ -312,6 +315,7 @@ function assertRegistrationOpen(record: SelectEvent, registeredCount: number) {
     startsAt: record.startsAt,
     endsAt: record.endsAt,
     registrationMode: record.registrationMode,
+    registrationClosesAt: record.registrationClosesAt,
     capacity: record.capacity,
     registeredCount,
     waitlistEnabled: record.waitlistEnabled,

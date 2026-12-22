@@ -116,6 +116,7 @@ export function mergeFields(
       helpText: field.helpText ?? '',
       placeholder: field.placeholder ?? '',
       ...(inputType ? { inputType } : {}),
+      ...(field.imageKey ? { imageKey: field.imageKey } : {}),
       ...(options ? { options } : {}),
       ...(rows ? { rows } : {}),
       hiddenAt: null,

@@ -100,7 +100,7 @@ const columns: TableColumn<CommunityEventPerformance>[] = [
       </div>
 
       <div
-        class="fixed inset-x-4 bottom-6 z-10 flex items-center gap-2 sm:static"
+        class="fixed inset-x-4 bottom-6 z-40 flex items-center gap-2 sm:static"
       >
         <USelectMenu
           v-model="selectedPeriod"

@@ -148,9 +148,10 @@ function subscriptionPill(status: string | null): {
 
 function cardTitle(card: CompanyCard) {
   if (card.state === 'vacant') return 'Vacant';
-  if (card.holderName) return card.holderName;
   if (card.state === 'pending') return card.inviteEmail || 'Invite pending';
-  return `${card.firstName} ${card.lastName ?? ''}`.trim();
+  return (
+    `${card.firstName} ${card.lastName ?? ''}`.trim() || card.holderName || ''
+  );
 }
 
 function periodLabel(card: CompanyCard) {

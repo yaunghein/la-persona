@@ -295,25 +295,30 @@ export async function listCommunityMembers(
     };
   });
 
-  const pending: CommunityMember[] = invitations.map((row) => ({
-    id: row.id,
-    kind: 'invitation',
-    name: row.email,
-    role: formatCommunityRole(row.role),
-    company: '',
-    connections: 0,
-    eventsAttended: 0,
-    status: 'pending',
-    memberRole: (row.role || 'member') as OrganizationMemberRole,
-    email: row.email,
-    joinedAt: row.createdAt.toISOString(),
-    avatarUrl: null,
-    cardSlug: null,
-    firstName: null,
-    lastName: null,
-    phone: null,
-    linkedin: null,
-  }));
+  // An invite stays pending when its person joined another way first (join
+  // link, event) or was already in; they show once, as the member.
+  const memberEmails = new Set(rows.map((row) => row.user.email.toLowerCase()));
+  const pending: CommunityMember[] = invitations
+    .filter((row) => !memberEmails.has(row.email.toLowerCase()))
+    .map((row) => ({
+      id: row.id,
+      kind: 'invitation',
+      name: row.email,
+      role: formatCommunityRole(row.role),
+      company: '',
+      connections: 0,
+      eventsAttended: 0,
+      status: 'pending',
+      memberRole: (row.role || 'member') as OrganizationMemberRole,
+      email: row.email,
+      joinedAt: row.createdAt.toISOString(),
+      avatarUrl: null,
+      cardSlug: null,
+      firstName: null,
+      lastName: null,
+      phone: null,
+      linkedin: null,
+    }));
 
   const items = [...members, ...pending].sort(
     (a, b) => Date.parse(b.joinedAt) - Date.parse(a.joinedAt)

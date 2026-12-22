@@ -164,6 +164,7 @@ const registrationBlock = computed(() => {
     startsAt: props.event.startsAt,
     endsAt: props.event.endsAt,
     registrationMode: props.event.registrationMode,
+    registrationClosesAt: props.event.registrationClosesAt,
     capacity: props.event.capacity,
     registeredCount: registeredCount.value,
     waitlistEnabled: props.intent !== 'walk_in' && props.event.waitlistEnabled,

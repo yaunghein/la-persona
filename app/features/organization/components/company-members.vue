@@ -44,6 +44,9 @@ const open = ref(false);
 const selected = ref<CompanyCard | null>(null);
 const cardToOffboard = ref<CompanyCard | null>(null);
 const isOffboarding = ref(false);
+const isHoldersOpen = ref(false);
+// Kept after closing, so the list doesn't empty while it slides out.
+const holdersCardSlug = ref('');
 const isRemoveOpen = computed({
   get: () => cardToOffboard.value !== null,
   set: (value) => {
@@ -102,7 +105,9 @@ const selectedTab = computed({
 function displayName(card: CompanyCard) {
   if (card.state === 'vacant') return 'Vacant';
   if (card.state === 'pending') return card.inviteEmail || 'Invite pending';
-  return card.holderName || `${card.firstName} ${card.lastName ?? ''}`.trim();
+  return (
+    `${card.firstName} ${card.lastName ?? ''}`.trim() || card.holderName || ''
+  );
 }
 
 function statusLabel(state: CompanyCard['state']) {
@@ -333,6 +338,14 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
       label: 'Edit card',
       icon: 'i-lucide-pencil',
       to: cardPath(card),
+    },
+    {
+      label: 'View card holders',
+      icon: 'i-lucide-history',
+      onSelect: () => {
+        holdersCardSlug.value = card.slug;
+        isHoldersOpen.value = true;
+      },
     },
   ];
   if (card.state === 'vacant') {
@@ -607,6 +620,12 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
       </form>
     </template>
   </USlideover>
+
+  <OrganizationCardHoldersSlideover
+    v-if="holdersCardSlug"
+    v-model:open="isHoldersOpen"
+    :card-slug="holdersCardSlug"
+  />
 
   <UiConfirmDeleteModal
     v-model:open="isRemoveOpen"

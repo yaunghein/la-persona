@@ -20,6 +20,7 @@ export function toEventDTO(row: SelectEvent): EventDTO {
     ...rest,
     startsAt: row.startsAt.toISOString(),
     endsAt: row.endsAt.toISOString(),
+    registrationClosesAt: row.registrationClosesAt?.toISOString() ?? null,
     reminderEmailSentAt: row.reminderEmailSentAt?.toISOString() ?? null,
     afterEventEmailSentAt: row.afterEventEmailSentAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

@@ -225,7 +225,7 @@ function footerLabel({ opportunity, application }: Card) {
           label="Share an Opportunity"
           leading-icon="i-lucide-megaphone"
           color="neutral"
-          class="fixed bottom-6 left-1/2 z-10 h-10 w-fit -translate-x-1/2 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse shadow-lg hover:bg-ink/90 sm:static sm:translate-x-0 sm:shadow-none"
+          class="fixed bottom-6 left-1/2 z-40 h-10 w-fit -translate-x-1/2 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse shadow-lg hover:bg-ink/90 sm:static sm:translate-x-0 sm:shadow-none"
           @click="emit('create')"
         />
       </div>

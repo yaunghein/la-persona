@@ -265,7 +265,7 @@ function closeInfo() {
         </div>
 
         <div
-          class="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 sm:static sm:translate-x-0 flex items-center gap-2"
+          class="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 sm:static sm:translate-x-0 flex items-center gap-2"
         >
           <UButton
             label="Invite Member"

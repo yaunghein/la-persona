@@ -36,7 +36,7 @@ const guideItems: FeatureGuideItem[] = [
 ];
 
 const toast = useToast();
-const isGuideOpen = await useFirstVisitGuide('cards');
+const isGuideOpen = ref(false);
 const { data: cards, isLoading } = useWorkspaceCardsQuery();
 const { mutateAsync: deleteCard, isPending: isDeleting } =
   useDeleteCardMutation();
@@ -205,7 +205,7 @@ async function confirmDelete() {
         label="Request New Card"
         leading-icon="i-lucide-plus"
         color="neutral"
-        class="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 text-sm cursor-pointer flex items-center justify-center rounded-full bg-ink px-5 font-medium text-ink-inverse hover:bg-ink/90"
+        class="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 text-sm cursor-pointer flex items-center justify-center rounded-full bg-ink px-5 font-medium text-ink-inverse hover:bg-ink/90"
         @click="openRequestForm"
       />
     </div>

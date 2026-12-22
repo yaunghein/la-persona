@@ -49,7 +49,7 @@ const props = defineProps<{
 const selectedCardId = ref('all');
 const selectedPeriod = ref<AnalyticsPeriod>(DEFAULT_ANALYTICS_PERIOD);
 const { data: session } = await authClient.useSession(useFetch);
-const isInfoOpen = await useFirstVisitGuide('analytics');
+const isInfoOpen = ref(false);
 
 watch(
   () => props.orgSlug,
@@ -297,7 +297,7 @@ function openInfo() {
       </div>
 
       <div
-        class="fixed inset-x-4 bottom-6 z-10 flex items-center gap-2 sm:static"
+        class="fixed inset-x-4 bottom-6 z-40 flex items-center gap-2 sm:static"
       >
         <USelectMenu
           v-model="selectedPeriod"

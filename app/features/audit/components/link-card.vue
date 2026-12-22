@@ -4,20 +4,21 @@ defineProps<{ to: string }>();
 
 <template>
   <section
-    class="flex flex-col items-start justify-between gap-4 rounded-lg bg-surface p-6 sm:flex-row sm:items-center sm:p-8"
+    class="flex flex-col gap-4 rounded-lg bg-surface p-6 sm:flex-row sm:p-8 sm:items-center sm:justify-between"
   >
-    <div class="flex flex-col gap-1">
-      <h2 class="text-base font-medium text-ink">Audit log</h2>
-      <p class="max-w-lg text-sm text-subtle">
-        See who exported, changed or deleted your data, including LA
-        PERSONA&nbsp;staff.
+    <div class="space-y-1">
+      <p class="text-sm font-medium text-ink">Audit log</p>
+      <p class="text-sm text-subtle">
+        Who exported, changed or deleted your data, LA&nbsp;PERSONA
+        staff&nbsp;included.
       </p>
     </div>
     <UButton
       label="View Log"
+      trailing-icon="i-lucide-arrow-right"
       :to="to"
       color="neutral"
-      class="h-10 shrink-0 rounded-full bg-raised px-5 text-sm font-medium text-ink hover:bg-line"
+      class="h-10 w-fit shrink-0 cursor-pointer rounded-full bg-raised pr-5 pl-6 text-sm font-medium text-ink hover:bg-line"
     />
   </section>
 </template>

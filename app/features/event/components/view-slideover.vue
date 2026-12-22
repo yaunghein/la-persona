@@ -59,6 +59,7 @@ function registrationBlock(event: EventListItemDTO) {
     startsAt: event.startsAt,
     endsAt: event.endsAt,
     registrationMode: event.registrationMode,
+    registrationClosesAt: event.registrationClosesAt,
     capacity: event.capacity,
     registeredCount: event.registeredCount,
     waitlistEnabled: event.waitlistEnabled,

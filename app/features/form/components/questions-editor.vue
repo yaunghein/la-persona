@@ -9,6 +9,10 @@ import {
   FORM_OPTIONS_MAX,
   type FormTemplate,
 } from '~~/shared/contracts/form';
+import {
+  EVENT_IMAGE_MAX_BYTES,
+  EVENT_IMAGE_TYPES,
+} from '~~/shared/utils/event-media';
 import type {
   FormDraftField,
   FormFieldKind,
@@ -31,6 +35,7 @@ const props = defineProps<{
 const fields = defineModel<FormDraftField[]>({ required: true });
 
 const toast = useToast();
+const { organizationSlug } = useOrganizationSlug();
 const kinds = props.noFiles
   ? FORM_FIELD_KINDS.filter((kind) => kind.value !== 'file')
   : FORM_FIELD_KINDS;
@@ -163,6 +168,7 @@ function addField(kind: FormFieldKind) {
     required: false,
     helpText: '',
     placeholder: '',
+    imageKey: null,
     options: hasRows(kind)
       ? starterItems('Column')
       : hasOptions(kind)
@@ -250,6 +256,54 @@ function addOption(list: OptionList) {
 function removeOption(list: OptionList, index: number) {
   list.items.splice(index, 1);
 }
+
+// Like Google Forms, a picked image uploads right away and shows in place.
+const imageInput = ref<HTMLInputElement | null>(null);
+const imageTargetKey = ref<string | null>(null);
+const uploadingImageKeys = ref(new Set<string>());
+
+function chooseImage(field: FormDraftField) {
+  imageTargetKey.value = field.key;
+  imageInput.value?.click();
+}
+
+async function uploadQuestionImage(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  const key = imageTargetKey.value;
+  input.value = '';
+  if (!file || !key) return;
+  if (
+    !EVENT_IMAGE_TYPES.includes(file.type) ||
+    file.size > EVENT_IMAGE_MAX_BYTES
+  ) {
+    toast.add({
+      title: 'Invalid image',
+      description: 'Use a JPEG, PNG or WebP up to 5 MB.',
+      color: 'warning',
+    });
+    return;
+  }
+  uploadingImageKeys.value.add(key);
+  try {
+    const imageKey = await uploadImage(
+      file,
+      { organizationSlug: organizationSlug.value },
+      { maxSizeMB: 0.8, maxWidthOrHeight: 1600 }
+    );
+    // The question may have been removed while the image uploaded.
+    const field = fields.value.find((item) => item.key === key);
+    if (field) field.imageKey = imageKey;
+  } catch (error) {
+    toast.add({
+      title: 'Could not upload the image',
+      description: apiErrorMessage(error),
+      color: 'error',
+    });
+  } finally {
+    uploadingImageKeys.value.delete(key);
+  }
+}
 </script>
 
 <template>
@@ -325,6 +379,12 @@ function removeOption(list: OptionList, index: number) {
           <p v-if="field.helpText.trim()" class="mt-1 text-sm text-subtle">
             {{ field.helpText }}
           </p>
+          <UiSkeletonImage
+            v-if="field.imageKey"
+            :src="resolveObjectStorageUrl(field.imageKey)"
+            alt=""
+            class="mt-4 block h-auto max-h-80 w-auto max-w-full rounded-md"
+          />
           <div v-if="hasRows(field.kind)" class="mt-4 flex flex-col gap-2.5">
             <p class="text-xs text-subtle">
               {{ field.options.map((option) => option.label).join(' · ') }}
@@ -383,15 +443,29 @@ function removeOption(list: OptionList, index: number) {
           <div
             class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]"
           >
-            <UInput
-              :id="`question-${field.key}`"
-              v-model="field.label"
-              placeholder="Question"
-              maxlength="200"
-              :aria-label="`Question ${index + 1}`"
-              class="min-w-0"
-              :ui="inputUi"
-            />
+            <div class="flex min-w-0 items-center gap-2">
+              <UInput
+                :id="`question-${field.key}`"
+                v-model="field.label"
+                placeholder="Question"
+                maxlength="200"
+                :aria-label="`Question ${index + 1}`"
+                class="min-w-0 flex-1"
+                :ui="inputUi"
+              />
+              <UTooltip :text="field.imageKey ? 'Change image' : 'Add image'">
+                <UButton
+                  icon="i-lucide-image"
+                  color="neutral"
+                  variant="ghost"
+                  :ui="{ leadingIcon: 'size-5' }"
+                  class="size-11.75 shrink-0 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-ink/5 hover:text-ink"
+                  :aria-label="`${field.imageKey ? 'Change' : 'Add'} image for question ${index + 1}`"
+                  :loading="uploadingImageKeys.has(field.key)"
+                  @click="chooseImage(field)"
+                />
+              </UTooltip>
+            </div>
             <UTooltip
               text="Locked because this question already has answers."
               :disabled="!isKindLocked(field)"
@@ -417,6 +491,30 @@ function removeOption(list: OptionList, index: number) {
                 />
               </div>
             </UTooltip>
+          </div>
+
+          <div
+            v-if="field.imageKey"
+            class="group/image relative w-fit max-w-full overflow-hidden rounded-md"
+          >
+            <UiSkeletonImage
+              :src="resolveObjectStorageUrl(field.imageKey)"
+              alt=""
+              class="block h-auto max-h-80 w-auto max-w-full"
+            />
+            <!-- 4px in from a 6px corner, so a 2px corner of its own. -->
+            <UButton
+              icon="i-material-symbols:close-small"
+              color="neutral"
+              :aria-label="`Remove image from question ${index + 1}`"
+              :ui="{ leadingIcon: 'size-5' }"
+              class="absolute top-1 right-1 size-7 cursor-pointer justify-center rounded-xs bg-raised/90 p-0 text-ink transition-opacity hover:bg-line pointer-fine:opacity-0 pointer-fine:group-focus-within/image:opacity-100 pointer-fine:group-hover/image:opacity-100"
+              @click="
+                () => {
+                  field.imageKey = null;
+                }
+              "
+            />
           </div>
 
           <div
@@ -568,6 +666,14 @@ function removeOption(list: OptionList, index: number) {
         />
       </UDropdownMenu>
     </div>
+
+    <input
+      ref="imageInput"
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      class="hidden"
+      @change="uploadQuestionImage"
+    />
 
     <UDropdownMenu :items="addItems" :content="{ align: 'start' }">
       <UButton

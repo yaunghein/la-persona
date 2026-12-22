@@ -261,7 +261,7 @@ function getStatusLabel(status: string, amountMinor: number) {
         :text="
           viewMode === 'list' ? 'Switch to grid view' : 'Switch to list view'
         "
-        class="fixed top-3.75 right-4 z-20 sm:hidden"
+        class="fixed top-3.75 right-4 z-40 sm:hidden"
       >
         <UButton
           icon="material-symbols:list-alt-outline-sharp"

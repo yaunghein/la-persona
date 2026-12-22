@@ -160,6 +160,7 @@ function registrationBlock(event: CommunityEvent) {
     startsAt: event.startsAt,
     endsAt: event.endsAt,
     registrationMode: event.registrationMode,
+    registrationClosesAt: event.registrationClosesAt,
     capacity: event.capacity,
     registeredCount: event.registeredCount,
     waitlistEnabled: event.waitlistEnabled,
@@ -222,7 +223,7 @@ function unavailableLabel(event: CommunityEvent) {
           label="Create Event"
           leading-icon="i-lucide-plus"
           color="neutral"
-          class="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 w-fit cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          class="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 w-fit cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="emit('create')"
         />
       </div>

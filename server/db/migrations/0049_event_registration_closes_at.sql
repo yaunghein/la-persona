@@ -1,0 +1,1 @@
+ALTER TABLE "event" ADD COLUMN "registration_closes_at" timestamp with time zone;

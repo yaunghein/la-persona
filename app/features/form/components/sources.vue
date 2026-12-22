@@ -130,7 +130,7 @@ function actionItems(source: FormSource): DropdownMenuItem[][] {
             leading-icon="i-lucide-plus"
             color="neutral"
             :disabled="isAtLimit"
-            class="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90 disabled:cursor-not-allowed"
+            class="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none h-10 cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90 disabled:cursor-not-allowed"
             @click="emit('create')"
           />
         </UTooltip>

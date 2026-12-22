@@ -50,6 +50,7 @@ function goBack() {
   const list = ROUTES.OPPORTUNITIES.PLATFORM_LIST(organizationSlug.value);
   navigateTo(listUrl.value.split('?')[0] === list ? listUrl.value : list);
 }
+const goBackToPrevious = useBackNavigation(goBack);
 
 function showError(title: string, error: unknown) {
   toast.add({
@@ -545,7 +546,7 @@ const statusLabel = computed(() =>
       :tab-actions="tabActions"
       :announce="announceItem"
       :is-manually-closed="!opportunity.isOpen"
-      @back="goBack"
+      @back="goBackToPrevious"
       @edit="isEditOpen = true"
       @announce="isAnnounceOpen = true"
       @close="isCloseOpen = true"
@@ -764,13 +765,13 @@ const statusLabel = computed(() =>
 
   <div v-else class="flex flex-1 flex-col gap-8 pb-8">
     <div class="flex min-w-0 items-start gap-3 pt-2 sm:pt-0">
-      <UTooltip text="Back to opportunities">
+      <UTooltip text="Back">
         <UButton
           icon="i-lucide-chevron-left"
           color="primary"
           class="mt-1 mr-1 flex size-7! items-center justify-center bg-ink/5 text-ink hover:bg-ink/10 sm:mr-2"
-          aria-label="Back to opportunities"
-          @click="goBack"
+          aria-label="Back"
+          @click="goBackToPrevious"
         />
       </UTooltip>
       <div

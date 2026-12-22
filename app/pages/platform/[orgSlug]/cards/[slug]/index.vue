@@ -49,14 +49,7 @@ const backPath = computed(() =>
     ? `/platform/${orgSlug.value}/members`
     : `/platform/${orgSlug.value}/cards`
 );
-const backLabel = computed(() =>
-  isCompanyManager.value ? 'Back to members' : 'Back to cards'
-);
-const isHoldersOpen = ref(false);
-
-function openHolders() {
-  isHoldersOpen.value = true;
-}
+const goBack = useBackNavigation(() => navigateTo(backPath.value));
 
 const { data: subscription } = useCardSubscriptionQuery(slug, {
   enabled: () => !!card.value && !isCommunity.value,
@@ -178,13 +171,13 @@ const activeTab = computed({
 
     <div class="flex flex-col gap-8 pt-2 sm:pt-0">
       <div class="flex min-w-0 items-start gap-3">
-        <UTooltip :text="backLabel">
+        <UTooltip text="Back">
           <UButton
             icon="i-lucide-chevron-left"
             color="primary"
             class="size-7! bg-ink/5 mt-1 mr-1 sm:mr-2 text-ink hover:bg-ink/10 flex items-center justify-center"
-            :aria-label="backLabel"
-            :to="backPath"
+            aria-label="Back"
+            @click="goBack"
           />
         </UTooltip>
         <div class="mt-1 min-w-0 max-w-3xl">
@@ -239,15 +232,6 @@ const activeTab = computed({
           class="h-11 w-fit cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
           @click="openPremiumUpgrade"
         />
-        <UButton
-          v-if="isCompanyManager"
-          label="Holders"
-          leading-icon="i-lucide-history"
-          color="neutral"
-          :ui="{ leadingIcon: 'size-4' }"
-          class="h-11 w-fit cursor-pointer rounded-full bg-ink pr-6 pl-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-          @click="openHolders"
-        />
       </div>
     </div>
 
@@ -263,12 +247,6 @@ const activeTab = computed({
       :card-slug="card.slug"
       :organization-slug="card.organization.slug"
       :kind="paymentKind"
-    />
-
-    <OrganizationCardHoldersSlideover
-      v-if="card && isCompanyManager"
-      v-model:open="isHoldersOpen"
-      :card-slug="card.slug"
     />
 
     <CardPendingApprovalInfo

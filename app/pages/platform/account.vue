@@ -65,10 +65,16 @@ function deleteOwnAccount(confirmEmail: string) {
       />
     </div>
     <template v-else-if="account">
-      <section class="flex flex-col gap-1 rounded-lg bg-surface p-6 sm:p-8">
-        <p class="text-base font-medium text-ink">{{ account.name }}</p>
-        <p class="text-sm text-subtle">{{ account.email }}</p>
-      </section>
+      <dl class="flex flex-col gap-6 rounded-lg bg-surface p-6">
+        <div class="space-y-1">
+          <dt class="text-sm font-medium text-ink">Name</dt>
+          <dd class="text-sm break-words text-subtle">{{ account.name }}</dd>
+        </div>
+        <div class="space-y-1 border-t border-line pt-6">
+          <dt class="text-sm font-medium text-ink">Email</dt>
+          <dd class="text-sm break-all text-subtle">{{ account.email }}</dd>
+        </div>
+      </dl>
       <AuthDeleteAccountSection
         :account="account"
         :pending="isDeleting"

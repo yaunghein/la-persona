@@ -24,6 +24,7 @@ export type FormDraftField = {
   required: boolean;
   helpText: string;
   placeholder: string;
+  imageKey: string | null;
   /** A grid's columns. */
   options: FormDraftOption[];
   /** A grid's rows. */
@@ -95,6 +96,7 @@ export function toQuestionDrafts(
     required: field.required,
     helpText: field.helpText,
     placeholder: field.placeholder,
+    imageKey: field.imageKey ?? null,
     options: visibleFieldOptions(field).map((option) => ({
       id: options.asCopy ? undefined : option.id,
       key: options.asCopy ? crypto.randomUUID() : option.id,
@@ -131,6 +133,7 @@ export function toFieldInputs(drafts: FormDraftField[]): FormFieldInputs {
       placeholder: hasFieldPlaceholder(field.kind)
         ? field.placeholder.trim()
         : '',
+      imageKey: field.imageKey,
       options: hasFieldOptions(field.kind) ? filled(field.options) : undefined,
       rows: hasFieldRows(field.kind) ? filled(field.rows) : undefined,
     };

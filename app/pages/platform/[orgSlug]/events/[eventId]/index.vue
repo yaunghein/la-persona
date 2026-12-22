@@ -187,6 +187,7 @@ function goBack() {
   const list = `/platform/${organizationSlug.value}/events`;
   navigateTo(listUrl.value.split('?')[0] === list ? listUrl.value : list);
 }
+const goBackToPrevious = useBackNavigation(goBack);
 
 // In the URL so email links and refreshes open the profile.
 const attendeeParam = useQueryState<string>('attendee', '');
@@ -397,7 +398,7 @@ async function onCheckedIn() {
     :phase="phase"
     :can-edit="canManage"
     :is-online="isOnline"
-    @back="goBack"
+    @back="goBackToPrevious"
     @edit="onEdit"
     @share="onShare"
     @send-email="onSendEmail"

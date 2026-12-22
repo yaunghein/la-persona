@@ -89,12 +89,12 @@ const selectedTab = computed({
   <div class="flex flex-1 flex-col gap-4 pb-8 sm:gap-8">
     <div class="flex flex-col gap-8 pt-2 sm:pt-0">
       <div class="flex min-w-0 items-start gap-3">
-        <UTooltip text="Back to opportunities">
+        <UTooltip text="Back">
           <UButton
             icon="i-lucide-chevron-left"
             color="primary"
             class="mt-1 mr-1 flex size-7! items-center justify-center bg-ink/5 text-ink hover:bg-ink/10 sm:mr-2"
-            aria-label="Back to opportunities"
+            aria-label="Back"
             @click="emit('back')"
           />
         </UTooltip>

@@ -16,6 +16,7 @@ import {
 } from '~~/shared/utils/event-datetime';
 import {
   PLATFORM_TIME_ZONE,
+  timeZoneName,
   zonedDateTime,
   zonedDateValue,
   zonedTimeValue,
@@ -90,6 +91,9 @@ function buildEventFormSchema(allowPast: boolean) {
       capacity: z.number().int().positive().nullable(),
       waitlistEnabled: z.boolean(),
       registrationMode: z.enum(['open', 'closed', 'invite_only']),
+      hasRegistrationCloseDate: z.boolean(),
+      registrationCloseDate: z.string(),
+      registrationCloseTime: z.string(),
       approvalMode: z.enum(['everyone', 'manual']),
       timeZone: z.string().min(1, 'Time zone is required'),
       fields: z.array(z.custom<FormDraftField>()),
@@ -107,6 +111,16 @@ function buildEventFormSchema(allowPast: boolean) {
           code: z.ZodIssueCode.custom,
           path: ['meetingUrl'],
           message: 'Meeting link is required',
+        });
+      }
+      if (
+        value.hasRegistrationCloseDate &&
+        !isEventDateValue(value.registrationCloseDate)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['registrationCloseDate'],
+          message: 'Pick the date registration closes',
         });
       }
       if (
@@ -134,13 +148,29 @@ function buildEventFormSchema(allowPast: boolean) {
  * Times are read in the chosen zone, whatever the organizer's device says.
  * Changing the zone keeps the typed times (6 PM stays 6 PM in the new zone).
  */
-function toEventBody({ date, startTime, endTime, fields, ...rest }: FormState) {
+function toEventBody({
+  date,
+  startTime,
+  endTime,
+  fields,
+  hasRegistrationCloseDate,
+  registrationCloseDate,
+  registrationCloseTime,
+  ...rest
+}: FormState) {
   return {
     ...rest,
     fields: toFieldInputs(fields),
     description: rest.description || '',
     startsAt: zonedDateTime(date, startTime, rest.timeZone).toISOString(),
     endsAt: zonedDateTime(date, endTime, rest.timeZone).toISOString(),
+    registrationClosesAt: hasRegistrationCloseDate
+      ? zonedDateTime(
+          registrationCloseDate,
+          registrationCloseTime,
+          rest.timeZone
+        ).toISOString()
+      : null,
   };
 }
 
@@ -153,6 +183,7 @@ const step = ref<'details' | 'questions'>('details');
 const { data: templates } = useFormTemplatesQuery(organizationSlug);
 const createdEvent = ref<EventDTO | null>(null);
 const isDatePickerOpen = ref(false);
+const isCloseDatePickerOpen = ref(false);
 const isCapacityEditorOpen = ref(false);
 const isEdit = computed(() => Boolean(props.event?.id));
 const capacityDraft = ref('');
@@ -187,6 +218,9 @@ const {
     capacity: null,
     waitlistEnabled: false,
     registrationMode: 'open',
+    hasRegistrationCloseDate: false,
+    registrationCloseDate: '',
+    registrationCloseTime: '18:00',
     approvalMode: 'everyone',
     timeZone: props.timeZone ?? PLATFORM_TIME_ZONE,
     fields: [],
@@ -214,6 +248,9 @@ const isFormatLocked = computed(() => !!props.event?.hasRegistrations);
 const timeOptions = computed(() =>
   eventTimeOptions([state.startTime, state.endTime])
 );
+const closeTimeOptions = computed(() =>
+  eventTimeOptions([state.registrationCloseTime])
+);
 const remainingPhotoSlots = computed(
   () => EVENT_MAX_EXTRA_PHOTOS - photos.value.length
 );
@@ -231,6 +268,23 @@ const selectedDate = computed<DateValue | null>({
 const dateLabel = computed(() => {
   if (!isEventDateValue(state.date)) return 'Select a date';
   return format(parseISO(state.date), 'd MMM yyyy');
+});
+
+const selectedCloseDate = computed<DateValue | null>({
+  get() {
+    return isEventDateValue(state.registrationCloseDate)
+      ? parseDate(state.registrationCloseDate)
+      : null;
+  },
+  set(value) {
+    if (!value || Array.isArray(value) || !('year' in value)) return;
+    state.registrationCloseDate = value.toString();
+  },
+});
+
+const closeDateLabel = computed(() => {
+  if (!isEventDateValue(state.registrationCloseDate)) return 'Select a date';
+  return format(parseISO(state.registrationCloseDate), 'd MMM yyyy');
 });
 
 const formFieldClass =
@@ -304,6 +358,7 @@ function isAllowedImage(file: File) {
 function resetTransientUi() {
   capacityDraft.value = '';
   isDatePickerOpen.value = false;
+  isCloseDatePickerOpen.value = false;
   isCapacityEditorOpen.value = false;
   success.value = false;
   createdEvent.value = null;
@@ -345,6 +400,13 @@ function hydrateFromEvent(event: EventDTO & Partial<EventManageFields>) {
     capacity: event.capacity,
     waitlistEnabled: event.waitlistEnabled,
     registrationMode: event.registrationMode || 'open',
+    hasRegistrationCloseDate: !!event.registrationClosesAt,
+    registrationCloseDate: event.registrationClosesAt
+      ? zonedDateValue(event.registrationClosesAt, event.timeZone)
+      : '',
+    registrationCloseTime: event.registrationClosesAt
+      ? zonedTimeValue(event.registrationClosesAt, event.timeZone)
+      : '18:00',
     approvalMode: event.approvalMode || 'everyone',
     timeZone: event.timeZone,
     fields: toQuestionDrafts(event.fields),
@@ -1157,6 +1219,65 @@ async function copyEventLink() {
             color="neutral"
             aria-label="Registration open"
           />
+        </div>
+
+        <div v-if="isRegistrationOpen" class="flex flex-col gap-4">
+          <div class="flex items-start justify-between gap-4">
+            <div class="space-y-1">
+              <p class="text-sm font-medium text-ink">Close automatically</p>
+              <p class="text-sm text-subtle">
+                Stop new registrations at a set date and&nbsp;time.
+              </p>
+            </div>
+            <USwitch
+              v-model="state.hasRegistrationCloseDate"
+              color="neutral"
+              aria-label="Close registration automatically"
+            />
+          </div>
+          <div
+            v-if="state.hasRegistrationCloseDate"
+            class="grid grid-cols-1 gap-3 sm:grid-cols-2"
+          >
+            <UFormField name="registrationCloseDate">
+              <UPopover
+                v-model:open="isCloseDatePickerOpen"
+                :content="{ align: 'start', side: 'bottom', sideOffset: 8 }"
+                :ui="{ content: 'border border-line bg-surface' }"
+              >
+                <button
+                  type="button"
+                  aria-label="Registration close date"
+                  class="flex h-11.75 w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
+                  :class="
+                    state.registrationCloseDate ? 'text-ink' : 'text-ink/50'
+                  "
+                >
+                  <span>{{ closeDateLabel }}</span>
+                  <UIcon name="i-lucide-calendar" class="size-5 text-subtle" />
+                </button>
+                <template #content="{ close }">
+                  <UCalendar
+                    v-model="selectedCloseDate"
+                    class="p-2"
+                    @update:model-value="() => close()"
+                  />
+                </template>
+              </UPopover>
+            </UFormField>
+            <USelect
+              v-model="state.registrationCloseTime"
+              :items="closeTimeOptions"
+              value-key="value"
+              color="neutral"
+              aria-label="Registration close time"
+              class="w-full"
+              :ui="selectUi"
+            />
+            <p class="text-xs text-subtle sm:col-span-2">
+              Times are in {{ timeZoneName(state.timeZone) }}.
+            </p>
+          </div>
         </div>
 
         <div class="flex items-start justify-between gap-4">

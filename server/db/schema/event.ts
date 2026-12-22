@@ -54,6 +54,8 @@ export const event = pgTable(
       .$type<'open' | 'closed' | 'invite_only'>()
       .default('open')
       .notNull(),
+    // Online registration stops at this time, like a form's close date.
+    registrationClosesAt: timestamp({ withTimezone: true }),
     approvalMode: text()
       .$type<'everyone' | 'manual'>()
       .default('everyone')

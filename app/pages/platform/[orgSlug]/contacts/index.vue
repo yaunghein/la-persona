@@ -47,7 +47,7 @@ const guideItems: FeatureGuideItem[] = [
 const route = useRoute();
 const router = useRouter();
 const toast = useToast();
-const isGuideOpen = await useFirstVisitGuide('contacts');
+const isGuideOpen = ref(false);
 
 const orgSlug = computed(() => String(route.params.orgSlug || ''));
 const { data: userOrgs, isLoading: isOrgsLoading } = useUserOrganizations();
@@ -507,7 +507,7 @@ watch(total, (count) => {
 
       <div
         v-if="!hasNoContacts"
-        class="fixed right-4 top-3.75 flex items-center gap-2 sm:hidden"
+        class="fixed right-4 top-3.75 z-40 flex items-center gap-2 sm:hidden"
       >
         <UTooltip
           :text="
@@ -548,7 +548,7 @@ watch(total, (count) => {
           label="Create New Contact"
           leading-icon="i-lucide-plus"
           color="neutral"
-          class="fixed bottom-6 left-1/2 z-10 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none flex h-10 text-sm cursor-pointer items-center justify-center rounded-full border-2 border-raised bg-ink px-5 font-medium text-ink-inverse hover:bg-ink/90"
+          class="fixed bottom-6 left-1/2 z-40 -translate-x-1/2 shadow-lg sm:static sm:translate-x-0 sm:shadow-none flex h-10 text-sm cursor-pointer items-center justify-center rounded-full border-2 border-raised bg-ink px-5 font-medium text-ink-inverse hover:bg-ink/90"
           @click="openCreateContact"
         />
         <UTooltip text="Export contacts" class="hidden sm:flex">

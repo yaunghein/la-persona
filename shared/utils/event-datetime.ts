@@ -108,6 +108,7 @@ export function registrationBlockReason(input: {
   startsAt: Date | string;
   endsAt: Date | string;
   registrationMode: 'open' | 'closed' | 'invite_only';
+  registrationClosesAt: Date | string | null;
   capacity: number | null;
   registeredCount: number;
   /** A full event takes waitlist entries instead. Walk-ins leave it out. */
@@ -115,6 +116,12 @@ export function registrationBlockReason(input: {
 }): RegistrationBlock | null {
   if (eventStatus(input.endsAt) === 'past') return 'past';
   if (input.registrationMode === 'closed') return 'closed';
+  if (
+    input.registrationClosesAt &&
+    new Date(input.registrationClosesAt) <= new Date()
+  ) {
+    return 'closed';
+  }
   if (input.registrationMode === 'invite_only') return 'invite_only';
   if (
     input.capacity != null &&

@@ -160,6 +160,12 @@ function onFileChange(field: FormField, event: Event) {
       <template v-if="field.helpText" #description>
         <span :lang="textLang(field.helpText)">{{ field.helpText }}</span>
       </template>
+      <UiSkeletonImage
+        v-if="field.imageKey"
+        :src="resolveObjectStorageUrl(field.imageKey)"
+        alt=""
+        class="mb-3 block h-auto max-h-96 w-auto max-w-full rounded-md"
+      />
       <UiPhoneField
         v-if="field.type === 'input' && field.inputType === 'phone'"
         v-model="phoneAnswer(field).number"

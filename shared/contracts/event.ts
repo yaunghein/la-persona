@@ -52,6 +52,7 @@ export type EventDTO = Omit<
   SelectEvent,
   | 'startsAt'
   | 'endsAt'
+  | 'registrationClosesAt'
   | 'reminderEmailSentAt'
   | 'afterEventEmailSentAt'
   | 'dayReminderSentAt'
@@ -63,6 +64,7 @@ export type EventDTO = Omit<
 > & {
   startsAt: string;
   endsAt: string;
+  registrationClosesAt: string | null;
   reminderEmailSentAt: string | null;
   afterEventEmailSentAt: string | null;
   createdAt: string;
@@ -222,6 +224,11 @@ const eventBodyFields = {
   coverUrl: eventImageUrlSchema,
   photoUrls: z.array(eventImageUrlSchema).max(EVENT_MAX_EXTRA_PHOTOS),
   registrationMode: z.enum(EVENT_REGISTRATION_MODES).default('open'),
+  /** Null keeps registration open until the event ends. */
+  registrationClosesAt: z.iso
+    .datetime({ offset: true })
+    .nullable()
+    .default(null),
   approvalMode: z.enum(EVENT_APPROVAL_MODES).default('everyone'),
   /** Registration questions after the fixed name and email. Omitted on edit: kept as they are. */
   fields: z
@@ -606,6 +613,7 @@ export type CommunityEvent = {
   coverUrl: string;
   photoUrls: string[];
   registrationMode: EventDTO['registrationMode'];
+  registrationClosesAt: string | null;
   approvalMode: EventDTO['approvalMode'];
   waitlistEnabled: boolean;
   registeredCount: number;
@@ -648,6 +656,7 @@ export function toCommunityEvent(event: EventListItemDTO): CommunityEvent {
     coverUrl: event.coverUrl,
     photoUrls: event.photoUrls ?? [],
     registrationMode: event.registrationMode,
+    registrationClosesAt: event.registrationClosesAt,
     approvalMode: event.approvalMode,
     waitlistEnabled: event.waitlistEnabled,
     registeredCount: event.registeredCount,
