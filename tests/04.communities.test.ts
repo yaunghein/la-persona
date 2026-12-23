@@ -427,12 +427,31 @@ test.describe('Part 4.3: Community cards', () => {
       phone: '0977',
     });
 
+    const positionOf = async (person: Person) => {
+      const [row] = await sql<{ position: string }>(
+        `select position from card where organization_id = $1 and user_id = $2`,
+        [community.id, person.userId]
+      );
+      return row?.position;
+    };
     const N = await addMember(world, community, O, 'nocard');
-    const [plain] = await sql(
-      `select position from card where organization_id = $1 and user_id = $2`,
-      [community.id, N.userId]
+    expect(await positionOf(N)).toBe('Member');
+    const V = await addMember(world, community, O, 'volunteer', 'volunteer');
+    expect(await positionOf(V)).toBe('Volunteer');
+
+    const event = await createEvent(O, community);
+    const R = await world.person('registrant');
+    expect((await register(R, event.id)).status()).toBe(201);
+    expect(await positionOf(R)).toBe('Participant');
+
+    const link = await O.api.get(
+      `/api/organizations/${community.slug}/join-link`
     );
-    expect(plain?.position).toBe('Member');
+    const token = (await link.json()).url.split('/').pop();
+    const J = await world.person('linkjoiner');
+    const joined = await J.api.post(`/api/join-links/${token}/members`);
+    expect(joined.status(), await joined.text()).toBe(201);
+    expect(await positionOf(J)).toBe('Participant');
   });
 
   test('4.3.2 setup flow', async ({ world }) => {

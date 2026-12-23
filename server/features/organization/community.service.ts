@@ -111,9 +111,10 @@ export async function ensureCommunityCard(
   if (existing) return existing;
 
   const setting = await ensureCommunitySetting(organizationId);
-  const [personalCard, account] = await Promise.all([
+  const [personalCard, account, membership] = await Promise.all([
     findPersonalCardOfUser(userId),
     findUserAccount(userId),
+    findMembership(userId, organizationId),
   ]);
 
   // A one-word name keeps an empty last name (splitPersonName would add "Card").
@@ -131,7 +132,10 @@ export async function ensureCommunityCard(
     lastName,
     email: personalCard?.email || account?.email || null,
     slug: `${slugify(`${firstName} ${lastName || ''}`.trim() || 'member')}-${nanoid()}`,
-    position: personalCard?.position || 'Member',
+    // Event registration creates the card before the membership, and joins on your own are participants.
+    position:
+      personalCard?.position ||
+      formatCommunityRole(membership?.role ?? 'participant'),
     company: personalCard?.company || null,
     phone: personalCard?.phone || null,
     phoneCountryCode: personalCard?.phoneCountryCode || null,

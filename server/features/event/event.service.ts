@@ -10,6 +10,7 @@ import {
   joinCommunity,
 } from '~~/server/features/organization/community.service';
 import { auth } from '~~/server/auth';
+import { formatCommunityRole } from '~~/shared/permissions/organization';
 import { updateUserName } from '~~/server/features/auth/user-admin.repository';
 import {
   answerCsvColumns,
@@ -704,10 +705,13 @@ export async function lookUpTicket(
   }
 
   const holder = card.card;
+  const membership = holder.position
+    ? null
+    : await findMembership(holder.userId!, record.organizationId);
   const attendee = {
     id: registration.id,
     name: [holder.firstName, holder.lastName].filter(Boolean).join(' ').trim(),
-    role: holder.position || 'Member',
+    role: holder.position || formatCommunityRole(membership?.role),
     company: holder.company || '',
     splineUrl: holder.splineUrl,
     slug: holder.slug,

@@ -44,6 +44,7 @@ import {
   joinsWaitlist,
 } from '~~/shared/utils/event-datetime';
 import { viewerDaySql } from '~~/server/utils/request-timezone';
+import { formatCommunityRole } from '~~/shared/permissions/organization';
 
 const COUNTED_STATUSES: EventRegistrationStatus[] = [
   'registered',
@@ -529,7 +530,7 @@ export async function listEventAttendees(
     return {
       id: row.registration.id,
       name,
-      role: row.card?.position || 'Member',
+      role: row.card?.position || formatCommunityRole(row.member?.role),
       company: row.card?.company || '',
       status: row.registration.status,
       membershipStatus: row.member ? 'Active' : 'Guest',
