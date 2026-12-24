@@ -12,6 +12,7 @@ export const FORM_FIELD_TYPES = [
   'file',
   'radio_grid',
   'checkbox_grid',
+  'scale',
 ] as const;
 export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
 
@@ -43,10 +44,13 @@ export type FormInputType = (typeof FORM_INPUT_TYPES)[number];
 export const FORM_TITLE_MAX = 120;
 export const FORM_SUBMIT_LABEL_MAX = 40;
 export const FORM_FIELDS_MAX = 50;
-export const FORM_OPTIONS_MAX = 50;
+/** Multiple choice options are lettered A to Z. */
+export const FORM_OPTIONS_MAX = 26;
 export const FORM_GRID_ROWS_MAX = 30;
 /** More columns than this won't fit across a phone screen. */
 export const FORM_GRID_COLUMNS_MAX = 10;
+export const FORM_SCALE_MAX = 10;
+export const FORM_SCALE_LABEL_MAX = 40;
 /** Active QR codes per form; archived ones don't count, since they can't be deleted. */
 export const FORM_SOURCES_MAX = 50;
 /** Organizers one form can email about each new response. */
@@ -63,6 +67,13 @@ export const FORM_FILE_CONTENT_TYPES = [
 ] as const;
 export type FormFileContentType = (typeof FORM_FILE_CONTENT_TYPES)[number];
 export const FORM_FILE_MAX_BYTES = 10 * 1024 * 1024;
+
+export type FormScale = {
+  min: 0 | 1;
+  max: number;
+  minLabel: string;
+  maxLabel: string;
+};
 
 /** Removed fields and options keep their id and answers; `hiddenAt` hides them. */
 export type FormFieldOption = {
@@ -85,6 +96,7 @@ export type FormField = {
   options?: FormFieldOption[];
   /** A grid's rows. */
   rows?: FormFieldOption[];
+  scale?: FormScale;
   hiddenAt?: string | null;
 };
 
@@ -170,8 +182,19 @@ export const FormFieldInput = z
     placeholder: z.string().trim().max(200).default(''),
     inputType: z.enum(FORM_INPUT_TYPES).optional(),
     imageKey: StoredImageReference.nullish(),
-    options: z.array(FieldOptionInput).max(FORM_OPTIONS_MAX).optional(),
+    options: z
+      .array(FieldOptionInput)
+      .max(FORM_OPTIONS_MAX, `Add up to ${FORM_OPTIONS_MAX} options.`)
+      .optional(),
     rows: z.array(FieldOptionInput).max(FORM_GRID_ROWS_MAX).optional(),
+    scale: z
+      .object({
+        min: z.union([z.literal(0), z.literal(1)]),
+        max: z.number().int().min(2).max(FORM_SCALE_MAX),
+        minLabel: z.string().trim().max(FORM_SCALE_LABEL_MAX).default(''),
+        maxLabel: z.string().trim().max(FORM_SCALE_LABEL_MAX).default(''),
+      })
+      .optional(),
   })
   .superRefine((field, context) => {
     if (field.type === 'input' && !field.inputType) {
@@ -186,6 +209,13 @@ export const FormFieldInput = z
         code: 'custom',
         path: ['options'],
         message: 'Add at least one option.',
+      });
+    }
+    if (field.type === 'scale' && !field.scale) {
+      context.addIssue({
+        code: 'custom',
+        path: ['scale'],
+        message: 'Choose the scale range.',
       });
     }
     if (isGridField(field.type)) {
@@ -474,6 +504,17 @@ export type FormStats = {
     /** `answered` counts responses that answered the row; `counts` follows `columns`. */
     rows: { id: string; label: string; answered: number; counts: number[] }[];
   }[];
+  scales: FormScaleStats[];
+};
+
+/** `counts` runs from `min` to `max`. */
+export type FormScaleStats = FormScale & {
+  fieldId: string;
+  label: string;
+  answered: number;
+  counts: number[];
+  /** Rounded to one decimal; `null` before any answer. */
+  average: number | null;
 };
 
 export type PublicForm = {

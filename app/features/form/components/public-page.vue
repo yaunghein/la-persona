@@ -232,8 +232,8 @@ function reloadPage() {
 </script>
 
 <template>
-  <div class="flex h-dvh overflow-hidden bg-surface">
-    <div class="flex h-full min-h-0 w-full flex-col bg-surface">
+  <div class="flex min-h-dvh bg-canvas">
+    <div class="flex w-full flex-col">
       <div v-if="pending" class="flex flex-1 items-center justify-center">
         <UIcon
           name="i-lucide-loader-circle"
@@ -254,7 +254,7 @@ function reloadPage() {
         >
           {{ form.organization.name }}
         </p>
-        <div class="hide-scrollbar min-h-0 flex-1 overflow-y-auto">
+        <div>
           <div
             class="mx-auto flex w-full max-w-120 flex-col items-center gap-6 p-6 text-center sm:max-w-md"
           >
@@ -331,9 +331,7 @@ function reloadPage() {
       </template>
 
       <template v-else>
-        <div
-          class="hide-scrollbar min-h-0 flex-1 overflow-y-auto p-6 sm:p-8 lg:px-16 lg:py-10"
-        >
+        <div class="p-6 sm:p-8 lg:px-16 lg:py-10">
           <form
             id="lead-form"
             class="mx-auto flex w-full max-w-xl flex-col gap-8"
@@ -358,29 +356,29 @@ function reloadPage() {
               />
             </div>
 
-            <header class="flex flex-col gap-4 border-b border-line pb-8">
+            <header class="flex flex-col gap-6">
               <UiSkeletonImage
                 v-if="form.imageUrl"
                 :src="form.imageUrl"
                 alt=""
-                class="mb-2 h-auto max-h-96 min-h-32 w-full rounded-lg object-cover"
+                class="h-auto max-h-96 min-h-32 w-full rounded-lg object-cover"
                 :style="
                   form.imageSize && {
                     aspectRatio: `${form.imageSize.width} / ${form.imageSize.height}`,
                   }
                 "
               />
-              <div class="flex flex-col gap-2">
+              <div class="flex flex-col gap-6">
                 <h1
                   :lang="textLang(form.title)"
-                  class="text-2xl font-medium leading-tight text-balance text-ink"
+                  class="text-[1.75rem] font-medium leading-tight text-balance text-ink sm:text-[2rem]"
                 >
                   {{ form.title }}
                 </h1>
                 <UiRichText
                   v-if="form.description"
                   :content="form.description"
-                  class="text-sm font-normal leading-normal text-subtle"
+                  class="text-sm font-normal leading-normal text-ink sm:text-base"
                 />
               </div>
               <component
@@ -390,7 +388,7 @@ function reloadPage() {
                     ? ROUTES.COMMUNITY.PUBLIC(form.organization.slug)
                     : undefined
                 "
-                class="mt-1 flex w-fit max-w-full items-center gap-3 text-sm text-subtle"
+                class="flex w-fit max-w-full items-center gap-3 text-sm text-subtle sm:text-base"
                 :class="isCommunity && 'group cursor-pointer'"
               >
                 <UAvatar
@@ -426,23 +424,20 @@ function reloadPage() {
               v-model="turnstileToken"
               interaction-only
             />
-          </form>
-        </div>
 
-        <div class="shrink-0 border-t border-line px-6 py-4 sm:px-8 lg:px-16">
-          <div class="mx-auto flex w-full max-w-xl flex-col items-center gap-4">
-            <UButton
-              type="submit"
-              form="lead-form"
-              :label="form.submitLabel || 'Submit'"
-              color="neutral"
-              block
-              :loading="isSubmitting"
-              :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
-              class="h-13 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-            />
-            <UiPoweredByLaPersona v-if="!isCompany" />
-          </div>
+            <div class="mt-4 flex flex-col items-center gap-5">
+              <UButton
+                type="submit"
+                :label="form.submitLabel || 'Submit'"
+                color="neutral"
+                block
+                :loading="isSubmitting"
+                :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
+                class="h-12 cursor-pointer justify-center rounded-full border-[0.5px] border-ink/10 bg-ink px-5 text-sm font-bold text-ink-inverse hover:bg-ink/90"
+              />
+              <UiPoweredByLaPersona v-if="!isCompany" />
+            </div>
+          </form>
         </div>
       </template>
     </div>

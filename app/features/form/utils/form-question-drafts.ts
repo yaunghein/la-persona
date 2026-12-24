@@ -1,12 +1,14 @@
 import {
   FORM_GRID_COLUMNS_MAX,
   FORM_GRID_ROWS_MAX,
+  FORM_OPTIONS_MAX,
   visibleFieldOptions,
   visibleFieldRows,
   visibleFormFields,
   type FormField,
   type FormFieldType,
   type FormInputType,
+  type FormScale,
   type UpdateFormRequest,
 } from '~~/shared/contracts/form';
 
@@ -29,7 +31,15 @@ export type FormDraftField = {
   options: FormDraftOption[];
   /** A grid's rows. */
   rows: FormDraftOption[];
+  scale: FormScale;
 };
+
+export const defaultFormScale = (): FormScale => ({
+  min: 1,
+  max: 5,
+  minLabel: '',
+  maxLabel: '',
+});
 
 export const FORM_FIELD_KINDS: {
   value: FormFieldKind;
@@ -61,6 +71,7 @@ export const FORM_FIELD_KINDS: {
     label: 'Checkbox grid',
     icon: 'i-lucide-grid-2x2-check',
   },
+  { value: 'scale', label: 'Linear scale', icon: 'i-lucide-gauge' },
 ];
 
 export const hasFieldRows = (kind: FormFieldKind) =>
@@ -107,6 +118,7 @@ export function toQuestionDrafts(
       key: options.asCopy ? crypto.randomUUID() : row.id,
       label: row.label,
     })),
+    scale: { ...(field.scale ?? defaultFormScale()) },
   }));
 }
 
@@ -136,6 +148,14 @@ export function toFieldInputs(drafts: FormDraftField[]): FormFieldInputs {
       imageKey: field.imageKey,
       options: hasFieldOptions(field.kind) ? filled(field.options) : undefined,
       rows: hasFieldRows(field.kind) ? filled(field.rows) : undefined,
+      scale:
+        field.kind === 'scale'
+          ? {
+              ...field.scale,
+              minLabel: field.scale.minLabel.trim(),
+              maxLabel: field.scale.maxLabel.trim(),
+            }
+          : undefined,
     };
   });
 }
@@ -157,6 +177,13 @@ export function questionDraftsError(drafts: FormDraftField[]) {
       if (filledCount(field.options) > FORM_GRID_COLUMNS_MAX) {
         return `Question ${index + 1} can have up to ${FORM_GRID_COLUMNS_MAX} columns.`;
       }
+    }
+    if (
+      hasFieldOptions(field.kind) &&
+      !hasFieldRows(field.kind) &&
+      filledCount(field.options) > FORM_OPTIONS_MAX
+    ) {
+      return `Question ${index + 1} can have up to ${FORM_OPTIONS_MAX} options.`;
     }
     if (hasFieldRows(field.kind) && isEmpty(field.rows)) {
       return `Question ${index + 1} needs at least one row.`;

@@ -184,7 +184,7 @@ function reloadPage() {
     <template #body>
       <form
         id="opportunity-apply-form"
-        class="flex flex-col gap-8 py-2 pb-4"
+        class="flex flex-col gap-8 py-2 pb-6"
         novalidate
         @submit.prevent="submit"
       >
@@ -215,7 +215,7 @@ function reloadPage() {
           >
             {{ opportunity.title }}
           </h2>
-          <p class="text-sm text-subtle">
+          <p class="text-sm text-subtle sm:text-base">
             Great choice! Your community card comes along, so the organizer
             already knows who you are. Just a few quick questions and you’re
             all&nbsp;set.
@@ -231,31 +231,28 @@ function reloadPage() {
           @upload="uploadFile"
           @remove-file="removeFile"
         />
-        <p v-else class="text-sm text-subtle">
+        <p v-else class="text-sm text-subtle sm:text-base">
           No questions this time. Your community card says it all, so just send
           it&nbsp;over.
         </p>
-      </form>
-    </template>
 
-    <template #footer>
-      <div class="flex w-full flex-col gap-3">
-        <UButton
-          type="submit"
-          form="opportunity-apply-form"
-          :label="isEdit ? 'Save My Answers' : 'Send My Application'"
-          :leading-icon="isEdit ? 'i-lucide-check' : 'i-lucide-send'"
-          color="neutral"
-          block
-          :loading="isApplying || isUpdating"
-          :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
-          class="h-12 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-        />
-        <p class="text-center text-xs text-subtle">
-          No pressure: you can change your answers until the organizer opens
-          your&nbsp;application.
-        </p>
-      </div>
+        <div class="flex w-full flex-col gap-3">
+          <UButton
+            type="submit"
+            :label="isEdit ? 'Save My Answers' : 'Send My Application'"
+            :leading-icon="isEdit ? 'i-lucide-check' : 'i-lucide-send'"
+            color="neutral"
+            block
+            :loading="isApplying || isUpdating"
+            :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
+            class="h-12 cursor-pointer justify-center rounded-full border-[0.5px] border-ink/10 bg-ink px-5 text-sm font-bold text-ink-inverse hover:bg-ink/90"
+          />
+          <p class="text-center text-xs text-subtle">
+            No pressure: you can change your answers until the organizer opens
+            your&nbsp;application.
+          </p>
+        </div>
+      </form>
     </template>
   </USlideover>
 </template>

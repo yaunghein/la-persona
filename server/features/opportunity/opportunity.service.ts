@@ -10,7 +10,9 @@ import {
   fileKeysOf,
   answerCsvColumns,
   mergeFields,
+  toChoiceStats,
   toGridStats,
+  toScaleStats,
   resolveFileAnswers,
   submissionSchema,
 } from '~~/server/features/form/form-fields.service';
@@ -36,6 +38,7 @@ import {
   countApplicationsWithFileKeys,
   countChoiceAnswers,
   countGridAnswers,
+  countScaleAnswers,
   declineRemainingApplications,
   deleteOpportunityWithoutApplications,
   findApplicationWithApplicant,
@@ -69,11 +72,9 @@ import {
   isChoiceField,
   isFormFileAnswer,
   isGridField,
-  visibleFieldOptions,
   visitorFormFields,
   visibleFormFields,
   type CreateFormUploadRequest,
-  type FormChoiceFieldType,
   type FormUploadTicket,
 } from '~~/shared/contracts/form';
 import {
@@ -847,7 +848,11 @@ export async function summarizeOpportunity(
     .filter((field) => isGridField(field.type))
     .map((field) => field.id);
 
-  const [activity, picks, answered, gridPicks] = await Promise.all([
+  const scaleFieldIds = visibleFormFields(record.fields)
+    .filter((field) => field.type === 'scale')
+    .map((field) => field.id);
+
+  const [activity, picks, answered, gridPicks, scalePicks] = await Promise.all([
     summarizeOpportunityActivity(record.id, {
       since: days[0]?.start ?? since,
       timezoneOffset,
@@ -855,6 +860,7 @@ export async function summarizeOpportunity(
     countChoiceAnswers(record.id, choiceFieldIds),
     countAnsweredFields(record.id, [...choiceFieldIds, ...gridFieldIds]),
     countGridAnswers(record.id, gridFieldIds),
+    countScaleAnswers(record.id, scaleFieldIds),
   ]);
 
   const byDay = (rows: { date: string; value: number }[]) => {
@@ -871,22 +877,9 @@ export async function summarizeOpportunity(
       applications: byDay(activity.applicationDays),
       views: byDay(activity.viewDays),
     },
-    choices: choiceFields.map((field) => ({
-      fieldId: field.id,
-      label: field.label,
-      type: field.type as FormChoiceFieldType,
-      answered:
-        answered.find((row) => row.field_id === field.id)?.answered ?? 0,
-      options: visibleFieldOptions(field).map((option) => ({
-        id: option.id,
-        label: option.label,
-        count:
-          picks.find(
-            (row) => row.field_id === field.id && row.option_id === option.id
-          )?.picks ?? 0,
-      })),
-    })),
+    choices: toChoiceStats(record.fields, answered, picks),
     grids: toGridStats(record.fields, answered, gridPicks),
+    scales: toScaleStats(record.fields, scalePicks),
   };
 }
 

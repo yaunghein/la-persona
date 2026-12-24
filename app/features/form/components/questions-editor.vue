@@ -7,6 +7,8 @@ import {
   FORM_GRID_COLUMNS_MAX,
   FORM_GRID_ROWS_MAX,
   FORM_OPTIONS_MAX,
+  FORM_SCALE_LABEL_MAX,
+  FORM_SCALE_MAX,
   type FormTemplate,
 } from '~~/shared/contracts/form';
 import {
@@ -62,6 +64,17 @@ const selectUi = {
 const switchUi = {
   base: 'data-[state=unchecked]:bg-ink/20',
   label: 'text-sm font-normal text-subtle',
+};
+
+const scaleStartItems = [0, 1];
+const scaleEndItems = Array.from(
+  { length: FORM_SCALE_MAX - 1 },
+  (_, index) => index + 2
+);
+const scaleSelectUi = {
+  base: 'h-10 w-20 rounded-[4px] border border-line bg-raised text-sm text-ink',
+  content: 'border border-line bg-surface',
+  item: 'text-ink data-[highlighted]:bg-raised',
 };
 
 const kindIcon = (kind: FormFieldKind) =>
@@ -175,6 +188,7 @@ function addField(kind: FormFieldKind) {
         ? starterItems('Option')
         : [],
     rows: hasRows(kind) ? starterItems('Row') : [],
+    scale: defaultFormScale(),
   });
   openQuestion(key);
 }
@@ -218,6 +232,7 @@ function duplicateField(index: number) {
       key: newKey(),
     })),
     rows: source.rows.map((row) => ({ label: row.label, key: newKey() })),
+    scale: { ...source.scale },
   });
   openQuestion(key);
 }
@@ -428,6 +443,18 @@ async function uploadQuestionImage(event: Event) {
             </li>
           </ul>
           <p
+            v-else-if="field.kind === 'scale'"
+            class="mt-4 text-sm text-ink/80"
+          >
+            {{ field.scale.min }} – {{ field.scale.max
+            }}<template
+              v-if="field.scale.minLabel.trim() || field.scale.maxLabel.trim()"
+            >
+              · {{ field.scale.minLabel.trim() || '…' }} to
+              {{ field.scale.maxLabel.trim() || '…' }}</template
+            >
+          </p>
+          <p
             v-else
             class="mt-4 w-full border-b border-dashed border-line pb-2 text-sm text-ink/40 sm:w-1/2"
           >
@@ -599,6 +626,46 @@ async function uploadQuestionImage(event: Event) {
                 <UIcon name="i-lucide-plus" class="size-4" />
                 Add {{ list.singular.toLowerCase() }}
               </button>
+            </div>
+          </div>
+
+          <div v-if="field.kind === 'scale'" class="flex flex-col gap-3">
+            <div class="flex items-center gap-3 text-sm text-subtle">
+              <USelect
+                v-model="field.scale.min"
+                :items="scaleStartItems"
+                aria-label="Scale starts at"
+                color="neutral"
+                :ui="scaleSelectUi"
+              />
+              to
+              <USelect
+                v-model="field.scale.max"
+                :items="scaleEndItems"
+                aria-label="Scale ends at"
+                color="neutral"
+                :ui="scaleSelectUi"
+              />
+            </div>
+            <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+              <UInput
+                v-model="field.scale.minLabel"
+                variant="none"
+                :placeholder="`Label for ${field.scale.min} (optional)`"
+                :maxlength="FORM_SCALE_LABEL_MAX"
+                aria-label="Label for the lowest number"
+                class="w-full"
+                :ui="lineInputUi"
+              />
+              <UInput
+                v-model="field.scale.maxLabel"
+                variant="none"
+                :placeholder="`Label for ${field.scale.max} (optional)`"
+                :maxlength="FORM_SCALE_LABEL_MAX"
+                aria-label="Label for the highest number"
+                class="w-full"
+                :ui="lineInputUi"
+              />
             </div>
           </div>
 

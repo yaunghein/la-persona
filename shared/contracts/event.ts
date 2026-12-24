@@ -12,6 +12,7 @@ import {
   FORM_FIELDS_MAX,
   FormFieldInput,
   type FormAnswers,
+  type FormStats,
 } from '~~/shared/contracts/form';
 import { TimeZoneName } from '~~/shared/contracts/organization';
 import { formatTimeLabel } from '~~/shared/utils/datetime';
@@ -308,6 +309,23 @@ export const AttendeeExportQuery = z.object({
 });
 
 export type AttendeeExportQuery = z.infer<typeof AttendeeExportQuery>;
+
+/** `active` is every registration except declined ones. */
+export const EventQuestionStatsQuery = z.object({
+  status: z.enum(['active', ...EVENT_REGISTRATION_STATUSES]).default('active'),
+  source: z.enum(['online', 'walk_in']).optional(),
+  labelId: z.string().trim().min(1).max(64).optional(),
+  membership: z.enum(['member', 'guest']).optional(),
+});
+export type EventQuestionStatsQuery = z.infer<typeof EventQuestionStatsQuery>;
+
+export type EventQuestionStats = {
+  /** Registrations that match the filters, answered or not. */
+  registrations: number;
+  choices: FormStats['choices'];
+  grids: FormStats['grids'];
+  scales: FormStats['scales'];
+};
 
 export const EventJoinLinkParams = z.object({
   joinToken: z.string().trim().min(1).max(64),

@@ -24,7 +24,7 @@ const emit = defineEmits<{
 }>();
 
 const tabItems = computed<TabsItem[]>(() => [
-  { label: 'Dashboard', value: 'overview' },
+  { label: 'Insights', value: 'overview' },
   { label: 'Attendees', value: 'attendees' },
   ...(props.isOnline ? [] : [{ label: 'Check-in', value: 'check-in' }]),
 ]);

@@ -4,7 +4,6 @@ import { format } from 'date-fns';
 import {
   isGridField,
   type FormField,
-  type FormFieldOption,
   type FormGridAnswer,
 } from '~~/shared/contracts/form';
 import {
@@ -39,23 +38,27 @@ const fileAnswer = (field: FormField) =>
   answers.value[field.id] as FormFileAnswerValue | undefined;
 
 const inputUi = {
-  base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
+  base: 'h-12 rounded-[4px] border-line bg-raised text-sm font-medium text-ink placeholder:font-normal placeholder:text-subtle/50 sm:text-base',
 };
-// The box sits in a one-line container (1lh). Options with Burmese use the
-// taller :lang(my) line height, so the card takes it too and the box stays
-// level with the first line.
-const choiceUi = {
-  fieldset: 'gap-2',
-  item: 'rounded-[4px] border-line bg-raised text-sm has-data-[state=checked]:border-line has-[[lang=my]]:leading-[1.75]',
-  container: 'h-[1lh]',
-  label: 'text-sm text-ink',
-  base: 'ring-ink/40',
-};
+// The marker sits in a one-line box (1lh). Options with Burmese use the
+// taller :lang(my) line height, so the chip takes it too and the marker
+// stays level with the first line. A picked chip's border grows by 1px, so
+// its padding shrinks by 1px and nothing shifts.
+const chipClass =
+  'flex w-fit max-w-full cursor-pointer items-start gap-2.5 rounded-[4px] border border-line bg-raised p-2 text-sm leading-5 font-medium text-ink has-checked:border-2 has-checked:border-ink has-checked:p-1.75 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink/40 has-[[lang=my]]:leading-[1.75] sm:text-base sm:leading-6';
 const formFieldUi = {
-  label: 'text-sm font-medium text-ink',
-  description: 'mt-1 text-xs text-subtle',
-  container: 'mt-3',
+  label: 'text-base leading-normal font-semibold text-ink sm:text-lg',
+  description: 'mt-1 text-sm text-subtle sm:text-base',
+  container: 'mt-4',
   error: 'mt-2 text-sm',
+};
+
+const optionLetter = (index: number) =>
+  index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+
+const scaleValues = (field: FormField) => {
+  const { min = 1, max = 5 } = field.scale ?? {};
+  return Array.from({ length: max - min + 1 }, (_, index) => min + index);
 };
 
 const dateAnswer = (field: FormField) => {
@@ -100,39 +103,6 @@ function inputType(field: FormField) {
   return 'text';
 }
 
-const gridPicks = (field: FormField, row: FormFieldOption) =>
-  [(answers.value[field.id] as FormGridAnswer)[row.id] ?? []].flat();
-
-function pickGridColumn(
-  field: FormField,
-  row: FormFieldOption,
-  column: FormFieldOption,
-  checked: boolean
-) {
-  const picks = { ...(answers.value[field.id] as FormGridAnswer) };
-  if (field.type === 'radio_grid') {
-    picks[row.id] = column.id;
-  } else {
-    // Kept in column order, so the stored list doesn't depend on click order.
-    const ids = (field.options ?? [])
-      .filter((option) =>
-        option.id === column.id
-          ? checked
-          : gridPicks(field, row).includes(option.id)
-      )
-      .map((option) => option.id);
-    if (ids.length) picks[row.id] = ids;
-    else delete picks[row.id];
-  }
-  answers.value[field.id] = picks;
-}
-
-function clearGridRow(field: FormField, row: FormFieldOption) {
-  const picks = { ...(answers.value[field.id] as FormGridAnswer) };
-  delete picks[row.id];
-  answers.value[field.id] = picks;
-}
-
 function onFileChange(field: FormField, event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -142,7 +112,7 @@ function onFileChange(field: FormField, event: Event) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col gap-8">
     <UFormField
       v-for="field in fields"
       :id="`field-${field.id}`"
@@ -171,8 +141,9 @@ function onFileChange(field: FormField, event: Event) {
         v-model="phoneAnswer(field).number"
         v-model:country-code="phoneAnswer(field).countryCode"
         :placeholder="field.placeholder || undefined"
-        variant="subtle"
-        size="xl"
+        :ui="{
+          base: 'h-12 rounded-[4px] border-line bg-raised text-sm font-medium text-ink sm:text-base',
+        }"
       />
       <UPopover
         v-else-if="field.type === 'input' && field.inputType === 'date'"
@@ -181,8 +152,8 @@ function onFileChange(field: FormField, event: Event) {
       >
         <button
           type="button"
-          class="flex h-11.75 w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm"
-          :class="answers[field.id] ? 'text-ink' : 'text-ink/50'"
+          class="flex h-12 w-full cursor-pointer items-center justify-between rounded-[4px] border border-line bg-raised px-4 text-left text-sm font-medium sm:text-base"
+          :class="answers[field.id] ? 'text-ink' : 'font-normal text-subtle/50'"
         >
           <span>{{ dateLabel(field) }}</span>
           <UIcon name="i-lucide-calendar" class="size-5 text-subtle" />
@@ -225,37 +196,71 @@ function onFileChange(field: FormField, event: Event) {
         autoresize
         class="w-full"
         :ui="{
-          base: 'rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50',
+          base: 'rounded-[4px] border-line bg-raised px-3 py-2 text-sm font-medium text-ink placeholder:font-normal placeholder:text-subtle/50 sm:text-base',
         }"
       />
-      <URadioGroup
+      <div
         v-else-if="field.type === 'radio'"
-        v-model="answers[field.id] as string"
-        :items="field.options ?? []"
-        value-key="id"
-        label-key="label"
-        color="neutral"
-        variant="card"
-        :ui="choiceUi"
+        role="radiogroup"
+        :aria-label="field.label"
+        class="flex flex-col gap-3"
       >
-        <template #label="{ item }">
-          <span :lang="textLang(item.label)">{{ item.label }}</span>
-        </template>
-      </URadioGroup>
-      <UCheckboxGroup
+        <label
+          v-for="(option, index) in field.options"
+          :key="option.id"
+          :class="['group', chipClass]"
+        >
+          <input
+            v-model="answers[field.id]"
+            type="radio"
+            :name="`field-${field.id}`"
+            :value="option.id"
+            class="sr-only"
+          />
+          <span class="flex h-[1lh] shrink-0 items-center" aria-hidden="true">
+            <span
+              class="flex h-5 min-w-5 items-center justify-center rounded-[2px] bg-line-heavy px-1 text-xs leading-none font-bold text-ink group-has-checked:bg-ink group-has-checked:text-ink-inverse"
+            >
+              {{ optionLetter(index) }}
+            </span>
+          </span>
+          <span :lang="textLang(option.label)" class="min-w-0 wrap-break-word">
+            {{ option.label }}
+          </span>
+        </label>
+      </div>
+      <div
         v-else-if="field.type === 'checkboxes'"
-        v-model="answers[field.id] as string[]"
-        :items="field.options ?? []"
-        value-key="id"
-        label-key="label"
-        color="neutral"
-        variant="card"
-        :ui="choiceUi"
+        role="group"
+        :aria-label="field.label"
+        class="flex flex-col gap-3"
       >
-        <template #label="{ item }">
-          <span :lang="textLang(item.label)">{{ item.label }}</span>
-        </template>
-      </UCheckboxGroup>
+        <label
+          v-for="option in field.options"
+          :key="option.id"
+          :class="['group', chipClass]"
+        >
+          <input
+            v-model="answers[field.id]"
+            type="checkbox"
+            :value="option.id"
+            class="sr-only"
+          />
+          <span class="flex h-[1lh] shrink-0 items-center" aria-hidden="true">
+            <span
+              class="flex size-5 items-center justify-center rounded-[2px] border-2 border-line-heavy group-has-checked:border-ink group-has-checked:bg-ink"
+            >
+              <UIcon
+                name="i-lucide-check"
+                class="hidden size-3.5 text-ink-inverse group-has-checked:block"
+              />
+            </span>
+          </span>
+          <span :lang="textLang(option.label)" class="min-w-0 wrap-break-word">
+            {{ option.label }}
+          </span>
+        </label>
+      </div>
       <USelect
         v-else-if="field.type === 'dropdown'"
         v-model="answers[field.id] as string"
@@ -266,7 +271,7 @@ function onFileChange(field: FormField, event: Event) {
         color="neutral"
         class="w-full"
         :ui="{
-          base: 'h-11.75 rounded-[4px] border-line bg-raised text-sm text-ink data-placeholder:text-ink/50',
+          base: 'h-12 rounded-[4px] border-line bg-raised text-sm font-medium text-ink data-placeholder:font-normal data-placeholder:text-subtle/50 sm:text-base',
           content: 'border border-line bg-surface',
           item: 'text-ink data-highlighted:bg-raised',
         }"
@@ -275,108 +280,63 @@ function onFileChange(field: FormField, event: Event) {
           <span :lang="textLang(item.label)">{{ item.label }}</span>
         </template>
       </USelect>
-      <div
+      <FormGridField
         v-else-if="isGridField(field.type)"
-        class="hide-scrollbar relative overflow-x-auto"
+        v-model="answers[field.id] as FormGridAnswer"
+        :field="field"
+      />
+      <div
+        v-else-if="field.type === 'scale'"
+        class="flex flex-col gap-4 sm:w-fit"
       >
-        <!-- Same table on every screen; narrow ones scroll sideways with the row labels pinned.
-             Burmese has long runs without spaces, so labels wrap anywhere and cells may shrink below them.
-             Kept inside the branch: a comment between v-if branches breaks hydration in dev. -->
         <div
-          class="w-full [--grid-template:minmax(8rem,12rem)_repeat(var(--grid-columns),minmax(5.5rem,1fr))]"
-          :style="{
-            '--grid-columns': field.options?.length ?? 1,
-            minWidth: `calc(8rem + ${field.options?.length ?? 1} * 5.5rem)`,
-          }"
+          role="radiogroup"
+          :aria-label="field.label"
+          class="flex items-center justify-between gap-1 sm:gap-1.75"
         >
-          <div
-            class="grid grid-cols-(--grid-template) items-end pb-2"
-            aria-hidden="true"
+          <label
+            v-for="value in scaleValues(field)"
+            :key="value"
+            class="flex size-7 cursor-pointer items-center justify-center rounded-[4px] border border-line bg-raised text-sm font-bold text-ink has-checked:border-2 has-checked:border-ink has-checked:bg-ink has-checked:text-ink-inverse has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink/40 sm:size-9 sm:text-base"
           >
-            <span
-              class="sticky left-0 z-1 self-stretch border-r border-line bg-surface"
+            <input
+              v-model="answers[field.id]"
+              type="radio"
+              :name="`field-${field.id}`"
+              :value="value"
+              class="sr-only"
             />
-            <span
-              v-for="column in field.options"
-              :key="column.id"
-              :lang="textLang(column.label)"
-              class="min-w-0 px-1 text-center text-xs wrap-anywhere text-subtle"
-            >
-              {{ column.label }}
-            </span>
-          </div>
-          <div
-            v-for="row in field.rows"
-            :key="row.id"
-            :role="field.type === 'radio_grid' ? 'radiogroup' : 'group'"
-            :aria-labelledby="`grid-row-${field.id}-${row.id}`"
-            class="grid grid-cols-(--grid-template) items-stretch border-t border-line"
-          >
-            <div
-              class="sticky left-0 z-1 flex min-w-0 items-center justify-between gap-1 border-r border-line bg-surface py-3 pr-2"
-            >
-              <span
-                :id="`grid-row-${field.id}-${row.id}`"
-                :lang="textLang(row.label)"
-                class="min-w-0 text-sm wrap-anywhere text-ink"
-              >
-                {{ row.label }}
-              </span>
-              <!-- A picked radio can't be unpicked, so optional rows get a way back. Its space is always kept so picking doesn't shift the row. -->
-              <button
-                v-if="field.type === 'radio_grid' && !field.required"
-                type="button"
-                class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-subtle hover:bg-raised hover:text-ink"
-                :class="{ invisible: !gridPicks(field, row).length }"
-                :aria-label="`Clear ${row.label}`"
-                @click="clearGridRow(field, row)"
-              >
-                <UIcon name="i-lucide-x" class="size-3.5" />
-              </button>
-            </div>
-            <label
-              v-for="column in field.options"
-              :key="column.id"
-              class="flex cursor-pointer items-center justify-center py-3"
-            >
-              <span class="relative flex shrink-0">
-                <input
-                  :type="field.type === 'radio_grid' ? 'radio' : 'checkbox'"
-                  :name="`grid-${field.id}-${row.id}`"
-                  :value="column.id"
-                  :checked="gridPicks(field, row).includes(column.id)"
-                  class="peer size-5 cursor-pointer appearance-none border-2 border-ink/30 bg-raised transition-colors checked:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink/40"
-                  :class="
-                    field.type === 'radio_grid'
-                      ? 'rounded-full checked:border-6'
-                      : 'rounded-[4px] checked:bg-ink'
-                  "
-                  @change="
-                    pickGridColumn(
-                      field,
-                      row,
-                      column,
-                      ($event.target as HTMLInputElement).checked
-                    )
-                  "
-                />
-                <UIcon
-                  v-if="field.type === 'checkbox_grid'"
-                  name="i-lucide-check"
-                  class="pointer-events-none absolute inset-0.5 hidden size-4 text-ink-inverse peer-checked:block"
-                />
-              </span>
-              <span class="sr-only">{{ column.label }}</span>
-            </label>
-          </div>
+            {{ value }}
+          </label>
         </div>
+        <div
+          v-if="field.scale?.minLabel || field.scale?.maxLabel"
+          class="flex justify-between gap-4 text-sm text-ink/70 sm:text-base"
+        >
+          <span :lang="textLang(field.scale.minLabel)">
+            {{ field.scale.minLabel }}
+          </span>
+          <span :lang="textLang(field.scale.maxLabel)" class="text-right">
+            {{ field.scale.maxLabel }}
+          </span>
+        </div>
+        <button
+          v-if="!field.required && answers[field.id] !== undefined"
+          type="button"
+          class="w-fit cursor-pointer text-sm text-subtle underline underline-offset-4 hover:text-ink"
+          @click="answers[field.id] = undefined"
+        >
+          Clear
+        </button>
       </div>
       <div v-else-if="field.type === 'file'">
         <div
           v-if="fileAnswer(field)"
           class="flex items-center justify-between gap-3 rounded-[4px] border border-line bg-raised px-4 py-3"
         >
-          <span class="flex min-w-0 items-center gap-2 text-sm text-ink">
+          <span
+            class="flex min-w-0 items-center gap-2 text-sm font-medium text-ink sm:text-base"
+          >
             <UIcon name="i-lucide-paperclip" class="size-4 shrink-0" />
             <span class="truncate">{{ fileAnswer(field)!.name }}</span>
           </span>
@@ -402,14 +362,14 @@ function onFileChange(field: FormField, event: Event) {
             class="size-5 text-ink"
             :class="uploadingFieldIds.includes(field.id) && 'animate-spin'"
           />
-          <span class="text-sm font-medium text-ink">
+          <span class="text-sm font-medium text-ink sm:text-base">
             {{
               uploadingFieldIds.includes(field.id)
                 ? 'Uploading…'
                 : 'Choose a file'
             }}
           </span>
-          <span class="text-xs text-subtle">
+          <span class="text-xs text-subtle sm:text-sm">
             JPG, PNG, WebP or PDF, up to 10&nbsp;MB
           </span>
           <input

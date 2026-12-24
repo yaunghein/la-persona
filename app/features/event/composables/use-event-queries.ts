@@ -11,6 +11,8 @@ import type {
   EventDetailDTO,
   EventJoinLink,
   EventJoinResult,
+  EventQuestionStats,
+  EventQuestionStatsQuery,
   RegisterForEventRequest,
   ReviewRegistrationRequest,
   SubmitEventFormRequest,
@@ -31,6 +33,8 @@ export const eventQueryKeys = {
     [...eventQueryKeys.all, 'detail', eventId] as const,
   attendees: (eventId: string) =>
     [...eventQueryKeys.all, 'attendees', eventId] as const,
+  stats: (eventId: string, filters: EventQuestionStatsQuery) =>
+    [...eventQueryKeys.all, 'stats', eventId, filters] as const,
   registered: () => [...eventQueryKeys.all, 'registered'] as const,
   attendeeLabels: (organizationSlug: string) =>
     [...eventQueryKeys.all, 'attendee-labels', organizationSlug] as const,
@@ -87,6 +91,24 @@ export function useEventAttendeesQuery(
       ),
     select: (collection) => collection.items,
     enabled: () => !!toValue(eventId) && toValue(options.enabled ?? true),
+  });
+}
+
+export function useEventQuestionStatsQuery(
+  eventId: MaybeRefOrGetter<string>,
+  filters: MaybeRefOrGetter<EventQuestionStatsQuery>,
+  options: { enabled?: MaybeRefOrGetter<boolean> } = {}
+) {
+  return useQuery({
+    queryKey: computed(() =>
+      eventQueryKeys.stats(toValue(eventId), { ...toValue(filters) })
+    ),
+    queryFn: () =>
+      $fetch<EventQuestionStats>(eventUrl(toValue(eventId), 'stats'), {
+        query: toValue(filters),
+      }),
+    enabled: () => !!toValue(eventId) && toValue(options.enabled ?? true),
+    placeholderData: (previous) => previous,
   });
 }
 

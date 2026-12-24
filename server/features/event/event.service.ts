@@ -16,6 +16,9 @@ import {
   answerCsvColumns,
   mergeFields,
   submissionSchema,
+  toChoiceStats,
+  toGridStats,
+  toScaleStats,
 } from '~~/server/features/form/form-fields.service';
 import { sendEventBroadcastEmail } from '~~/server/features/event/broadcast.notifications';
 import { sendEventCheckInEmail } from '~~/server/features/event/check-in.notifications';
@@ -44,6 +47,7 @@ import {
   confirmRegistrationWithinCapacity,
   countAwaitingRegistrations,
   countCountedRegistrations,
+  countRegistrationAnswers,
   existsWaitlistedRegistration,
   listRecentAttendees,
   countRegistrationsByEventIds,
@@ -88,6 +92,8 @@ import {
   type EventJoinResult,
   type EventListItemDTO,
   type EventManageFields,
+  type EventQuestionStats,
+  type EventQuestionStatsQuery,
   type PublicEventDTO,
   type PublicEventViewer,
   type RegisterForEventRequest,
@@ -105,9 +111,12 @@ import {
   registrationBlockReason,
 } from '~~/shared/utils/event-datetime';
 import {
+  isChoiceField,
+  isGridField,
   visibleFormFields,
   visitorFormFields,
   type FormAnswers,
+  type FormField,
 } from '~~/shared/contracts/form';
 import { ROUTES } from '~~/shared/utils/routes';
 import { resolvedPhoneFields } from '~~/shared/utils/phone';
@@ -1043,4 +1052,29 @@ export async function joinOnlineEvent(
   });
   // The format check keeps meetingUrl set for online events.
   return { meetingUrl: record.meetingUrl! };
+}
+
+export async function summarizeEventQuestions(
+  record: SelectEvent,
+  filters: EventQuestionStatsQuery
+): Promise<EventQuestionStats> {
+  const fields = visibleFormFields(record.fields);
+  const idsOf = (matches: (field: FormField) => boolean) =>
+    fields.filter(matches).map((field) => field.id);
+  const counts = await countRegistrationAnswers(
+    record.id,
+    record.organizationId,
+    filters,
+    {
+      choice: idsOf((field) => isChoiceField(field.type)),
+      grid: idsOf((field) => isGridField(field.type)),
+      scale: idsOf((field) => field.type === 'scale'),
+    }
+  );
+  return {
+    registrations: counts.registrations,
+    choices: toChoiceStats(record.fields, counts.answered, counts.picks),
+    grids: toGridStats(record.fields, counts.answered, counts.gridPicks),
+    scales: toScaleStats(record.fields, counts.scalePicks),
+  };
 }

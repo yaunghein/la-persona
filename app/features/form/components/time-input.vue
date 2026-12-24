@@ -17,7 +17,7 @@ function setDigits(part: 'hour' | 'minute', event: Event) {
 }
 
 const partClass =
-  'h-[47px] w-16 rounded-[4px] bg-raised text-center text-sm text-ink tabular-nums ring ring-inset placeholder:text-ink/50 focus:outline-none focus-visible:ring-2';
+  'h-12 w-16 rounded-[4px] bg-raised text-center text-sm font-medium text-ink tabular-nums ring ring-inset placeholder:font-normal placeholder:text-subtle/50 sm:text-base focus:outline-none focus-visible:ring-2';
 </script>
 
 <template>
@@ -37,7 +37,7 @@ const partClass =
       ]"
       @input="setDigits('hour', $event)"
     />
-    <span class="text-sm text-subtle">:</span>
+    <span class="text-sm text-subtle sm:text-base">:</span>
     <input
       :value="time.minute"
       inputmode="numeric"
@@ -56,7 +56,7 @@ const partClass =
     <div
       role="radiogroup"
       aria-label="AM or PM"
-      class="ml-1 flex h-[47px] items-center gap-0.5 rounded-[4px] bg-raised p-0.5 ring ring-inset ring-accented"
+      class="ml-1 flex h-12 items-center gap-0.5 rounded-[4px] bg-raised p-0.5 ring ring-inset ring-accented"
     >
       <button
         v-for="period in ['AM', 'PM'] as const"
@@ -64,7 +64,7 @@ const partClass =
         type="button"
         role="radio"
         :aria-checked="time.period === period"
-        class="h-full cursor-pointer rounded-xs px-3 text-sm font-medium"
+        class="h-full cursor-pointer rounded-xs px-3 text-sm font-medium sm:text-base"
         :class="
           time.period === period
             ? 'bg-ink text-ink-inverse'

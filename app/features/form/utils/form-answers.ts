@@ -58,7 +58,7 @@ export function emptyFormAnswer(field: FormField): FormAnswerValue {
   if (field.type === 'input' && field.inputType === 'time') {
     return { hour: '', minute: '', period: '' };
   }
-  if (field.type === 'file') return undefined;
+  if (field.type === 'file' || field.type === 'scale') return undefined;
   if (isGridField(field.type)) return {};
   return '';
 }
@@ -73,6 +73,14 @@ export function withoutRemovedPicks(
   field: FormField,
   value: FormAnswerValue
 ): FormAnswerValue {
+  if (field.type === 'scale') {
+    const { min = 0, max = 0 } = field.scale ?? {};
+    return Number.isInteger(value) &&
+      (value as number) >= min &&
+      (value as number) <= max
+      ? value
+      : undefined;
+  }
   const empty = emptyFormAnswer(field);
   // UInput type="number" stores a number where the empty answer is ''.
   const shape = (answer: FormAnswerValue) =>

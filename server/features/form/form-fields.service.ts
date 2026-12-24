@@ -19,6 +19,7 @@ import {
   visibleFormFields,
   type FormAnswerSummary,
   type FormAnswers,
+  type FormChoiceFieldType,
   type FormField,
   type FormGridAnswer,
   type FormGridFieldType,
@@ -119,6 +120,16 @@ export function mergeFields(
       ...(field.imageKey ? { imageKey: field.imageKey } : {}),
       ...(options ? { options } : {}),
       ...(rows ? { rows } : {}),
+      ...(field.type === 'scale' && field.scale
+        ? {
+            scale: {
+              min: field.scale.min,
+              max: field.scale.max,
+              minLabel: field.scale.minLabel ?? '',
+              maxLabel: field.scale.maxLabel ?? '',
+            },
+          }
+        : {}),
       hiddenAt: null,
     };
   });
@@ -217,6 +228,62 @@ export function toGridStats(
     });
 }
 
+export function toChoiceStats(
+  fields: FormField[],
+  answered: { field_id: string; answered: number }[],
+  picks: { field_id: string; option_id: string; picks: number }[]
+): FormStats['choices'] {
+  return visibleFormFields(fields)
+    .filter((field) => isChoiceField(field.type))
+    .map((field) => ({
+      fieldId: field.id,
+      label: field.label,
+      type: field.type as FormChoiceFieldType,
+      answered:
+        answered.find((row) => row.field_id === field.id)?.answered ?? 0,
+      options: visibleFieldOptions(field).map((option) => ({
+        id: option.id,
+        label: option.label,
+        count:
+          picks.find(
+            (row) => row.field_id === field.id && row.option_id === option.id
+          )?.picks ?? 0,
+      })),
+    }));
+}
+
+export function toScaleStats(
+  fields: FormField[],
+  picks: { field_id: string; value: number; picks: number }[]
+): FormStats['scales'] {
+  return visibleFormFields(fields).flatMap((field) => {
+    if (field.type !== 'scale' || !field.scale) return [];
+    const { min, max } = field.scale;
+    const counts = Array.from({ length: max - min + 1 }, (_, index) => {
+      const value = min + index;
+      return (
+        picks.find((row) => row.field_id === field.id && row.value === value)
+          ?.picks ?? 0
+      );
+    });
+    const answered = counts.reduce((sum, count) => sum + count, 0);
+    const total = counts.reduce(
+      (sum, count, index) => sum + count * (min + index),
+      0
+    );
+    return [
+      {
+        fieldId: field.id,
+        label: field.label,
+        ...field.scale,
+        answered,
+        counts,
+        average: answered ? Math.round((total / answered) * 10) / 10 : null,
+      },
+    ];
+  });
+}
+
 export function fileKeysOf(submissions: { answers: FormAnswers }[]) {
   return submissions.flatMap((submission) =>
     Object.values(submission.answers).flatMap((answer) =>
@@ -282,6 +349,12 @@ function answerSchema(field: FormField, prefix: string): z.ZodType {
           'Please choose an answer for each row.'
         );
     }
+    case 'scale':
+      return z
+        .number('Choose a number.')
+        .int('Choose a number.')
+        .min(field.scale?.min ?? 0, 'Choose a number on the scale.')
+        .max(field.scale?.max ?? 0, 'Choose a number on the scale.');
     case 'file':
       return z
         .object({

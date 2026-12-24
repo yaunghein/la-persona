@@ -76,11 +76,11 @@ const submitLabel = computed(() => {
 });
 
 const inputUi = {
-  base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink placeholder:text-ink/50 disabled:opacity-60',
+  base: 'h-12 rounded-[4px] border-line bg-raised text-sm font-medium text-ink placeholder:font-normal placeholder:text-subtle/50 disabled:opacity-60 sm:text-base',
 };
 const formFieldUi = {
-  label: 'text-sm font-medium text-ink',
-  container: 'mt-3',
+  label: 'text-base leading-normal font-semibold text-ink sm:text-lg',
+  container: 'mt-4',
   error: 'mt-2 text-sm',
 };
 
@@ -288,7 +288,10 @@ function reloadPage() {
 </script>
 
 <template>
-  <div class="flex h-full min-h-0 flex-col">
+  <div
+    class="flex h-full min-h-0 flex-col"
+    :class="variant === 'page' && 'bg-canvas'"
+  >
     <template v-if="step === 'sent'">
       <div class="hide-scrollbar min-h-0 flex-1 overflow-y-auto">
         <UiCheckInbox
@@ -355,16 +358,16 @@ function reloadPage() {
 
           <header class="flex flex-col gap-6">
             <h1
-              class="text-[1.75rem] font-medium leading-tight tracking-[0.175rem] uppercase text-ink"
+              class="text-[1.75rem] font-medium leading-tight tracking-[0.175rem] uppercase text-ink sm:text-[2rem]"
             >
               Register for this&nbsp;event
             </h1>
-            <p class="text-sm leading-normal text-subtle">
+            <p class="text-sm leading-normal text-subtle sm:text-base">
               Fill in your details to reserve your&nbsp;spot.
             </p>
           </header>
 
-          <section class="flex flex-col gap-6">
+          <section class="flex flex-col gap-8">
             <UFormField
               id="field-name"
               label="Full name"
@@ -391,7 +394,7 @@ function reloadPage() {
               :error="fieldErrors.email"
               :ui="{
                 ...formFieldUi,
-                help: 'mt-3 text-xs font-medium text-ink/50',
+                help: 'mt-3 text-sm font-medium text-ink/50',
               }"
             >
               <UInput
@@ -429,37 +432,25 @@ function reloadPage() {
               >User Agreement</NuxtLink
             >.
           </p>
-        </form>
-      </div>
 
-      <div
-        class="shrink-0 px-6 py-4"
-        :class="
-          variant === 'page'
-            ? 'border-t border-line sm:px-8 lg:px-16'
-            : 'border-t-2 border-raised'
-        "
-      >
-        <div
-          class="mx-auto flex w-full max-w-120 flex-col items-center gap-4 sm:max-w-md"
-        >
-          <UButton
-            type="submit"
-            form="event-registration-form"
-            :label="submitLabel"
-            color="neutral"
-            block
-            :loading="isSubmitting"
-            class="h-13 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90"
-          />
-          <button
-            type="button"
-            class="cursor-pointer text-sm font-medium text-ink underline underline-offset-4 hover:text-ink/80"
-            @click="emit('cancel')"
-          >
-            Cancel
-          </button>
-        </div>
+          <div class="flex flex-col items-center gap-4">
+            <UButton
+              type="submit"
+              :label="submitLabel"
+              color="neutral"
+              block
+              :loading="isSubmitting"
+              class="h-12 cursor-pointer justify-center rounded-full border-[0.5px] border-ink/10 bg-ink px-5 text-sm font-bold text-ink-inverse hover:bg-ink/90"
+            />
+            <button
+              type="button"
+              class="cursor-pointer text-sm font-medium text-ink underline underline-offset-4 hover:text-ink/80"
+              @click="emit('cancel')"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
       </div>
     </template>
   </div>

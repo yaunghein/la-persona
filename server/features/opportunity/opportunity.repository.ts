@@ -636,6 +636,27 @@ export async function countGridAnswers(
   return result.rows;
 }
 
+export async function countScaleAnswers(
+  opportunityId: string,
+  fieldIds: string[]
+) {
+  if (!fieldIds.length) return [];
+  const result = await db.execute<{
+    field_id: string;
+    value: number;
+    picks: number;
+  }>(sql`
+    select answer.key as field_id, (answer.value)::int as value,
+      count(*)::int as picks
+    from ${opportunityApplication}, jsonb_each(${opportunityApplication.answers}) as answer
+    where ${opportunityApplication.opportunityId} = ${opportunityId}
+      and answer.key in ${fieldIds}
+      and jsonb_typeof(answer.value) = 'number'
+    group by answer.key, answer.value
+  `);
+  return result.rows;
+}
+
 export async function countAnsweredFields(
   opportunityId: string,
   fieldIds: string[]

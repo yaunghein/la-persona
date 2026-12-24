@@ -7,6 +7,7 @@ import {
   countChoiceAnswers,
   countFormSubmissions,
   countGridAnswers,
+  countScaleAnswers,
   deleteForm,
   deleteFormSourceWithSubmissions,
   deleteFormSubmission,
@@ -37,7 +38,9 @@ import {
   FILE_EXTENSIONS,
   answerCsvColumns,
   fileKeysOf,
+  toChoiceStats,
   toGridStats,
+  toScaleStats,
   mergeFields,
   resolveFileAnswers,
   submissionSchema,
@@ -62,7 +65,6 @@ import {
   visibleFieldRows,
   visibleFormFields,
   type CreateFormUploadRequest,
-  type FormChoiceFieldType,
   type FormAnswerSummary,
   type FormDetail,
   type FormStats,
@@ -352,22 +354,27 @@ export async function summarizeForm(
     isGridField(field.type)
   );
   const gridFieldIds = gridFields.map((field) => field.id);
+  const scaleFieldIds = visibleFormFields(record.fields)
+    .filter((field) => field.type === 'scale')
+    .map((field) => field.id);
 
-  const [activity, sources, picks, answered, gridPicks] = await Promise.all([
-    summarizeFormActivity(record.id, {
-      sourceId: options.sourceId,
-      since: days[0]?.start ?? since,
-      timezoneOffset: options.timezoneOffset,
-    }),
-    listFormSources(record.id),
-    countChoiceAnswers(record.id, choiceFieldIds, options.sourceId),
-    countAnsweredFields(
-      record.id,
-      [...choiceFieldIds, ...gridFieldIds],
-      options.sourceId
-    ),
-    countGridAnswers(record.id, gridFieldIds, options.sourceId),
-  ]);
+  const [activity, sources, picks, answered, gridPicks, scalePicks] =
+    await Promise.all([
+      summarizeFormActivity(record.id, {
+        sourceId: options.sourceId,
+        since: days[0]?.start ?? since,
+        timezoneOffset: options.timezoneOffset,
+      }),
+      listFormSources(record.id),
+      countChoiceAnswers(record.id, choiceFieldIds, options.sourceId),
+      countAnsweredFields(
+        record.id,
+        [...choiceFieldIds, ...gridFieldIds],
+        options.sourceId
+      ),
+      countGridAnswers(record.id, gridFieldIds, options.sourceId),
+      countScaleAnswers(record.id, scaleFieldIds, options.sourceId),
+    ]);
   const byDay = (rows: { date: string; value: number }[]) => {
     const values = new Map(rows.map((row) => [row.date, Number(row.value)]));
     return days.map((day) => values.get(day.key) ?? 0);
@@ -391,22 +398,9 @@ export async function summarizeForm(
       submissions: byDay(activity.submissionDays),
       views: byDay(activity.viewDays),
     },
-    choices: choiceFields.map((field) => ({
-      fieldId: field.id,
-      label: field.label,
-      type: field.type as FormChoiceFieldType,
-      answered:
-        answered.find((row) => row.field_id === field.id)?.answered ?? 0,
-      options: visibleFieldOptions(field).map((option) => ({
-        id: option.id,
-        label: option.label,
-        count:
-          picks.find(
-            (row) => row.field_id === field.id && row.option_id === option.id
-          )?.picks ?? 0,
-      })),
-    })),
+    choices: toChoiceStats(record.fields, answered, picks),
     grids: toGridStats(gridFields, answered, gridPicks),
+    scales: toScaleStats(record.fields, scalePicks),
   };
 }
 

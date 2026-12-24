@@ -7,7 +7,13 @@ import {
   type CommunityEventDetailTab,
   type EventAttendee,
   type EventBroadcastKind,
+  type EventQuestionStatsQuery,
 } from '~~/shared/contracts/event';
+import {
+  isChoiceField,
+  isGridField,
+  visibleFormFields,
+} from '~~/shared/contracts/form';
 import {
   publicEventAbsoluteUrl,
   publicWalkInAbsoluteUrl,
@@ -61,6 +67,28 @@ const {
   isLoading: isAttendeesLoading,
   refetch: refetchAttendees,
 } = useEventAttendeesQuery(eventId);
+const hasChartedQuestions = computed(() =>
+  visibleFormFields(event.value?.fields ?? []).some(
+    (field) =>
+      isChoiceField(field.type) ||
+      isGridField(field.type) ||
+      field.type === 'scale'
+  )
+);
+const questionFilters = ref<EventQuestionStatsQuery>({ status: 'active' });
+const { data: questionStats } = useEventQuestionStatsQuery(
+  eventId,
+  questionFilters,
+  {
+    enabled: () =>
+      canManage.value &&
+      hasChartedQuestions.value &&
+      activeTab.value === 'overview',
+  }
+);
+const { data: attendeeLabels } = useAttendeeLabelsQuery(() =>
+  canManage.value && hasChartedQuestions.value ? organizationSlug.value : ''
+);
 const { mutate: reviewRegistration, isPending: isReviewing } =
   useReviewRegistrationMutation();
 const decliningAttendee = ref<EventAttendee | null>(null);
@@ -407,8 +435,13 @@ async function onCheckedIn() {
   >
     <EventOverview
       v-if="activeTab === 'overview'"
+      v-model:filters="questionFilters"
       :data="eventDetail.overview"
       :is-online="isOnline"
+      :question-stats="
+        canManage && hasChartedQuestions ? questionStats : undefined
+      "
+      :labels="attendeeLabels"
     />
 
     <EventAttendees

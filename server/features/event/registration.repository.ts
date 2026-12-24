@@ -33,7 +33,10 @@ import type {
   EventRegistrationStatus,
   ViewerRegistrationStatus,
 } from '~~/shared/contracts/event';
-import type { EventAttendee } from '~~/shared/contracts/event';
+import type {
+  EventAttendee,
+  EventQuestionStatsQuery,
+} from '~~/shared/contracts/event';
 import type { FormAnswers } from '~~/shared/contracts/form';
 import {
   viewerDaysBetween,
@@ -846,4 +849,125 @@ export async function deleteRegistrationRequest(id: string) {
   await db
     .delete(eventRegistrationRequest)
     .where(eq(eventRegistrationRequest.id, id));
+}
+
+/** Registrations matching the Insights filters; guests are anyone outside the organization. */
+function questionStatsFilterSql(
+  eventId: string,
+  organizationId: string,
+  filters: EventQuestionStatsQuery
+) {
+  const status =
+    filters.status === 'active'
+      ? sql`and ${eventRegistration.status} <> 'declined'`
+      : sql`and ${eventRegistration.status} = ${filters.status}`;
+  const source = filters.source
+    ? sql`and ${eventRegistration.source} = ${filters.source}`
+    : sql``;
+  const label = filters.labelId
+    ? sql`and exists (
+        select 1 from ${registrationLabel}
+        where ${registrationLabel.registrationId} = ${eventRegistration.id}
+          and ${registrationLabel.labelId} = ${filters.labelId}
+      )`
+    : sql``;
+  const isMember = sql`exists (
+    select 1 from ${member}
+    where ${member.organizationId} = ${organizationId}
+      and ${member.userId} = ${eventRegistration.userId}
+  )`;
+  const membership =
+    filters.membership === 'member'
+      ? sql`and ${isMember}`
+      : filters.membership === 'guest'
+        ? sql`and not ${isMember}`
+        : sql``;
+  return sql`${eventRegistration.eventId} = ${eventId} ${status} ${source} ${label} ${membership}`;
+}
+
+/** Answer counts for event Insights, in the shapes the forms queries return. */
+export async function countRegistrationAnswers(
+  eventId: string,
+  organizationId: string,
+  filters: EventQuestionStatsQuery,
+  fieldIds: { choice: string[]; grid: string[]; scale: string[] }
+) {
+  const where = questionStatsFilterSql(eventId, organizationId, filters);
+  const answeredIds = [...fieldIds.choice, ...fieldIds.grid];
+  const [registrations, picks, answered, gridPicks, scalePicks] =
+    await Promise.all([
+      db.execute<{ value: number }>(sql`
+        select count(*)::int as value from ${eventRegistration} where ${where}
+      `),
+      fieldIds.choice.length
+        ? db.execute<{
+            field_id: string;
+            option_id: string;
+            picks: number;
+          }>(sql`
+            select answer.key as field_id, choice.value as option_id, count(*)::int as picks
+            from ${eventRegistration},
+              jsonb_each(${eventRegistration.answers}) as answer,
+              jsonb_array_elements_text(
+                case jsonb_typeof(answer.value)
+                  when 'array' then answer.value
+                  else jsonb_build_array(answer.value)
+                end
+              ) as choice
+            where ${where} and answer.key in ${fieldIds.choice}
+            group by answer.key, choice.value
+          `)
+        : null,
+      answeredIds.length
+        ? db.execute<{ field_id: string; answered: number }>(sql`
+            select answer.key as field_id, count(*)::int as answered
+            from ${eventRegistration}, jsonb_each(${eventRegistration.answers}) as answer
+            where ${where} and answer.key in ${answeredIds}
+            group by answer.key
+          `)
+        : null,
+      fieldIds.grid.length
+        ? db.execute<{
+            field_id: string;
+            row_id: string;
+            column_id: string | null;
+            picks: number;
+            answered: number;
+          }>(sql`
+            select answer.key as field_id, grid_row.key as row_id,
+              pick.value as column_id, count(*)::int as picks,
+              count(distinct ${eventRegistration.id})::int as answered
+            from ${eventRegistration},
+              jsonb_each(${eventRegistration.answers}) as answer,
+              jsonb_each(
+                case jsonb_typeof(answer.value) when 'object' then answer.value else '{}'::jsonb end
+              ) as grid_row,
+              jsonb_array_elements_text(
+                case jsonb_typeof(grid_row.value)
+                  when 'array' then grid_row.value
+                  else jsonb_build_array(grid_row.value)
+                end
+              ) as pick
+            where ${where} and answer.key in ${fieldIds.grid}
+            group by grouping sets ((answer.key, grid_row.key, pick.value), (answer.key, grid_row.key))
+          `)
+        : null,
+      fieldIds.scale.length
+        ? db.execute<{ field_id: string; value: number; picks: number }>(sql`
+            select answer.key as field_id, (answer.value)::int as value,
+              count(*)::int as picks
+            from ${eventRegistration}, jsonb_each(${eventRegistration.answers}) as answer
+            where ${where} and answer.key in ${fieldIds.scale}
+              and jsonb_typeof(answer.value) = 'number'
+            group by answer.key, answer.value
+          `)
+        : null,
+    ]);
+  return {
+    registrations: registrations.rows[0]?.value ?? 0,
+    picks: picks?.rows ?? [],
+    answered: answered?.rows ?? [],
+    gridPicks: gridPicks?.rows ?? [],
+    scalePicks: scalePicks?.rows ?? [],
+  };
 }

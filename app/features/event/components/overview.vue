@@ -10,7 +10,11 @@ import {
   PointElement,
   CategoryScale,
 } from 'chart.js';
-import type { EventDetailOverview } from '~~/shared/contracts/event';
+import type {
+  EventDetailOverview,
+  EventQuestionStats,
+  EventQuestionStatsQuery,
+} from '~~/shared/contracts/event';
 import { lineChartOptions, lineSeries } from '~/utils/line-chart';
 
 ChartJS.register(
@@ -27,8 +31,65 @@ const props = defineProps<{
   data: EventDetailOverview;
   /** Online events count joins in place of check-ins. */
   isOnline?: boolean;
+  /** Only for organizers of an event with choice, grid or scale questions. */
+  questionStats?: EventQuestionStats;
+  labels?: { id: string; name: string }[];
 }>();
 
+const filters = defineModel<EventQuestionStatsQuery>('filters', {
+  default: () => ({ status: 'active' }),
+});
+
+// Selects can't hold an empty value, so "no filter" is `all`.
+const ALL = 'all';
+function filterModel<Key extends 'source' | 'labelId' | 'membership'>(
+  key: Key
+) {
+  return computed({
+    get: () => filters.value[key] ?? ALL,
+    set: (value: string) => {
+      filters.value = {
+        ...filters.value,
+        [key]: value === ALL ? undefined : value,
+      };
+    },
+  });
+}
+const status = computed({
+  get: () => filters.value.status,
+  set: (value) => {
+    filters.value = { ...filters.value, status: value };
+  },
+});
+const source = filterModel('source');
+const labelId = filterModel('labelId');
+const membership = filterModel('membership');
+
+const statusItems = computed(() => [
+  { label: 'All except declined', value: 'active' },
+  { label: 'Registered', value: 'registered' },
+  { label: props.isOnline ? 'Joined' : 'Checked in', value: 'checked_in' },
+  { label: 'Pending approval', value: 'pending' },
+  { label: 'Waitlisted', value: 'waitlisted' },
+  { label: 'Declined', value: 'declined' },
+]);
+const sourceItems = [
+  { label: 'All sources', value: ALL },
+  { label: 'Online', value: 'online' },
+  { label: 'Walk-in', value: 'walk_in' },
+];
+const labelItems = computed(() => [
+  { label: 'All labels', value: ALL },
+  ...(props.labels ?? []).map((label) => ({
+    label: label.name,
+    value: label.id,
+  })),
+]);
+const membershipItems = [
+  { label: 'Everyone', value: ALL },
+  { label: 'Community members', value: 'member' },
+  { label: 'Not members', value: 'guest' },
+];
 const metrics = computed(() => [
   { label: 'Registrations', value: props.data.registrations },
   {
@@ -103,5 +164,93 @@ const chartOptions = computed(() =>
         />
       </div>
     </div>
+
+    <section v-if="questionStats" class="flex flex-col gap-4">
+      <div
+        class="flex flex-col gap-4 rounded-lg bg-surface p-6 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div class="space-y-1">
+          <h2
+            class="text-xl font-medium tracking-[0.125rem] uppercase text-ink"
+          >
+            Answers
+          </h2>
+          <p class="text-sm text-subtle">
+            {{ questionStats.registrations }}
+            {{
+              questionStats.registrations === 1
+                ? 'registration'
+                : 'registrations'
+            }}
+            match these&nbsp;filters
+          </p>
+        </div>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:w-auto">
+          <USelect
+            v-model="status"
+            :items="statusItems"
+            value-key="value"
+            leading-icon="i-lucide-circle-check"
+            aria-label="Filter by status"
+            class="lg:w-52"
+            :ui="filterSelectUi"
+          />
+          <USelect
+            v-model="source"
+            :items="sourceItems"
+            value-key="value"
+            leading-icon="i-lucide-door-open"
+            aria-label="Filter by source"
+            class="lg:w-40"
+            :ui="filterSelectUi"
+          />
+          <USelect
+            v-model="labelId"
+            :items="labelItems"
+            value-key="value"
+            leading-icon="i-lucide-tag"
+            aria-label="Filter by label"
+            class="lg:w-40"
+            :ui="filterSelectUi"
+          />
+          <USelect
+            v-model="membership"
+            :items="membershipItems"
+            value-key="value"
+            leading-icon="i-lucide-users"
+            aria-label="Filter by membership"
+            class="lg:w-52"
+            :ui="filterSelectUi"
+          />
+        </div>
+      </div>
+
+      <div
+        v-if="questionStats.choices.length"
+        class="grid grid-cols-1 gap-4 lg:grid-cols-2"
+      >
+        <FormChoiceInsight
+          v-for="choice in questionStats.choices"
+          :key="choice.fieldId"
+          :choice="choice"
+          unit="answer"
+        />
+      </div>
+      <FormGridInsight
+        v-for="grid in questionStats.grids"
+        :key="grid.fieldId"
+        :grid="grid"
+      />
+      <div
+        v-if="questionStats.scales.length"
+        class="grid grid-cols-1 gap-4 lg:grid-cols-2"
+      >
+        <FormScaleInsight
+          v-for="scale in questionStats.scales"
+          :key="scale.fieldId"
+          :scale="scale"
+        />
+      </div>
+    </section>
   </div>
 </template>

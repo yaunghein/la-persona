@@ -74,11 +74,6 @@ const funnel = computed(() =>
     count: props.stats.statusCounts[status],
   }))
 );
-
-function leadingOption(choice: OpportunityStats['choices'][number]) {
-  const peak = Math.max(0, ...choice.options.map((option) => option.count));
-  return peak ? choice.options.find((option) => option.count === peak) : null;
-}
 </script>
 
 <template>
@@ -160,48 +155,12 @@ function leadingOption(choice: OpportunityStats['choices'][number]) {
       v-if="stats.choices.length"
       class="grid grid-cols-1 gap-4 lg:grid-cols-2"
     >
-      <section
+      <FormChoiceInsight
         v-for="choice in stats.choices"
         :key="choice.fieldId"
-        class="flex flex-col gap-5 rounded-lg bg-surface p-6"
-      >
-        <div class="space-y-1">
-          <h3 class="text-base font-medium text-ink">{{ choice.label }}</h3>
-          <p class="text-sm text-subtle">
-            <template v-if="leadingOption(choice)">
-              Most picked: {{ leadingOption(choice)!.label }} •
-            </template>
-            {{ choice.answered }}
-            {{ choice.answered === 1 ? 'answer' : 'answers' }}
-          </p>
-        </div>
-        <ul class="flex flex-col gap-2">
-          <li
-            v-for="option in choice.options"
-            :key="option.id"
-            class="relative flex h-10 items-center justify-between gap-4 overflow-hidden rounded-md bg-ink/3 px-3 text-sm"
-          >
-            <div
-              class="absolute inset-y-0 left-0 rounded-md motion-safe:transition-[width] motion-safe:duration-500"
-              :class="
-                option.id === leadingOption(choice)?.id
-                  ? 'bg-ink/25'
-                  : 'bg-ink/8'
-              "
-              :style="{ width: `${percent(option.count, choice.answered)}%` }"
-            />
-            <span class="relative min-w-0 truncate text-ink">
-              {{ option.label }}
-            </span>
-            <span class="relative shrink-0 text-subtle tabular-nums">
-              <span class="font-medium text-ink">
-                {{ percent(option.count, choice.answered) }}%
-              </span>
-              • {{ option.count }}
-            </span>
-          </li>
-        </ul>
-      </section>
+        :choice="choice"
+        unit="answer"
+      />
     </div>
 
     <FormGridInsight
@@ -209,5 +168,16 @@ function leadingOption(choice: OpportunityStats['choices'][number]) {
       :key="grid.fieldId"
       :grid="grid"
     />
+
+    <div
+      v-if="stats.scales.length"
+      class="grid grid-cols-1 gap-4 lg:grid-cols-2"
+    >
+      <FormScaleInsight
+        v-for="scale in stats.scales"
+        :key="scale.fieldId"
+        :scale="scale"
+      />
+    </div>
   </div>
 </template>

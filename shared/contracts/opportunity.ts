@@ -374,6 +374,7 @@ export type OpportunityStats = {
   trend: { labels: string[]; applications: number[]; views: number[] };
   choices: FormStats['choices'];
   grids: FormStats['grids'];
+  scales: FormStats['scales'];
 };
 
 export type OpportunityOrganizer = { userId: string; name: string };
