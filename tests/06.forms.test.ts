@@ -411,7 +411,12 @@ test.describe('Part 6.2: Visitor submits', () => {
     await gotoHydrated(page, `/f/${form.sourceId}`);
     await page.getByLabel('Name').fill('Aye Aye');
     await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Design').check();
+    // The radio is visually hidden under its chip, so click the chip as a visitor does.
+    await page
+      .getByRole('radiogroup', { name: 'Interest' })
+      .getByText('Design', { exact: true })
+      .click();
+    await expect(page.getByLabel('Design')).toBeChecked();
     // The test site key passes on its own; submitting before that only scrolls to it.
     await expect(
       page.locator('input[name="cf-turnstile-response"]')
@@ -732,6 +737,11 @@ test.describe('Part 6.2: Visitor submits', () => {
 
     // Steps 1–2: a required row left empty blocks the submit.
     const page = await (await world.anonymous()).newPage();
+    const submissions: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().includes('/submissions'))
+        submissions.push(request.url());
+    });
     await gotoHydrated(page, `/f/${form.sourceId}`);
     await page.getByLabel('Name').fill('Aye Aye');
     await page.getByLabel('Email').fill(uniqueEmail('grid'));
@@ -747,7 +757,15 @@ test.describe('Part 6.2: Visitor submits', () => {
     await expect(
       page.getByText('Please choose an answer for each row.')
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Submit' })).toBeDisabled();
+    // With the bot check passed, only the answer check can stop this submit.
+    await expect(
+      page.locator('input[name="cf-turnstile-response"]')
+    ).not.toHaveValue('', { timeout: 15_000 });
+    await page.getByRole('button', { name: 'Submit' }).click();
+    await expect(
+      page.getByText('Please choose an answer for each row.')
+    ).toBeVisible();
+    await expect(page.getByText('Thank you!')).toBeHidden();
 
     // Step 3: unticking a row's last box leaves the row unanswered.
     await cell('Venue', 'Bad').check();
@@ -764,6 +782,8 @@ test.describe('Part 6.2: Visitor submits', () => {
     ).not.toHaveValue('', { timeout: 15_000 });
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByText('Thank you!')).toBeVisible();
+    // The blocked submit in step 2 sent nothing.
+    expect(submissions).toHaveLength(1);
 
     const [row] = await sql(
       `select answers from form_submission where form_id = $1`,
