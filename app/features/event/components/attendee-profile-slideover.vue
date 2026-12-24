@@ -10,6 +10,7 @@ import {
 } from '~~/shared/contracts/form';
 import { formatDateLabel, formatTimeLabel } from '~~/shared/utils/datetime';
 import { internationalPhone } from '~~/shared/utils/phone';
+import { groupBySection } from '~/features/form/utils/form-answers';
 
 defineOptions({ name: 'CommunityEventAttendeeProfileSlideover' });
 
@@ -81,11 +82,16 @@ const sections = computed(() => {
     });
   }
 
-  const answers: ProfileRow[] = visibleFormFields(props.fields).map(
-    (field) => ({
-      label: field.label,
-      value: formatFormAnswer(field, attendee.answers[field.id]) || '—',
-      stacked: true,
+  const answers = groupBySection(visibleFormFields(props.fields)).map(
+    (group) => ({
+      title: group.heading ?? 'Registration Answers',
+      rows: group.fields.map(
+        (field): ProfileRow => ({
+          label: field.label,
+          value: formatFormAnswer(field, attendee.answers[field.id]) || '—',
+          stacked: true,
+        })
+      ),
     })
   );
 
@@ -122,9 +128,7 @@ const sections = computed(() => {
 
   return [
     { title: 'Event Registration', rows: registration },
-    ...(answers.length
-      ? [{ title: 'Registration Answers', rows: answers }]
-      : []),
+    ...answers.filter((group) => group.rows.length),
     person,
   ];
 });
@@ -262,7 +266,10 @@ function onViewPersona() {
           </div>
         </div>
 
-        <section v-for="section in sections" :key="section.title">
+        <section
+          v-for="(section, sectionIndex) in sections"
+          :key="sectionIndex"
+        >
           <h3 class="pb-3 text-sm font-medium text-ink">
             {{ section.title }}
           </h3>

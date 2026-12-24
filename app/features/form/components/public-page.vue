@@ -10,6 +10,7 @@ import {
 } from '~~/shared/contracts/form';
 import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 import {
+  revealField,
   withoutRemovedPicks,
   type FormAnswerValue,
 } from '~/features/form/utils/form-answers';
@@ -48,9 +49,18 @@ const turnstileToken = ref<string | null>(null);
 const turnstileWidget = ref<{ reset: () => void }>();
 
 const fields = computed(() => form.value?.fields ?? []);
-const hasAnswerErrors = computed(
-  () => Object.keys(formAnswerErrors(fields.value, answers.value)).length > 0
-);
+const {
+  sections,
+  index: sectionIndex,
+  current: currentSection,
+  isFirst,
+  isLast,
+  progress,
+  goTo,
+  next,
+  showField,
+} = useFormSections(fields, { topId: 'lead-form' });
+const sectionKey = computed(() => `lp-form-section:${sourceId.value}`);
 // Companies are white-label; communities carry our badge.
 const isCompany = computed(
   () => form.value?.organization.type === ORGANIZATION_TYPES.COMPANY
@@ -80,6 +90,14 @@ onMounted(() => {
     if (saved[field.id] !== undefined)
       answers.value[field.id] = withoutRemovedPicks(field, saved[field.id]);
   }
+  try {
+    sectionIndex.value = Math.min(
+      Number(sessionStorage.getItem(sectionKey.value)) || 0,
+      sections.value.length - 1
+    );
+  } catch {
+    // Storage off: start at the first section.
+  }
 
   $fetch(`/api/public/form-sources/${sourceId.value}/views` as string, {
     method: 'POST',
@@ -97,6 +115,14 @@ watch(
   },
   { deep: true }
 );
+
+watch(sectionIndex, (value) => {
+  try {
+    sessionStorage.setItem(sectionKey.value, String(value));
+  } catch {
+    // Storage off: a refresh starts at the first section.
+  }
+});
 
 async function uploadFile(field: FormField, file: File) {
   const contentType = FORM_FILE_CONTENT_TYPES.find(
@@ -143,18 +169,25 @@ function removeFile(field: FormField) {
   answers.value[field.id] = undefined;
 }
 
-function scrollToFirstError() {
+async function scrollToFirstError() {
   const firstId = fields.value.find((field) => fieldErrors.value[field.id])?.id;
   if (!firstId) return;
-  document.getElementById(`field-${firstId}`)?.scrollIntoView({
-    behavior: 'smooth',
-    block: 'center',
-  });
+  showField(firstId);
+  await nextTick();
+  revealField(firstId);
 }
 
 async function submit() {
   if (!form.value || isSubmitting.value || uploadingFieldIds.value.length)
     return;
+  if (!isLast.value) {
+    const sectionErrors = next(formAnswerErrors(fields.value, answers.value));
+    if (sectionErrors) {
+      fieldErrors.value = sectionErrors;
+      scrollToFirstError();
+    }
+    return;
+  }
   fieldErrors.value = formAnswerErrors(fields.value, answers.value);
   if (Object.keys(fieldErrors.value).length) {
     scrollToFirstError();
@@ -189,6 +222,7 @@ async function submit() {
     );
     try {
       sessionStorage.removeItem(storageKey.value);
+      sessionStorage.removeItem(sectionKey.value);
     } catch {
       // Nothing to clean up when storage is off.
     }
@@ -356,7 +390,7 @@ function reloadPage() {
               />
             </div>
 
-            <header class="flex flex-col gap-6">
+            <header v-if="isFirst" class="flex flex-col gap-6">
               <UiSkeletonImage
                 v-if="form.imageUrl"
                 :src="form.imageUrl"
@@ -410,8 +444,10 @@ function reloadPage() {
             </header>
 
             <FormAnswerFields
+              :key="sectionIndex"
               v-model="answers"
-              :fields="fields"
+              :fields="currentSection.fields"
+              :section="isFirst ? undefined : currentSection"
               :errors="fieldErrors"
               :uploading-field-ids="uploadingFieldIds"
               @upload="uploadFile"
@@ -426,15 +462,29 @@ function reloadPage() {
             />
 
             <div class="mt-4 flex flex-col items-center gap-5">
+              <FormProgressBar
+                v-if="sections.length > 1"
+                :value="progress"
+                :label="`Page ${sectionIndex + 1} of ${sections.length}`"
+                :submitting="isSubmitting"
+              />
               <UButton
                 type="submit"
-                :label="form.submitLabel || 'Submit'"
+                :label="isLast ? form.submitLabel || 'Submit' : 'Next'"
                 color="neutral"
                 block
                 :loading="isSubmitting"
-                :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
+                :disabled="uploadingFieldIds.length > 0"
                 class="h-12 cursor-pointer justify-center rounded-full border-[0.5px] border-ink/10 bg-ink px-5 text-sm font-bold text-ink-inverse hover:bg-ink/90"
               />
+              <button
+                v-if="!isFirst"
+                type="button"
+                class="cursor-pointer text-sm font-medium text-ink underline underline-offset-4 hover:text-ink/80"
+                @click="goTo(sectionIndex - 1)"
+              >
+                Back
+              </button>
               <UiPoweredByLaPersona v-if="!isCompany" />
             </div>
           </form>

@@ -5,6 +5,7 @@ import {
   isGridField,
   type FormField,
   type FormGridAnswer,
+  type FormSection,
 } from '~~/shared/contracts/form';
 import {
   formAnswerErrors,
@@ -21,6 +22,8 @@ const props = defineProps<{
   /** Errors from a submit; they win over the live checks below. */
   errors: Record<string, string>;
   uploadingFieldIds: string[];
+  /** Heading of the section these questions belong to, after the first. */
+  section?: FormSection;
 }>();
 
 const answers = defineModel<Record<string, FormAnswerValue>>({
@@ -85,11 +88,30 @@ const touchedIds = ref(new Set<string>());
 const liveErrors = computed(() =>
   formAnswerErrors(props.fields, answers.value)
 );
+// A submit's error stays until that answer changes; from then on the live
+// check decides, so a fixed answer drops its message right away.
+const answersAtError = ref<Record<string, string>>({});
+watch(
+  () => props.errors,
+  (errors) => {
+    answersAtError.value = Object.fromEntries(
+      Object.keys(errors).map((id) => [id, JSON.stringify(answers.value[id])])
+    );
+    for (const id of Object.keys(errors)) touchedIds.value.add(id);
+  },
+  { deep: true, immediate: true }
+);
 function fieldError(field: FormField) {
-  return (
-    props.errors[field.id] ??
-    (touchedIds.value.has(field.id) ? liveErrors.value[field.id] : undefined)
-  );
+  const submitted = props.errors[field.id];
+  if (
+    submitted &&
+    JSON.stringify(answers.value[field.id]) === answersAtError.value[field.id]
+  ) {
+    return submitted;
+  }
+  return touchedIds.value.has(field.id)
+    ? liveErrors.value[field.id]
+    : undefined;
 }
 function touch(field: FormField, event: FocusEvent) {
   const wrapper = event.currentTarget as HTMLElement;
@@ -113,6 +135,25 @@ function onFileChange(field: FormField, event: Event) {
 
 <template>
   <div class="flex flex-col gap-8">
+    <div
+      v-if="section && (section.title || section.description)"
+      class="flex flex-col gap-2"
+    >
+      <h2
+        v-if="section.title"
+        :lang="textLang(section.title)"
+        class="text-xl leading-tight font-medium text-ink sm:text-2xl"
+      >
+        {{ section.title }}
+      </h2>
+      <p
+        v-if="section.description"
+        :lang="textLang(section.description)"
+        class="text-sm leading-normal whitespace-pre-line text-subtle sm:text-base"
+      >
+        {{ section.description }}
+      </p>
+    </div>
     <UFormField
       v-for="field in fields"
       :id="`field-${field.id}`"

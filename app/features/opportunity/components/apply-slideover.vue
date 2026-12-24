@@ -12,6 +12,7 @@ import type {
 } from '~~/shared/contracts/opportunity';
 import { DEFAULT_PHONE_COUNTRY_CODE } from '~~/shared/utils/phone';
 import {
+  revealField,
   withoutRemovedPicks,
   type FormAnswerValue,
 } from '~/features/form/utils/form-answers';
@@ -34,9 +35,17 @@ const uploadingFieldIds = ref<string[]>([]);
 const isStale = ref(false);
 
 const fields = computed(() => visibleFormFields(props.opportunity.fields));
-const hasAnswerErrors = computed(
-  () => Object.keys(formAnswerErrors(fields.value, answers.value)).length > 0
-);
+const {
+  sections,
+  index: sectionIndex,
+  current: currentSection,
+  isFirst,
+  isLast,
+  progress,
+  goTo,
+  next,
+  showField,
+} = useFormSections(fields, { topId: 'opportunity-apply-form' });
 const isEdit = computed(() => !!props.application);
 const { mutateAsync: apply, isPending: isApplying } = useApplyMutation(
   () => props.opportunity.id
@@ -68,6 +77,7 @@ watch(open, (isOpen) => {
   if (!isOpen) return;
   fieldErrors.value = {};
   isStale.value = false;
+  sectionIndex.value = 0;
   answers.value = Object.fromEntries(
     fields.value.map((field) => [field.id, toEditable(field)])
   );
@@ -111,10 +121,29 @@ function removeFile(field: FormField) {
   answers.value[field.id] = undefined;
 }
 
+async function showFirstError() {
+  const firstId = fields.value.find((field) => fieldErrors.value[field.id])?.id;
+  if (!firstId) return;
+  showField(firstId);
+  await nextTick();
+  revealField(firstId);
+}
+
 async function submit() {
   if (uploadingFieldIds.value.length) return;
+  if (!isLast.value) {
+    const sectionErrors = next(formAnswerErrors(fields.value, answers.value));
+    if (sectionErrors) {
+      fieldErrors.value = sectionErrors;
+      showFirstError();
+    }
+    return;
+  }
   fieldErrors.value = formAnswerErrors(fields.value, answers.value);
-  if (Object.keys(fieldErrors.value).length) return;
+  if (Object.keys(fieldErrors.value).length) {
+    showFirstError();
+    return;
+  }
 
   const request = {
     answers: Object.fromEntries(
@@ -150,6 +179,7 @@ async function submit() {
           detail.message,
         ])
       );
+      showFirstError();
     } else {
       toast.add({
         title: isEdit.value
@@ -206,7 +236,7 @@ function reloadPage() {
           />
         </div>
 
-        <div class="space-y-2">
+        <div v-if="isFirst" class="space-y-2">
           <p class="text-xs font-medium tracking-[1.2px] text-subtle uppercase">
             {{ opportunity.companyName || 'Opportunity' }}
           </p>
@@ -224,8 +254,10 @@ function reloadPage() {
 
         <FormAnswerFields
           v-if="fields.length"
+          :key="sectionIndex"
           v-model="answers"
-          :fields="fields"
+          :fields="currentSection.fields"
+          :section="isFirst ? undefined : currentSection"
           :errors="fieldErrors"
           :uploading-field-ids="uploadingFieldIds"
           @upload="uploadFile"
@@ -237,17 +269,39 @@ function reloadPage() {
         </p>
 
         <div class="flex w-full flex-col gap-3">
+          <FormProgressBar
+            v-if="sections.length > 1"
+            :value="progress"
+            :label="`Page ${sectionIndex + 1} of ${sections.length}`"
+            :submitting="isApplying || isUpdating"
+          />
           <UButton
             type="submit"
-            :label="isEdit ? 'Save My Answers' : 'Send My Application'"
-            :leading-icon="isEdit ? 'i-lucide-check' : 'i-lucide-send'"
+            :label="
+              !isLast
+                ? 'Next'
+                : isEdit
+                  ? 'Save My Answers'
+                  : 'Send My Application'
+            "
+            :leading-icon="
+              !isLast ? undefined : isEdit ? 'i-lucide-check' : 'i-lucide-send'
+            "
             color="neutral"
             block
             :loading="isApplying || isUpdating"
-            :disabled="uploadingFieldIds.length > 0 || hasAnswerErrors"
+            :disabled="uploadingFieldIds.length > 0"
             class="h-12 cursor-pointer justify-center rounded-full border-[0.5px] border-ink/10 bg-ink px-5 text-sm font-bold text-ink-inverse hover:bg-ink/90"
           />
-          <p class="text-center text-xs text-subtle">
+          <button
+            v-if="!isFirst"
+            type="button"
+            class="mx-auto cursor-pointer text-sm font-medium text-ink underline underline-offset-4 hover:text-ink/80"
+            @click="goTo(sectionIndex - 1)"
+          >
+            Back
+          </button>
+          <p v-if="isLast" class="text-center text-xs text-subtle">
             No pressure: you can change your answers until the organizer opens
             your&nbsp;application.
           </p>

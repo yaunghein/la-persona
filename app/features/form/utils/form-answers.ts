@@ -1,6 +1,7 @@
 import {
   formatFormAnswer,
   isGridField,
+  visibleFormFields,
   visibleFieldRows,
   type FormAnswerSummary,
   type FormField,
@@ -200,4 +201,39 @@ export function fileAnswerSummary(
   return field.type === 'file' && answer
     ? (answer as FormFileAnswerSummary)
     : null;
+}
+
+/**
+ * Questions grouped by the section they appear in, for answer views. The
+ * first group has no heading; untitled sections read "Section N", numbered
+ * as visitors saw them. Removed questions stay where they are in the list.
+ */
+export function groupBySection<Field extends FormField>(fields: Field[]) {
+  const firstVisibleId = visibleFormFields(fields)[0]?.id;
+  let number = 1;
+  return fields.reduce<{ heading: string | null; fields: Field[] }[]>(
+    (groups, field) => {
+      if (field.section && !field.hiddenAt && field.id !== firstVisibleId) {
+        number += 1;
+        groups.push({
+          heading: field.section.title || `Section ${number}`,
+          fields: [field],
+        });
+      } else {
+        groups.at(-1)!.fields.push(field);
+      }
+      return groups;
+    },
+    [{ heading: null, fields: [] }]
+  );
+}
+
+/** Scrolls a question (`field-<id>`) into view and puts the cursor in its first input. */
+export function revealField(id: string) {
+  const element = document.getElementById(`field-${id}`);
+  if (!element) return;
+  element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  element
+    .querySelector<HTMLElement>('input:not([type=hidden]), textarea, button')
+    ?.focus({ preventScroll: true });
 }

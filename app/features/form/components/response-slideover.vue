@@ -7,6 +7,7 @@ import {
   type FormGridAnswer,
   type FormSubmissionRow,
 } from '~~/shared/contracts/form';
+import { groupBySection } from '~/features/form/utils/form-answers';
 
 // Everything one visitor sent, with grids laid out row by row.
 const props = defineProps<{
@@ -80,67 +81,83 @@ function gridRows(field: FormField) {
 
         <section>
           <h3 class="pb-3 text-sm font-medium text-ink">Answers</h3>
-          <dl class="flex flex-col gap-5 px-4">
-            <div
-              v-for="field in shownFields"
-              :key="field.id"
-              class="flex flex-col gap-1.5"
+          <template
+            v-for="(group, groupIndex) in groupBySection(shownFields)"
+            :key="groupIndex"
+          >
+            <h4
+              v-if="group.heading"
+              :lang="textLang(group.heading)"
+              class="px-4 pt-4 pb-2 text-xs font-medium tracking-[1.2px] text-subtle uppercase"
             >
-              <dt :lang="textLang(field.label)" class="text-sm text-subtle">
-                {{ field.label }}
-                <span v-if="field.hiddenAt">(deleted)</span>
-              </dt>
-              <dd class="text-sm text-ink">
-                <button
-                  v-if="fileAnswerSummary(submission?.answers, field)"
-                  type="button"
-                  class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
-                  @click="emit('open-file', submission.id, field.id)"
-                >
-                  <UIcon name="i-lucide-paperclip" class="size-3.5 shrink-0" />
-                  <span class="truncate">{{
-                    fileAnswerSummary(submission?.answers, field)!.name
-                  }}</span>
-                </button>
-                <ul
-                  v-else-if="isGridField(field.type)"
-                  class="mt-1 flex flex-col divide-y divide-line rounded-md bg-ink/3"
-                >
-                  <li
-                    v-for="row in gridRows(field)"
-                    :key="row.id"
-                    class="flex items-start justify-between gap-4 px-3 py-2.5"
+              {{ group.heading }}
+            </h4>
+            <dl class="flex flex-col gap-5 px-4">
+              <div
+                v-for="field in group.fields"
+                :key="field.id"
+                class="flex flex-col gap-1.5"
+              >
+                <dt :lang="textLang(field.label)" class="text-sm text-subtle">
+                  {{ field.label }}
+                  <span v-if="field.hiddenAt">(deleted)</span>
+                </dt>
+                <dd class="text-sm text-ink">
+                  <button
+                    v-if="fileAnswerSummary(submission?.answers, field)"
+                    type="button"
+                    class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
+                    @click="emit('open-file', submission.id, field.id)"
                   >
-                    <span
-                      :lang="textLang(row.label)"
-                      class="min-w-0 break-words text-subtle"
+                    <UIcon
+                      name="i-lucide-paperclip"
+                      class="size-3.5 shrink-0"
+                    />
+                    <span class="truncate">{{
+                      fileAnswerSummary(submission?.answers, field)!.name
+                    }}</span>
+                  </button>
+                  <ul
+                    v-else-if="isGridField(field.type)"
+                    class="mt-1 flex flex-col divide-y divide-line rounded-md bg-ink/3"
+                  >
+                    <li
+                      v-for="row in gridRows(field)"
+                      :key="row.id"
+                      class="flex items-start justify-between gap-4 px-3 py-2.5"
                     >
-                      {{ row.label }}
-                    </span>
-                    <span
-                      :lang="textLang(row.answer)"
-                      class="text-right font-medium break-words"
-                      :class="row.answer ? 'text-ink' : 'text-subtle'"
-                    >
-                      {{ row.answer || '—' }}
-                    </span>
-                  </li>
-                </ul>
-                <span
-                  v-else
-                  :lang="
-                    textLang(
-                      formatFormAnswer(field, submission.answers[field.id])
-                    )
-                  "
-                  class="break-words whitespace-pre-line"
-                  >{{
-                    formatFormAnswer(field, submission.answers[field.id]) || '—'
-                  }}</span
-                >
-              </dd>
-            </div>
-          </dl>
+                      <span
+                        :lang="textLang(row.label)"
+                        class="min-w-0 break-words text-subtle"
+                      >
+                        {{ row.label }}
+                      </span>
+                      <span
+                        :lang="textLang(row.answer)"
+                        class="text-right font-medium break-words"
+                        :class="row.answer ? 'text-ink' : 'text-subtle'"
+                      >
+                        {{ row.answer || '—' }}
+                      </span>
+                    </li>
+                  </ul>
+                  <span
+                    v-else
+                    :lang="
+                      textLang(
+                        formatFormAnswer(field, submission.answers[field.id])
+                      )
+                    "
+                    class="break-words whitespace-pre-line"
+                    >{{
+                      formatFormAnswer(field, submission.answers[field.id]) ||
+                      '—'
+                    }}</span
+                  >
+                </dd>
+              </div>
+            </dl>
+          </template>
         </section>
       </div>
     </template>

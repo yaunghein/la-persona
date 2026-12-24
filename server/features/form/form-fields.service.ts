@@ -130,6 +130,14 @@ export function mergeFields(
             },
           }
         : {}),
+      ...(field.section
+        ? {
+            section: {
+              title: field.section.title ?? '',
+              description: field.section.description ?? '',
+            },
+          }
+        : {}),
       hiddenAt: null,
     };
   });

@@ -11,6 +11,7 @@ import {
   type ApplicationStatus,
   type MyApplication,
 } from '~~/shared/contracts/opportunity';
+import { groupBySection } from '~/features/form/utils/form-answers';
 
 // The member's own application: where it stands, the interview, their answers.
 const props = defineProps<{
@@ -278,31 +279,43 @@ const interview = computed(() => props.application.interview);
           @click="emit('edit')"
         />
       </div>
-      <dl class="flex flex-col">
-        <div
-          v-for="field in answeredFields"
-          :key="field.id"
-          class="flex flex-col gap-1 border-b border-line py-3 last:border-0"
+      <template
+        v-for="(group, groupIndex) in groupBySection(answeredFields)"
+        :key="groupIndex"
+      >
+        <h4
+          v-if="group.heading"
+          :lang="textLang(group.heading)"
+          class="pt-4 pb-2 text-xs font-medium tracking-[1.2px] text-subtle uppercase"
         >
-          <dt class="text-xs text-subtle">{{ field.label }}</dt>
-          <dd class="text-sm text-ink">
-            <button
-              v-if="fileAnswerSummary(application.answers, field)"
-              type="button"
-              class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
-              @click="emit('open-file', field.id)"
-            >
-              <UIcon name="i-lucide-paperclip" class="size-3.5 shrink-0" />
-              <span class="truncate">{{
-                fileAnswerSummary(application.answers, field)!.name
+          {{ group.heading }}
+        </h4>
+        <dl class="flex flex-col">
+          <div
+            v-for="field in group.fields"
+            :key="field.id"
+            class="flex flex-col gap-1 border-b border-line py-3 last:border-0"
+          >
+            <dt class="text-xs text-subtle">{{ field.label }}</dt>
+            <dd class="text-sm text-ink">
+              <button
+                v-if="fileAnswerSummary(application.answers, field)"
+                type="button"
+                class="inline-flex max-w-60 cursor-pointer items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-medium text-ink hover:bg-ink/15"
+                @click="emit('open-file', field.id)"
+              >
+                <UIcon name="i-lucide-paperclip" class="size-3.5 shrink-0" />
+                <span class="truncate">{{
+                  fileAnswerSummary(application.answers, field)!.name
+                }}</span>
+              </button>
+              <span v-else class="whitespace-pre-line">{{
+                formatFormAnswer(field, application.answers[field.id])
               }}</span>
-            </button>
-            <span v-else class="whitespace-pre-line">{{
-              formatFormAnswer(field, application.answers[field.id])
-            }}</span>
-          </dd>
-        </div>
-      </dl>
+            </dd>
+          </div>
+        </dl>
+      </template>
     </section>
   </div>
 </template>

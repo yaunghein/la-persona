@@ -5,6 +5,7 @@ import {
 } from '~/features/event/utils/event-form-draft';
 import type { FormField } from '~~/shared/contracts/form';
 import {
+  revealField,
   withoutRemovedPicks,
   type FormAnswerValue,
 } from '~/features/form/utils/form-answers';
@@ -65,6 +66,22 @@ const step = defineModel<'form' | 'community' | 'sent'>('step', {
   required: true,
 });
 const sentAt = ref(0);
+// A fixed name or email drops its message; question answers do the same in FormAnswerFields.
+watch(name, () => delete fieldErrors.value.name);
+watch(email, () => delete fieldErrors.value.email);
+const {
+  sections,
+  index: sectionIndex,
+  current: currentSection,
+  isFirst,
+  isLast,
+  progress,
+  goTo,
+  next,
+  showField,
+} = useFormSections(() => props.event.fields, {
+  topId: 'event-registration-form',
+});
 
 const submitLabel = computed(() => {
   if (props.isWalkIn) return 'Register as Walk-in';
@@ -93,6 +110,7 @@ onMounted(() => {
       email?: string;
       answers?: Record<string, FormAnswerValue>;
       sentAt?: number;
+      section?: number;
     };
     if (saved.name) name.value = saved.name;
     if (saved.email && !props.account) email.value = saved.email;
@@ -105,6 +123,9 @@ onMounted(() => {
       }
     }
     if (saved.sentAt) sentAt.value = saved.sentAt;
+    if (saved.section) {
+      sectionIndex.value = Math.min(saved.section, sections.value.length - 1);
+    }
   } catch {
     // A corrupt or unreadable saved draft just starts the form empty.
   }
@@ -118,7 +139,7 @@ onMounted(() => {
 });
 
 watch(
-  [name, email, answers, sentAt],
+  [name, email, answers, sentAt, sectionIndex],
   () => {
     try {
       sessionStorage.setItem(
@@ -128,6 +149,7 @@ watch(
           email: email.value,
           answers: answers.value,
           sentAt: sentAt.value,
+          section: sectionIndex.value,
         })
       );
     } catch {
@@ -149,17 +171,16 @@ function ownFieldErrors() {
   return errors;
 }
 
-function scrollToFirstError() {
+async function scrollToFirstError() {
   const firstId = [
     'name',
     'email',
     ...props.event.fields.map((f) => f.id),
   ].find((id) => fieldErrors.value[id]);
   if (!firstId) return;
-  document.getElementById(`field-${firstId}`)?.scrollIntoView({
-    behavior: 'smooth',
-    block: 'center',
-  });
+  showField(firstId);
+  await nextTick();
+  revealField(firstId);
 }
 
 function answerPayload() {
@@ -225,6 +246,14 @@ async function sendLink() {
 
 async function submit() {
   if (isSubmitting.value) return;
+  if (!isLast.value) {
+    const sectionErrors = next(ownFieldErrors());
+    if (sectionErrors) {
+      fieldErrors.value = sectionErrors;
+      scrollToFirstError();
+    }
+    return;
+  }
   fieldErrors.value = ownFieldErrors();
   if (Object.keys(fieldErrors.value).length) {
     scrollToFirstError();
@@ -356,7 +385,7 @@ function reloadPage() {
             />
           </div>
 
-          <header class="flex flex-col gap-6">
+          <header v-if="isFirst" class="flex flex-col gap-6">
             <h1
               class="text-[1.75rem] font-medium leading-tight tracking-[0.175rem] uppercase text-ink sm:text-[2rem]"
             >
@@ -368,57 +397,64 @@ function reloadPage() {
           </header>
 
           <section class="flex flex-col gap-8">
-            <UFormField
-              id="field-name"
-              label="Full name"
-              required
-              :error="fieldErrors.name"
-              :ui="formFieldUi"
-            >
-              <UInput
-                v-model="name"
-                autocomplete="name"
-                class="w-full"
-                :ui="inputUi"
-              />
-            </UFormField>
-            <UFormField
-              id="field-email"
-              label="Email address"
-              required
-              :help="
-                account
-                  ? 'The email of the account you’re signed in\u00a0with.'
-                  : 'We’ll send your registration confirmation to this\u00a0email.'
-              "
-              :error="fieldErrors.email"
-              :ui="{
-                ...formFieldUi,
-                help: 'mt-3 text-sm font-medium text-ink/50',
-              }"
-            >
-              <UInput
-                v-model="email"
-                type="email"
-                autocomplete="email"
-                :disabled="!!account"
-                class="w-full"
-                :ui="inputUi"
-              />
-            </UFormField>
+            <template v-if="isFirst">
+              <UFormField
+                id="field-name"
+                label="Full name"
+                required
+                :error="fieldErrors.name"
+                :ui="formFieldUi"
+              >
+                <UInput
+                  v-model="name"
+                  autocomplete="name"
+                  class="w-full"
+                  :ui="inputUi"
+                />
+              </UFormField>
+              <UFormField
+                id="field-email"
+                label="Email address"
+                required
+                :help="
+                  account
+                    ? 'The email of the account you’re signed in\u00a0with.'
+                    : 'We’ll send your registration confirmation to this\u00a0email.'
+                "
+                :error="fieldErrors.email"
+                :ui="{
+                  ...formFieldUi,
+                  help: 'mt-3 text-sm font-medium text-ink/50',
+                }"
+              >
+                <UInput
+                  v-model="email"
+                  type="email"
+                  autocomplete="email"
+                  :disabled="!!account"
+                  class="w-full"
+                  :ui="inputUi"
+                />
+              </UFormField>
+            </template>
 
-            <template v-if="event.fields.length">
-              <hr class="border-line" />
+            <template v-if="currentSection.fields.length">
+              <hr v-if="isFirst" class="border-line" />
               <FormAnswerFields
+                :key="sectionIndex"
                 v-model="answers"
-                :fields="event.fields"
+                :fields="currentSection.fields"
+                :section="isFirst ? undefined : currentSection"
                 :errors="fieldErrors"
                 :uploading-field-ids="[]"
               />
             </template>
           </section>
 
-          <p v-if="!account" class="text-sm leading-normal text-subtle">
+          <p
+            v-if="!account && isLast"
+            class="text-sm leading-normal text-subtle"
+          >
             By creating a La Persona account, you agree to our
             <NuxtLink
               href="/privacy-policy"
@@ -434,9 +470,15 @@ function reloadPage() {
           </p>
 
           <div class="flex flex-col items-center gap-4">
+            <FormProgressBar
+              v-if="sections.length > 1"
+              :value="progress"
+              :label="`Page ${sectionIndex + 1} of ${sections.length}`"
+              :submitting="isSubmitting"
+            />
             <UButton
               type="submit"
-              :label="submitLabel"
+              :label="isLast ? submitLabel : 'Next'"
               color="neutral"
               block
               :loading="isSubmitting"
@@ -445,9 +487,9 @@ function reloadPage() {
             <button
               type="button"
               class="cursor-pointer text-sm font-medium text-ink underline underline-offset-4 hover:text-ink/80"
-              @click="emit('cancel')"
+              @click="isFirst ? emit('cancel') : goTo(sectionIndex - 1)"
             >
-              Cancel
+              {{ isFirst ? 'Cancel' : 'Back' }}
             </button>
           </div>
         </form>

@@ -12,12 +12,14 @@ import {
   type UpdateFormRequest,
 } from '~~/shared/contracts/form';
 
+/** `section` is a builder-only item: on save it becomes the next question's `section`. */
 export type FormFieldKind =
   | `input:${FormInputType}`
-  | Exclude<FormFieldType, 'input'>;
+  | Exclude<FormFieldType, 'input'>
+  | 'section';
 
 type FormDraftOption = { id?: string; key: string; label: string };
-/** One question while it's being edited in the builder. */
+/** One question, or a section (`label` is its title, `helpText` its description), while it's being edited in the builder. */
 export type FormDraftField = {
   id?: string;
   key: string;
@@ -40,6 +42,24 @@ export const defaultFormScale = (): FormScale => ({
   minLabel: '',
   maxLabel: '',
 });
+
+export const isSectionDraft = (field: FormDraftField) =>
+  field.kind === 'section';
+
+export function newSectionDraft(): FormDraftField {
+  return {
+    key: crypto.randomUUID(),
+    kind: 'section',
+    label: '',
+    required: false,
+    helpText: '',
+    placeholder: '',
+    imageKey: null,
+    options: [],
+    rows: [],
+    scale: defaultFormScale(),
+  };
+}
 
 export const FORM_FIELD_KINDS: {
   value: FormFieldKind;
@@ -96,7 +116,26 @@ export function toQuestionDrafts(
   fields: FormField[],
   options: { asCopy?: boolean } = {}
 ): FormDraftField[] {
-  return visibleFormFields(fields).map((field) => ({
+  return visibleFormFields(fields).flatMap((field, index) => {
+    const section =
+      index > 0 && field.section
+        ? [
+            {
+              ...newSectionDraft(),
+              label: field.section.title,
+              helpText: field.section.description,
+            },
+          ]
+        : [];
+    return [...section, toQuestionDraft(field, options)];
+  });
+}
+
+function toQuestionDraft(
+  field: FormField,
+  options: { asCopy?: boolean }
+): FormDraftField {
+  return {
     id: options.asCopy ? undefined : field.id,
     key: options.asCopy ? crypto.randomUUID() : field.id,
     kind:
@@ -119,7 +158,7 @@ export function toQuestionDrafts(
       label: row.label,
     })),
     scale: { ...(field.scale ?? defaultFormScale()) },
-  }));
+  };
 }
 
 /** Questions as the API takes them; new questions and options have no id yet. */
@@ -130,7 +169,16 @@ export function toFieldInputs(drafts: FormDraftField[]): FormFieldInputs {
     items
       .filter((item) => item.label.trim())
       .map((item) => ({ id: item.id, label: item.label.trim() }));
-  return drafts.map((field) => {
+  return drafts.flatMap((field, index) => {
+    if (isSectionDraft(field)) return [];
+    const previous = drafts[index - 1];
+    const section =
+      previous && isSectionDraft(previous)
+        ? {
+            title: previous.label.trim(),
+            description: previous.helpText.trim(),
+          }
+        : null;
     const [type, inputType] = field.kind.split(':') as [
       FormFieldType,
       FormInputType | undefined,
@@ -156,12 +204,25 @@ export function toFieldInputs(drafts: FormDraftField[]): FormFieldInputs {
               maxLabel: field.scale.maxLabel.trim(),
             }
           : undefined,
+      section,
     };
   });
 }
 
 /** The first problem that stops the questions from saving, if any. */
-export function questionDraftsError(drafts: FormDraftField[]) {
+export function questionDraftsError(items: FormDraftField[]) {
+  let sectionNumber = 1;
+  for (const [index, item] of items.entries()) {
+    if (!isSectionDraft(item)) continue;
+    sectionNumber += 1;
+    const next = items[index + 1];
+    if (!next || isSectionDraft(next) || index === 0) {
+      return index === 0
+        ? 'Add a question before the first section.'
+        : `Section ${sectionNumber} needs at least one question.`;
+    }
+  }
+  const drafts = items.filter((item) => !isSectionDraft(item));
   const blank = drafts.findIndex((field) => !field.label.trim());
   if (blank >= 0) return `Question ${blank + 1} needs a question.`;
   const isEmpty = (items: FormDraftOption[]) =>

@@ -9,6 +9,8 @@ import {
   FORM_OPTIONS_MAX,
   FORM_SCALE_LABEL_MAX,
   FORM_SCALE_MAX,
+  FORM_SECTION_DESCRIPTION_MAX,
+  FORM_SECTION_TITLE_MAX,
   type FormTemplate,
 } from '~~/shared/contracts/form';
 import {
@@ -162,8 +164,23 @@ const templateItems = computed<DropdownMenuItem[][]>(() => [
   })),
 ]);
 
+const questionCount = computed(
+  () => fields.value.filter((field) => !isSectionDraft(field)).length
+);
+// Questions and sections are numbered on their own; section 1 is the form's header.
+const numbers = computed(() => {
+  const byKey = new Map<string, number>();
+  let question = 0;
+  let section = 1;
+  for (const field of fields.value) {
+    byKey.set(field.key, isSectionDraft(field) ? ++section : ++question);
+  }
+  return { byKey, sections: section };
+});
+const numberOf = (field: FormDraftField) => numbers.value.byKey.get(field.key);
+
 function hasRoomForQuestion() {
-  if (fields.value.length < FORM_FIELDS_MAX) return true;
+  if (questionCount.value < FORM_FIELDS_MAX) return true;
   toast.add({
     title: `Add up to ${FORM_FIELDS_MAX} questions`,
     color: 'warning',
@@ -239,6 +256,16 @@ function duplicateField(index: number) {
 
 function removeField(index: number) {
   fields.value.splice(index, 1);
+}
+
+function addSection() {
+  const section = newSectionDraft();
+  const openIndex = fields.value.findIndex(
+    (field) => field.key === activeKey.value
+  );
+  if (openIndex >= 0) fields.value.splice(openIndex + 1, 0, section);
+  else fields.value.push(section);
+  activeKey.value = null;
 }
 
 function changeKind(field: FormDraftField, kind: FormFieldKind) {
@@ -331,12 +358,21 @@ async function uploadQuestionImage(event: Event) {
           Questions
         </h2>
         <span class="text-sm tabular-nums text-subtle">
-          {{ fields.length }}/{{ FORM_FIELDS_MAX }}
+          {{ questionCount }}/{{ FORM_FIELDS_MAX }}
         </span>
       </div>
     </div>
 
     <!-- Questions every form of this kind has, shown above the editable ones. -->
+    <div v-if="numbers.sections > 1" class="flex flex-col" aria-hidden="true">
+      <span
+        class="w-fit rounded-t-lg bg-ink px-4 py-2 text-sm font-medium text-ink-inverse"
+      >
+        Section 1 of {{ numbers.sections }}
+      </span>
+      <span class="h-1.5 rounded-tr-lg bg-ink" />
+    </div>
+
     <slot name="fixed" />
 
     <div ref="questionsEl" class="flex flex-col gap-3">
@@ -344,10 +380,14 @@ async function uploadQuestionImage(event: Event) {
         v-for="(field, index) in fields"
         :key="field.key"
         class="sortable-question group relative rounded-lg"
-        :class="[
-          nested ? 'bg-ink/3' : 'bg-surface',
-          activeKey === field.key && 'ring-1 ring-ink/15',
-        ]"
+        :class="
+          isSectionDraft(field)
+            ? 'mt-5'
+            : [
+                nested ? 'bg-ink/3' : 'bg-surface',
+                activeKey === field.key && 'ring-1 ring-ink/15',
+              ]
+        "
       >
         <span
           v-if="activeKey === field.key"
@@ -356,21 +396,72 @@ async function uploadQuestionImage(event: Event) {
         />
         <button
           type="button"
-          class="drag-handle absolute top-0.5 left-1/2 z-1 flex h-6 w-10 -translate-x-1/2 cursor-grab items-center justify-center rounded text-subtle hover:text-ink focus-visible:opacity-100 active:cursor-grabbing"
-          :class="
+          class="drag-handle absolute left-1/2 z-1 flex h-6 w-10 -translate-x-1/2 cursor-grab items-center justify-center rounded text-subtle hover:text-ink focus-visible:opacity-100 active:cursor-grabbing"
+          :class="[
+            isSectionDraft(field) ? 'top-11' : 'top-0.5',
             activeKey !== field.key &&
-            'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100'
-          "
-          :aria-label="`Drag to reorder question ${index + 1}`"
+              'pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100',
+          ]"
+          :aria-label="`Drag to reorder ${isSectionDraft(field) ? 'section' : 'question'} ${numberOf(field)}`"
         >
           <UIcon name="i-lucide-grip-horizontal" class="size-4" />
         </button>
 
+        <div v-if="isSectionDraft(field)" class="flex flex-col">
+          <span
+            class="w-fit rounded-t-lg bg-ink px-4 py-2 text-sm font-medium text-ink-inverse"
+          >
+            Section {{ numberOf(field) }} of {{ numbers.sections }}
+          </span>
+          <div
+            class="flex flex-col gap-3 rounded-lg rounded-tl-none border-t-6 border-ink px-5 pt-6 pb-4"
+            :class="nested ? 'bg-ink/3' : 'bg-surface'"
+          >
+            <div class="flex items-start gap-3">
+              <UInput
+                v-model="field.label"
+                variant="none"
+                placeholder="Untitled section"
+                :maxlength="FORM_SECTION_TITLE_MAX"
+                :aria-label="`Section ${numberOf(field)} title`"
+                class="min-w-0 flex-1"
+                :ui="{
+                  base: 'h-11 rounded-none border-b border-line bg-transparent px-0 text-lg font-medium text-ink placeholder:text-ink/40 focus:border-ink/50',
+                }"
+              />
+              <UTooltip text="Remove section">
+                <UButton
+                  icon="i-lucide-trash-2"
+                  color="neutral"
+                  variant="ghost"
+                  :ui="{ leadingIcon: 'size-4.5' }"
+                  class="mt-1 size-9 shrink-0 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-error/10 hover:text-error"
+                  :aria-label="`Remove section ${numberOf(field)}`"
+                  @click="removeField(index)"
+                />
+              </UTooltip>
+            </div>
+            <UTextarea
+              v-model="field.helpText"
+              variant="none"
+              placeholder="Description (optional)"
+              :maxlength="FORM_SECTION_DESCRIPTION_MAX"
+              :rows="1"
+              autoresize
+              :aria-label="`Section ${numberOf(field)} description`"
+              class="w-full"
+              :ui="{
+                base: 'rounded-none border-b border-line bg-transparent px-0 text-sm text-ink placeholder:text-ink/40 focus:border-ink/50',
+              }"
+            />
+          </div>
+        </div>
+
         <!-- Closed: reads like the question visitors will see. -->
         <div
-          v-if="activeKey !== field.key"
+          v-else-if="activeKey !== field.key"
           tabindex="0"
-          :aria-label="`Edit question ${index + 1}`"
+          :aria-label="`Edit question ${numberOf(field)}`"
           class="cursor-pointer rounded-lg px-5 pt-6 pb-5 outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
           @click="openQuestion(field.key)"
           @keydown.enter.prevent="openQuestion(field.key)"
@@ -476,7 +567,7 @@ async function uploadQuestionImage(event: Event) {
                 v-model="field.label"
                 placeholder="Question"
                 maxlength="200"
-                :aria-label="`Question ${index + 1}`"
+                :aria-label="`Question ${numberOf(field)}`"
                 class="min-w-0 flex-1"
                 :ui="inputUi"
               />
@@ -487,7 +578,7 @@ async function uploadQuestionImage(event: Event) {
                   variant="ghost"
                   :ui="{ leadingIcon: 'size-5' }"
                   class="size-11.75 shrink-0 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-ink/5 hover:text-ink"
-                  :aria-label="`${field.imageKey ? 'Change' : 'Add'} image for question ${index + 1}`"
+                  :aria-label="`${field.imageKey ? 'Change' : 'Add'} image for question ${numberOf(field)}`"
                   :loading="uploadingImageKeys.has(field.key)"
                   @click="chooseImage(field)"
                 />
@@ -533,7 +624,7 @@ async function uploadQuestionImage(event: Event) {
             <UButton
               icon="i-material-symbols:close-small"
               color="neutral"
-              :aria-label="`Remove image from question ${index + 1}`"
+              :aria-label="`Remove image from question ${numberOf(field)}`"
               :ui="{ leadingIcon: 'size-5' }"
               class="absolute top-1 right-1 size-7 cursor-pointer justify-center rounded-xs bg-raised/90 p-0 text-ink transition-opacity hover:bg-line pointer-fine:opacity-0 pointer-fine:group-focus-within/image:opacity-100 pointer-fine:group-hover/image:opacity-100"
               @click="
@@ -680,8 +771,8 @@ async function uploadQuestionImage(event: Event) {
                   variant="ghost"
                   :ui="{ leadingIcon: 'size-4.5' }"
                   class="size-9 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-ink/5 hover:text-ink"
-                  :aria-label="`Duplicate question ${index + 1}`"
-                  :disabled="fields.length >= FORM_FIELDS_MAX"
+                  :aria-label="`Duplicate question ${numberOf(field)}`"
+                  :disabled="questionCount >= FORM_FIELDS_MAX"
                   @click="duplicateField(index)"
                 />
               </UTooltip>
@@ -692,7 +783,7 @@ async function uploadQuestionImage(event: Event) {
                   variant="ghost"
                   :ui="{ leadingIcon: 'size-4.5' }"
                   class="size-9 cursor-pointer justify-center rounded-full p-0 text-subtle hover:bg-error/10 hover:text-error"
-                  :aria-label="`Remove question ${index + 1}`"
+                  :aria-label="`Remove question ${numberOf(field)}`"
                   @click="removeField(index)"
                 />
               </UTooltip>
@@ -742,15 +833,25 @@ async function uploadQuestionImage(event: Event) {
       @change="uploadQuestionImage"
     />
 
-    <UDropdownMenu :items="addItems" :content="{ align: 'start' }">
+    <div class="grid grid-cols-2 gap-3">
+      <UDropdownMenu :items="addItems" :content="{ align: 'start' }">
+        <UButton
+          label="Add Question"
+          leading-icon="i-lucide-plus"
+          color="neutral"
+          class="h-10 w-full cursor-pointer justify-center rounded-lg border border-dashed border-line bg-transparent text-sm font-medium text-subtle hover:bg-ink/5 hover:text-ink"
+          :disabled="questionCount >= FORM_FIELDS_MAX"
+        />
+      </UDropdownMenu>
       <UButton
-        label="Add Question"
-        leading-icon="i-lucide-plus"
+        label="Add Section"
+        leading-icon="i-lucide-rows-2"
         color="neutral"
         class="h-10 w-full cursor-pointer justify-center rounded-lg border border-dashed border-line bg-transparent text-sm font-medium text-subtle hover:bg-ink/5 hover:text-ink"
-        :disabled="fields.length >= FORM_FIELDS_MAX"
+        :disabled="!questionCount"
+        @click="addSection"
       />
-    </UDropdownMenu>
+    </div>
   </div>
 </template>
 

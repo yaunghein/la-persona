@@ -51,6 +51,8 @@ export const FORM_GRID_ROWS_MAX = 30;
 export const FORM_GRID_COLUMNS_MAX = 10;
 export const FORM_SCALE_MAX = 10;
 export const FORM_SCALE_LABEL_MAX = 40;
+export const FORM_SECTION_TITLE_MAX = 120;
+export const FORM_SECTION_DESCRIPTION_MAX = 1000;
 /** Active QR codes per form; archived ones don't count, since they can't be deleted. */
 export const FORM_SOURCES_MAX = 50;
 /** Organizers one form can email about each new response. */
@@ -97,8 +99,12 @@ export type FormField = {
   /** A grid's rows. */
   rows?: FormFieldOption[];
   scale?: FormScale;
+  /** A new section (page) starts at this question; ignored on the first visible question. */
+  section?: FormSection | null;
   hiddenAt?: string | null;
 };
+
+export type FormSection = { title: string; description: string };
 
 export type FormFileAnswer = {
   key: string;
@@ -195,6 +201,16 @@ export const FormFieldInput = z
         maxLabel: z.string().trim().max(FORM_SCALE_LABEL_MAX).default(''),
       })
       .optional(),
+    section: z
+      .object({
+        title: z.string().trim().max(FORM_SECTION_TITLE_MAX).default(''),
+        description: z
+          .string()
+          .trim()
+          .max(FORM_SECTION_DESCRIPTION_MAX)
+          .default(''),
+      })
+      .nullish(),
   })
   .superRefine((field, context) => {
     if (field.type === 'input' && !field.inputType) {
