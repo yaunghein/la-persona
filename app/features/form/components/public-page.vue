@@ -35,6 +35,7 @@ usePageSeo({
       : form.value
         ? `Fill in this form from ${form.value.organization.name} on LA PERSONA.`
         : null,
+  image: () => form.value?.imageUrl,
   noindex: true,
 });
 
