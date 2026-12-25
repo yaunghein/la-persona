@@ -139,7 +139,7 @@ watch(
       <div v-for="org in orgs" :key="org.slug" class="flex flex-col gap-2">
         <button
           type="button"
-          class="flex w-full items-center gap-2.5 rounded px-2.5 py-1.5 text-left"
+          class="flex w-full items-center gap-2.5 rounded px-2.5 py-1.5 text-left scale-none!"
           :aria-expanded="isExpanded(org.slug)"
           @click="toggle(org.slug)"
           @mouseenter="hoveredSlug = org.slug"

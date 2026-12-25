@@ -90,10 +90,13 @@ const contactCounts = computed(() =>
 const chartData = computed(() => ({
   labels: props.dailyViews.map((day) => format(parseISO(day.date), 'MMM d')),
   datasets: [
-    lineSeries(chartColors.value, viewCounts.value, { label: 'Views' }),
+    lineSeries(chartColors.value, viewCounts.value, {
+      label: 'Views',
+      color: chartColors.value.faint,
+    }),
     lineSeries(chartColors.value, contactCounts.value, {
       label: 'Contacts',
-      color: chartColors.value.gold,
+      color: chartColors.value.ink,
     }),
   ],
 }));
@@ -251,7 +254,7 @@ const selectUi = {
             list: 'bg-raised w-full sm:w-fit rounded-lg p-1',
             indicator: 'bg-surface',
             trigger:
-              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm px-4 py-2.5 grow sm:grow-0 whitespace-nowrap',
+              'data-[state=active]:text-ink data-[state=inactive]:text-subtle rounded-sm h-8 px-4 py-0 grow sm:grow-0 whitespace-nowrap',
           }"
         />
       </div>

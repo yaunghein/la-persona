@@ -374,11 +374,11 @@ function getStatusLabel(status: string, amountMinor: number) {
             v-for="row in pagedRows"
             :key="row.id"
             :ui="{
-              root: 'rounded-[8px] bg-surface border border-transparent',
-              body: 'p-0!',
+              root: 'flex flex-col rounded-[8px] bg-surface border border-transparent',
+              body: 'flex flex-1 flex-col p-0!',
             }"
           >
-            <div class="p-5">
+            <div class="flex-1 p-5">
               <p class="text-sm font-medium text-ink">
                 {{ row.cardName }}
               </p>

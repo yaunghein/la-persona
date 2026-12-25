@@ -57,8 +57,8 @@ function toggleGroup(key: string) {
           v-for="contact in group.items"
           :key="contact.id"
           :ui="{
-            root: 'rounded-[8px] bg-surface border border-transparent',
-            body: 'p-5 sm:p-4',
+            root: 'flex flex-col rounded-[8px] bg-surface border border-transparent',
+            body: 'flex flex-1 flex-col p-5 sm:p-4',
             footer: 'border-t border-raised p-5 sm:p-4',
           }"
         >
@@ -81,7 +81,7 @@ function toggleGroup(key: string) {
           </div>
 
           <div
-            class="mt-12 space-y-4 text-md leading-none text-muted sm:mt-10 sm:space-y-2 sm:text-sm"
+            class="mt-auto space-y-4 pt-12 text-md leading-none text-muted sm:space-y-2 sm:pt-10 sm:text-sm"
           >
             <p>{{ contact.phone || 'N/A' }}</p>
             <p>{{ contact.email || 'N/A' }}</p>

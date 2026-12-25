@@ -202,7 +202,7 @@ const currentPageLabel = computed(() => {
       collapsible
       resizable
       class="bg-elevated/25"
-      :ui="{ footer: 'lg:border-t lg:border-default' }"
+      :ui="{ header: 'border-b border-raised', footer: 'border-t border-raised' }"
     >
       <template #header="{ collapsed }">
         <NuxtLink
