@@ -351,6 +351,13 @@
       "when": 1797930511929,
       "tag": "0049_event_registration_closes_at",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798180348828,
+      "tag": "0050_clear_gradient_avatars",
+      "breakpoints": true
     }
   ]
 }

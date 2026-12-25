@@ -81,20 +81,13 @@ const emit = defineEmits<{
             You’ve been invited to join
           </p>
           <div class="flex w-full flex-col items-center gap-4">
-            <div
-              class="flex size-18 items-center justify-center overflow-hidden rounded-full"
-              :class="logoSrc ? 'bg-white' : 'bg-surface'"
-            >
-              <UiSkeletonImage
-                v-if="logoSrc"
-                :src="logoSrc"
-                :alt="organizationName || ''"
-                width="144"
-                height="144"
-                class="size-full object-cover"
-              />
-              <UIcon v-else name="i-lucide-users" class="size-7 text-subtle" />
-            </div>
+            <UiAvatar
+              :name="organizationName || ''"
+              :src="logoSrc"
+              :size="64"
+              shape="team"
+              class="bg-white"
+            />
             <div class="flex flex-col items-center gap-2 text-center">
               <h1
                 class="text-xl font-normal uppercase leading-5 tracking-widest text-ink"

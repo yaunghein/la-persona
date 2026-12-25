@@ -54,8 +54,7 @@ const PHOTO_FORMATS = new Set(['jpeg', 'png', 'webp']);
 /**
  * Card avatars can hold any URL (older cards copied the sign-in avatar), so
  * only our bucket, our own site and the sign-in providers' avatar hosts are
- * fetched (no SSRF). The sign-up placeholder (avatar.vercel.sh) is left out
- * on purpose: it's a generated gradient.
+ * fetched (no SSRF).
  */
 function isTrustedPhotoUrl(url: string) {
   if (isObjectStorageUrl(url)) return true;

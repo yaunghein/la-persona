@@ -371,16 +371,9 @@ const columns: TableColumn<UserRow>[] = [
       >
         <template #name-cell="{ row }">
           <div class="flex items-center gap-3">
-            <UAvatar
-              width="64"
-              height="64"
-              :src="
-                resolveObjectStorageUrl(row.original.avatar?.src) || undefined
-              "
-              :alt="row.original.name"
-              icon="i-lucide-user"
-              class="shrink-0"
-              :ui="{ root: 'size-8 bg-raised', icon: 'size-4 text-subtle' }"
+            <UiAvatar
+              :name="row.original.name"
+              :src="resolveObjectStorageUrl(row.original.avatar?.src)"
             />
             <span class="font-medium text-ink">{{ row.original.name }}</span>
           </div>

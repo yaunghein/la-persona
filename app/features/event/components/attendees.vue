@@ -420,17 +420,10 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
             @toggle="toggleGroup(row.original.key)"
           />
           <div v-else class="flex items-center gap-3">
-            <UAvatar
-              width="72"
-              height="72"
-              :src="
-                resolveObjectStorageUrl(row.original.item.avatarUrl) ||
-                undefined
-              "
-              :alt="row.original.item.name"
-              icon="i-lucide-user"
-              class="shrink-0"
-              :ui="{ root: 'size-9 bg-raised', icon: 'size-4 text-subtle' }"
+            <UiAvatar
+              :name="row.original.item.name"
+              :src="resolveObjectStorageUrl(row.original.item.avatarUrl)"
+              :size="40"
             />
             <div class="flex min-w-0 flex-col gap-0.5">
               <span class="flex items-center gap-2">

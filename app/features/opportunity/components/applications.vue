@@ -193,16 +193,10 @@ const statusEmptyState = computed(() =>
       >
         <template #applicant-cell="{ row }">
           <div class="flex min-w-52 items-center gap-3">
-            <UAvatar
-              width="72"
-              height="72"
-              :src="row.original.applicant.avatarUrl || undefined"
-              :alt="row.original.applicant.name"
-              icon="i-lucide-user"
-              :ui="{
-                root: 'size-9 shrink-0 bg-raised',
-                icon: 'size-4 text-subtle',
-              }"
+            <UiAvatar
+              :name="row.original.applicant.name"
+              :src="row.original.applicant.avatarUrl"
+              :size="40"
             />
             <span class="min-w-0">
               <span class="block truncate font-medium text-ink">

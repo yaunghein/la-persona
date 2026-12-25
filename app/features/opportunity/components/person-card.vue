@@ -37,14 +37,7 @@ defineProps<{
       </UPopover>
     </div>
     <div class="flex items-center gap-4">
-      <UAvatar
-        width="112"
-        height="112"
-        :src="person.avatarUrl || undefined"
-        :alt="person.name"
-        icon="i-lucide-user"
-        :ui="{ root: 'size-14 shrink-0 bg-raised', icon: 'size-6 text-subtle' }"
-      />
+      <UiAvatar :name="person.name" :src="person.avatarUrl" :size="64" />
       <div class="min-w-0 space-y-1">
         <p
           class="truncate text-base font-medium tracking-[1px] text-ink uppercase"

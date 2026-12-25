@@ -535,15 +535,10 @@ watch(isSocialSlideoverOpen, (open) => {
 
       <div class="flex items-center gap-6 pt-1">
         <div class="relative">
-          <UAvatar
-            width="160"
-            height="160"
-            :src="displayAvatar || undefined"
-            icon="i-lucide-user"
-            class="size-16 sm:size-20 rounded-full object-cover"
-            :ui="{
-              icon: 'size-10',
-            }"
+          <UiAvatar
+            :name="`${state.firstName} ${state.lastName}`"
+            :src="displayAvatar"
+            :size="64"
           />
           <UTooltip v-if="displayAvatar" text="Remove photo">
             <UButton

@@ -129,7 +129,7 @@ export type ImageDimensions = {
   height: number;
 };
 
-/** A face in the public "people are going" row. No avatar shows a gradient. */
+/** A face in the public "people are going" row. No avatar shows a color hashed from the id. */
 export type PublicEventAttendee = {
   id: string;
   avatarUrl: string | null;

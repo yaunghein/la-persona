@@ -1092,6 +1092,7 @@ export async function listCompanyCards(organizationId: string) {
       lastName: row.card.lastName,
       position: row.card.position,
       email: row.card.email,
+      avatarUrl: row.card.avatarUrl,
       departmentId: row.card.departmentId,
       departmentName: row.departmentName,
       userId: row.card.userId,

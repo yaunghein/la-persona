@@ -139,17 +139,7 @@ function onViewPersona() {
 
       <div v-else class="flex flex-col gap-8 py-2">
         <div class="flex flex-col items-center gap-4 pt-2 text-center">
-          <UAvatar
-            width="160"
-            height="160"
-            :src="displayAvatar || undefined"
-            :alt="member.name"
-            icon="i-lucide-user"
-            :ui="{
-              root: 'size-20 bg-raised',
-              icon: 'size-8 text-subtle',
-            }"
-          />
+          <UiAvatar :name="member.name" :src="displayAvatar" :size="64" />
           <div class="space-y-1">
             <h2 class="text-lg font-medium tracking-widest uppercase text-ink">
               {{ member.name }}

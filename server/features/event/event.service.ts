@@ -955,8 +955,8 @@ export async function describePublicEvent(
     findOrganizerCardSlug(row.event.organizationId),
     countCountedRegistrations(eventId),
     existsWaitlistedRegistration(eventId),
-    // The page shows up to 7 faces, then a plus.
-    listRecentAttendees(eventId, row.event.organizationId, 7),
+    // The page shows up to 4 faces, then "+N".
+    listRecentAttendees(eventId, row.event.organizationId, 4),
     readImageSizes([row.event.coverUrl, ...(row.event.photoUrls ?? [])]),
   ]);
   return {

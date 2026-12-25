@@ -231,3 +231,15 @@ html:has(.sortable-chosen) * {
 [data-reka-popper-content-wrapper] {
   z-index: 70 !important;
 }
+
+/* Initials avatars: a tint of the hue from avatarHue(), with letters in a
+   deeper (light mode) or lighter (dark mode) shade of the same hue. OKLCH
+   keeps every hue at the same lightness, so none turns muddy. */
+.avatar-tint {
+  background-color: oklch(0.9 0.06 var(--avatar-hue));
+  color: oklch(0.42 0.13 var(--avatar-hue));
+}
+.dark .avatar-tint {
+  background-color: oklch(0.34 0.08 var(--avatar-hue));
+  color: oklch(0.88 0.1 var(--avatar-hue));
+}

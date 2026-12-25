@@ -91,9 +91,7 @@ watch(
 );
 
 const displayLogo = computed(
-  () =>
-    localLogoPreviewUrl.value ||
-    communityLogoSrc(companyForm.logoUrl, companyForm.name)
+  () => localLogoPreviewUrl.value || communityLogoSrc(companyForm.logoUrl)
 );
 const displayCover = computed(() =>
   localCoverPreviewUrl.value
@@ -442,24 +440,12 @@ function retry() {
       <div class="flex flex-col gap-3">
         <p class="text-sm font-medium text-ink">Company Logo</p>
         <div class="flex flex-wrap items-center gap-4">
-          <div
-            class="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised sm:size-24"
-          >
-            <img
-              v-if="localLogoPreviewUrl"
-              :src="localLogoPreviewUrl"
-              :alt="companyForm.name || 'Company logo'"
-              class="size-full object-cover"
-            />
-            <UiSkeletonImage
-              v-else
-              :src="displayLogo"
-              :alt="companyForm.name || 'Company logo'"
-              width="192"
-              height="192"
-              class="size-full object-cover"
-            />
-          </div>
+          <UiAvatar
+            :name="companyForm.name"
+            :src="displayLogo"
+            :size="64"
+            shape="team"
+          />
           <input
             id="company-logo-input"
             type="file"

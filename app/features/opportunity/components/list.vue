@@ -335,13 +335,13 @@ function footerLabel({ opportunity, application }: Card) {
         <div class="flex flex-1 flex-col gap-8 p-5 sm:p-4">
           <div class="flex items-start justify-between gap-3">
             <div class="flex min-w-0 items-start gap-3">
-              <UAvatar
-                width="80"
-                height="80"
+              <UiAvatar
                 v-if="card.opportunity.companyLogoUrl"
+                :name="card.opportunity.companyName ?? ''"
                 :src="card.opportunity.companyLogoUrl"
-                :alt="card.opportunity.companyName ?? ''"
-                :ui="{ root: 'mt-0.5 size-10 shrink-0 rounded-md bg-raised' }"
+                :size="40"
+                shape="team"
+                class="mt-0.5"
               />
               <div class="min-w-0 space-y-1">
                 <h2

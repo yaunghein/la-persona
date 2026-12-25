@@ -350,16 +350,10 @@ function closeInfo() {
       >
         <template #name-cell="{ row }">
           <div class="flex items-center gap-3">
-            <UAvatar
-              width="72"
-              height="72"
-              :src="
-                resolveObjectStorageUrl(row.original.avatarUrl) || undefined
-              "
-              :alt="row.original.name"
-              icon="i-lucide-user"
-              class="shrink-0"
-              :ui="{ root: 'size-9 bg-raised', icon: 'size-4 text-subtle' }"
+            <UiAvatar
+              :name="row.original.name"
+              :src="resolveObjectStorageUrl(row.original.avatarUrl)"
+              :size="40"
             />
             <div class="flex min-w-0 flex-col gap-0.5">
               <!-- Lowercase first: CSS capitalize alone leaves ALL-CAPS text untouched -->

@@ -468,11 +468,32 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
         @select="(_event, row) => openRow(row.original)"
       >
         <template #name-cell="{ row }">
-          <div class="flex flex-col gap-0.5">
-            <span class="font-medium text-ink">{{
-              displayName(row.original)
-            }}</span>
-            <span class="text-sm text-subtle">{{ row.original.position }}</span>
+          <div class="flex items-center gap-3">
+            <!-- A vacant card has no person behind it, so no initials. -->
+            <span
+              v-if="row.original.state === 'vacant'"
+              class="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-line-strong"
+            >
+              <UIcon name="i-lucide-user-plus" class="size-4 text-subtle" />
+            </span>
+            <UiAvatar
+              v-else
+              :name="
+                `${row.original.firstName} ${row.original.lastName ?? ''}`.trim() ||
+                row.original.holderName ||
+                ''
+              "
+              :src="resolveObjectStorageUrl(row.original.avatarUrl)"
+              :size="40"
+            />
+            <div class="flex min-w-0 flex-col gap-0.5">
+              <span class="font-medium text-ink">{{
+                displayName(row.original)
+              }}</span>
+              <span class="text-sm text-subtle">{{
+                row.original.position
+              }}</span>
+            </div>
           </div>
         </template>
         <template #departmentName-cell="{ row }">

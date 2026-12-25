@@ -27,16 +27,12 @@ const SLIDES = [
       <div
         class="mx-auto flex w-full max-w-120 flex-col gap-6 px-6 pt-13 pb-4 sm:max-w-md"
       >
-        <UAvatar
-          width="184"
-          height="184"
-          :src="resolveObjectStorageUrl(logoUrl) || undefined"
-          :alt="organizerName"
-          icon="i-lucide-users"
-          :ui="{
-            root: 'size-23 bg-white',
-            icon: 'size-10 text-subtle',
-          }"
+        <UiAvatar
+          :name="organizerName"
+          :src="resolveObjectStorageUrl(logoUrl)"
+          :size="64"
+          shape="team"
+          class="bg-white"
         />
         <div class="flex flex-col gap-4">
           <h1

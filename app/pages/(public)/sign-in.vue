@@ -186,7 +186,7 @@ const onMagicLink = async () => {
     v-else-if="partner"
     v-model:email="email"
     :partner-name="partner.name"
-    :logo-src="communityLogoSrc(partner.logoUrl, partner.name)"
+    :logo-src="communityLogoSrc(partner.logoUrl)"
     :sending="isMagicLinkSending"
     @send="onMagicLink"
   />

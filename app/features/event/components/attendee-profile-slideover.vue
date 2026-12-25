@@ -228,17 +228,7 @@ function onViewPersona() {
     <template v-if="attendee" #body>
       <div class="flex flex-col gap-8 py-2">
         <div class="flex flex-col items-center gap-4 pt-2 text-center">
-          <UAvatar
-            width="192"
-            height="192"
-            :src="displayAvatar || undefined"
-            :alt="attendee.name"
-            icon="i-lucide-user"
-            :ui="{
-              root: 'size-24 bg-raised',
-              icon: 'size-10 text-subtle',
-            }"
-          />
+          <UiAvatar :name="attendee.name" :src="displayAvatar" :size="64" />
           <div class="space-y-1">
             <h2 class="text-xl font-medium tracking-[2px] uppercase text-ink">
               {{ attendee.name }}

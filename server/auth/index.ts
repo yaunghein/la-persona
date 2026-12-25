@@ -210,15 +210,11 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          const hasImage = Boolean(user.image?.trim());
           const hasName = Boolean(user.name?.trim());
 
           return {
             data: {
               ...user,
-              image: hasImage
-                ? user.image
-                : `https://avatar.vercel.sh/${encodeURIComponent(user.email)}`,
               name: hasName
                 ? user.name
                 : user.email.split('@')[0]?.trim() || 'User',

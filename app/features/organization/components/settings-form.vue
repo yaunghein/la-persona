@@ -43,10 +43,7 @@ function resolveMediaUrl(value: string) {
 
 const displayLogo = computed(() => {
   if (localLogoPreviewUrl.value) return localLogoPreviewUrl.value;
-  return communityLogoSrc(
-    resolveMediaUrl(props.modelValue.logoUrl),
-    props.modelValue.name
-  );
+  return communityLogoSrc(resolveMediaUrl(props.modelValue.logoUrl));
 });
 const displayCover = computed(() => {
   if (localCoverPreviewUrl.value) return localCoverPreviewUrl.value;
@@ -58,12 +55,7 @@ const organizerItems = computed(() =>
     label: organizer.name,
     value: organizer.id,
     description: organizer.title,
-    avatar: {
-      src: resolveMediaUrl(organizer.avatarUrl ?? '') ?? undefined,
-      alt: organizer.name,
-      width: 48,
-      height: 48,
-    },
+    avatarSrc: resolveMediaUrl(organizer.avatarUrl ?? ''),
   }))
 );
 
@@ -309,24 +301,12 @@ onUnmounted(() => {
         <div class="flex flex-col gap-3">
           <p class="text-sm font-medium text-ink">Organization Logo</p>
           <div class="flex flex-wrap items-center gap-4">
-            <div
-              class="flex size-16 shrink-0 sm:size-24 items-center justify-center overflow-hidden rounded-full bg-raised"
-            >
-              <img
-                v-if="localLogoPreviewUrl"
-                :src="localLogoPreviewUrl"
-                :alt="form.name || 'Organization logo'"
-                class="size-full object-cover"
-              />
-              <UiSkeletonImage
-                v-else
-                :src="displayLogo"
-                :alt="form.name || 'Organization logo'"
-                width="192"
-                height="192"
-                class="size-full object-cover"
-              />
-            </div>
+            <UiAvatar
+              :name="form.name"
+              :src="displayLogo"
+              :size="64"
+              shape="team"
+            />
             <input
               id="community-logo-input"
               type="file"
@@ -454,7 +434,11 @@ onUnmounted(() => {
             class="w-full"
             :ui="selectUi"
             @update:model-value="patch('organizerMemberId', $event ?? '')"
-          />
+          >
+            <template #item-leading="{ item }">
+              <UiAvatar :name="item.label" :src="item.avatarSrc" :size="24" />
+            </template>
+          </USelectMenu>
         </UFormField>
       </section>
 

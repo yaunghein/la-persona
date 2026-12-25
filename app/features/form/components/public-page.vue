@@ -426,13 +426,10 @@ function reloadPage() {
                 class="flex w-fit max-w-full items-center gap-3 text-sm text-subtle sm:text-base"
                 :class="isCommunity && 'group cursor-pointer'"
               >
-                <UAvatar
-                  width="64"
-                  height="64"
-                  :src="form.organization.logoUrl || undefined"
-                  :alt="form.organization.name"
-                  icon="i-lucide-users"
-                  :ui="{ root: 'size-8 bg-raised', icon: 'size-4 text-subtle' }"
+                <UiAvatar
+                  :name="form.organization.name"
+                  :src="form.organization.logoUrl"
+                  shape="team"
                 />
                 <span class="min-w-0 truncate">
                   By

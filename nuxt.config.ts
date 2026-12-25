@@ -80,7 +80,6 @@ export default defineNuxtConfig({
           'data:',
           'blob:',
           'https://*.googleusercontent.com',
-          'https://avatar.vercel.sh',
           `https://${BUCKET_HOST}`,
         ],
         'script-src': [

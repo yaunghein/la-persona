@@ -5,8 +5,7 @@ defineProps<{
   collapsed?: boolean;
 }>();
 
-// Theme switcher is hidden for now.
-// const colorMode = useColorMode();
+const colorMode = useColorMode();
 
 const session = await authClient.useSession(useFetch);
 
@@ -15,41 +14,39 @@ const user = ref({
   email: session.data.value?.user.email,
   avatar: {
     src: session.data.value?.user.image as string,
-    alt: session.data.value?.user.name as string,
   },
 });
 
-// const themeOptions = [
-//   { label: 'Light', icon: 'i-lucide-sun', preference: 'light' },
-//   { label: 'Dark', icon: 'i-lucide-moon', preference: 'dark' },
-//   { label: 'System', icon: 'i-lucide-monitor', preference: 'system' },
-// ] as const;
+const themeOptions = [
+  { label: 'Light', icon: 'i-lucide-sun', preference: 'light' },
+  { label: 'Dark', icon: 'i-lucide-moon', preference: 'dark' },
+  { label: 'System', icon: 'i-lucide-monitor', preference: 'system' },
+] as const;
 
 const items = computed<DropdownMenuItem[][]>(() => [
   [
     {
       type: 'label',
       label: user.value.name || '',
-      avatar: user.value.avatar,
+      slot: 'account' as const,
     },
   ],
-  // Theme switcher is hidden for now.
-  // [
-  //   {
-  //     label: 'Theme',
-  //     icon: 'i-lucide-sun-moon',
-  //     children: themeOptions.map((option) => ({
-  //       label: option.label,
-  //       icon: option.icon,
-  //       type: 'checkbox' as const,
-  //       checked: colorMode.preference === option.preference,
-  //       onSelect(e: Event) {
-  //         e.preventDefault();
-  //         colorMode.preference = option.preference;
-  //       },
-  //     })),
-  //   },
-  // ],
+  [
+    {
+      label: 'Theme',
+      icon: 'i-lucide-sun-moon',
+      children: themeOptions.map((option) => ({
+        label: option.label,
+        icon: option.icon,
+        type: 'checkbox' as const,
+        checked: colorMode.preference === option.preference,
+        onSelect(e: Event) {
+          e.preventDefault();
+          colorMode.preference = option.preference;
+        },
+      })),
+    },
+  ],
   // Email preferences is hidden for now.
   // [
   //   {
@@ -84,6 +81,9 @@ const items = computed<DropdownMenuItem[][]>(() => [
       content: collapsed ? 'w-48' : 'w-(--reka-dropdown-menu-trigger-width)',
     }"
   >
+    <template #account-leading>
+      <UiAvatar :name="user.name ?? ''" :src="user.avatar.src" :size="24" />
+    </template>
     <UTooltip :text="user.name" :disabled="!collapsed">
       <UButton
         size="xl"
@@ -98,26 +98,16 @@ const items = computed<DropdownMenuItem[][]>(() => [
         }"
       >
         <template v-if="collapsed">
-          <UAvatar
-            width="64"
-            height="64"
+          <UiAvatar
+            :name="user.name ?? ''"
             :src="user.avatar.src"
-            :alt="user.avatar.alt"
-            size="md"
             class="mx-auto"
           />
         </template>
         <template v-else>
           <div class="flex w-full items-center justify-between gap-3">
             <div class="flex min-w-0 items-center gap-3">
-              <UAvatar
-                width="64"
-                height="64"
-                :src="user.avatar.src"
-                :alt="user.avatar.alt"
-                size="md"
-                class="shrink-0"
-              />
+              <UiAvatar :name="user.name ?? ''" :src="user.avatar.src" />
               <div class="min-w-0 text-left">
                 <p class="truncate text-sm font-medium text-ink">
                   {{ user.name }}

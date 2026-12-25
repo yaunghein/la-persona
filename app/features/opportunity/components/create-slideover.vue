@@ -410,16 +410,11 @@ defineExpose({ clearDraft: clearDraftAndStep });
           </UFormField>
           <template v-if="state.postingFor === 'company'">
             <div class="flex items-center gap-4">
-              <UAvatar
-                width="128"
-                height="128"
-                :src="logo?.previewUrl || undefined"
-                icon="i-lucide-building-2"
-                alt="Company logo"
-                :ui="{
-                  root: 'size-16 shrink-0 rounded-md bg-raised',
-                  icon: 'size-6 text-subtle',
-                }"
+              <UiAvatar
+                :name="state.companyName"
+                :src="logo?.previewUrl"
+                :size="64"
+                shape="team"
               />
               <div class="flex flex-wrap gap-2">
                 <UButton

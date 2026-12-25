@@ -122,6 +122,7 @@ export type CompanyCard = {
   lastName: string | null;
   position: string;
   email: string | null;
+  avatarUrl: string | null;
   departmentId: string | null;
   departmentName: string | null;
   userId: string | null;

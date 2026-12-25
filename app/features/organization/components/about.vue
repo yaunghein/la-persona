@@ -53,9 +53,7 @@ const organizerCardUrl = computed(() =>
     : ''
 );
 const coverSrc = computed(() => communityCoverSrc(props.data.coverImageUrl));
-const logoSrc = computed(() =>
-  communityLogoSrc(props.data.logoUrl, props.data.name)
-);
+const logoSrc = computed(() => communityLogoSrc(props.data.logoUrl));
 </script>
 
 <template>
@@ -108,17 +106,7 @@ const logoSrc = computed(() =>
           class="flex flex-col items-center gap-4 text-center"
           :class="!isPage && 'sm:flex-row sm:text-left'"
         >
-          <div
-            class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised sm:size-20"
-          >
-            <UiSkeletonImage
-              :src="logoSrc"
-              :alt="data.name"
-              width="192"
-              height="192"
-              class="size-full object-cover"
-            />
-          </div>
+          <UiAvatar :name="data.name" :src="logoSrc" :size="64" shape="team" />
           <div
             class="-mx-4 flex min-w-0 flex-col items-center gap-2 self-stretch"
             :class="!isPage && 'sm:mx-0 sm:items-start sm:self-auto'"

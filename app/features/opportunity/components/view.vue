@@ -54,16 +54,11 @@ const meta = computed(() =>
   <div class="flex flex-col gap-4">
     <div class="flex flex-col gap-4 rounded-lg bg-surface p-6">
       <div class="flex items-center gap-3">
-        <UAvatar
-          width="80"
-          height="80"
-          :src="opportunity.companyLogoUrl || undefined"
-          :alt="opportunity.companyName || communityName"
-          icon="i-lucide-building-2"
-          :ui="{
-            root: 'size-10 shrink-0 rounded-md bg-raised',
-            icon: 'size-5 text-subtle',
-          }"
+        <UiAvatar
+          :name="opportunity.companyName || communityName"
+          :src="opportunity.companyLogoUrl"
+          :size="40"
+          shape="team"
         />
         <p class="text-sm font-medium text-ink">
           {{ opportunity.companyName || communityName }}

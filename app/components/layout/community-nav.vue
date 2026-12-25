@@ -119,12 +119,11 @@ watch(
           class="size-9 justify-center rounded-full p-0"
           :aria-label="org.name"
         >
-          <UiSkeletonImage
-            :src="communityLogoSrc(org.logo, org.name)"
-            :alt="org.name"
-            width="40"
-            height="40"
-            class="size-5 rounded-full object-cover"
+          <UiAvatar
+            :name="org.name"
+            :src="communityLogoSrc(org.logo)"
+            :size="24"
+            shape="team"
           />
         </UButton>
         <template #content>
@@ -161,12 +160,11 @@ watch(
           @mouseenter="hoveredSlug = org.slug"
           @mouseleave="hoveredSlug = null"
         >
-          <UiSkeletonImage
-            :src="communityLogoSrc(org.logo, org.name)"
-            :alt="org.name"
-            width="40"
-            height="40"
-            class="size-5 shrink-0 rounded-full object-cover"
+          <UiAvatar
+            :name="org.name"
+            :src="communityLogoSrc(org.logo)"
+            :size="24"
+            shape="team"
           />
           <UiOverflowMarquee
             class="min-w-0 flex-1 text-sm font-medium text-ink"

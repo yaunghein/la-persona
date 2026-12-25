@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineProps<{
   partnerName: string;
-  logoSrc: string;
+  logoSrc: string | null;
   sending: boolean;
 }>();
 
@@ -17,13 +17,12 @@ const emit = defineEmits<{ send: [] }>();
     >
       <div class="flex w-full flex-col items-center gap-8">
         <div class="flex items-center justify-center gap-4">
-          <UAvatar
-            width="104"
-            height="104"
+          <UiAvatar
+            :name="partnerName"
             :src="logoSrc"
-            :alt="partnerName"
-            icon="i-lucide-users"
-            :ui="{ root: 'size-13 bg-white', icon: 'size-6 text-subtle' }"
+            :size="64"
+            shape="team"
+            class="bg-white"
           />
           <UIcon
             name="i-material-symbols:close"

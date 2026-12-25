@@ -147,18 +147,6 @@ const registeredCount = computed(() => {
 
 const attendees = computed(() => props.event.attendees ?? []);
 
-function attendeeGradient(seed: string) {
-  // FNV-1a plus a final mix, so ids that differ by one character get far-apart hues.
-  let hash = 2166136261;
-  for (const char of seed) {
-    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
-  }
-  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
-  hash ^= hash >>> 13;
-  const hue = (hash >>> 0) % 360;
-  return `linear-gradient(135deg, hsl(${hue} 95% 50%), hsl(${(hue + 120) % 360} 95% 50%))`;
-}
-
 const registrationBlock = computed(() => {
   const block = registrationBlockReason({
     startsAt: props.event.startsAt,
@@ -422,13 +410,13 @@ watch(
                     <span
                       v-for="(attendee, index) in attendees"
                       :key="attendee.id"
-                      class="relative -ml-2 size-6 shrink-0 overflow-hidden rounded-full border-2 border-surface first:ml-0"
+                      class="avatar-tint relative -ml-2 size-6 shrink-0 overflow-hidden rounded-full ring-2 ring-surface first:ml-0"
                       :style="{
                         zIndex: attendees.length - index,
-                        backgroundImage: attendeeGradient(attendee.id),
+                        '--avatar-hue': avatarHue(attendee.id),
                       }"
                     >
-                      <!-- A photo that fails to load reveals the gradient behind it. -->
+                      <!-- The public list has no names, so no initials. A photo that fails to load reveals the color behind it. -->
                       <img
                         v-if="attendee.avatarUrl"
                         :src="resolveObjectStorageUrl(attendee.avatarUrl)"
@@ -440,10 +428,10 @@ watch(
                     </span>
                     <span
                       v-if="registeredCount > attendees.length"
-                      class="-ml-2 flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-surface bg-raised"
+                      class="-ml-2 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-raised pr-1.5 pl-3 text-[0.6rem] leading-none font-medium text-ink ring-2 ring-surface"
                       aria-hidden="true"
                     >
-                      <UIcon name="i-lucide-plus" class="size-3 text-ink" />
+                      +{{ registeredCount - attendees.length }}
                     </span>
                   </div>
                   <span
@@ -477,18 +465,11 @@ watch(
                   class="relative flex min-w-0 items-center justify-end gap-2"
                   :class="organizer.slug && 'text-ink hover:text-ink/80'"
                 >
-                  <UAvatar
-                    width="48"
-                    height="48"
-                    :src="
-                      resolveObjectStorageUrl(organizer.logoUrl) || undefined
-                    "
-                    :alt="organizer.name"
-                    icon="i-lucide-users"
-                    :ui="{
-                      root: 'size-6 bg-raised',
-                      icon: 'size-3 text-subtle',
-                    }"
+                  <UiAvatar
+                    :name="organizer.name"
+                    :src="resolveObjectStorageUrl(organizer.logoUrl)"
+                    :size="24"
+                    shape="team"
                   />
                   <span class="text-right text-sm text-ink">
                     {{ organizer.name }}
