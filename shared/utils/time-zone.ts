@@ -151,16 +151,29 @@ export function viewerTimeZoneSuffix(date: DateInput, timeZone: string) {
   return isSameClock ? '' : ` (${timeZoneName(timeZone, value)})`;
 }
 
+// Runtimes still list some zones under a city's old name (Asia/Saigon, Asia/Calcutta).
+const RENAMED_CITIES: Record<string, string> = {
+  Rangoon: 'Yangon',
+  Saigon: 'Ho Chi Minh',
+  Calcutta: 'Kolkata',
+  Kiev: 'Kyiv',
+  Katmandu: 'Kathmandu',
+  Godthab: 'Nuuk',
+  Faeroe: 'Faroe',
+  Asmera: 'Asmara',
+};
+
 /**
- * One picker option per zone name and offset, e.g. "Myanmar Time (GMT+6:30)".
- * Zones sharing both keep the same clock, so one stands for all; `current`
- * wins its group (runtimes list Asia/Yangon as Asia/Rangoon, for one).
+ * One picker option per city, e.g. "Myanmar Time - Yangon (GMT+6:30)", so a
+ * search for "Bangkok" finds its zone. `current` goes first, so it wins over
+ * an alias that renders the same label (runtimes list Asia/Yangon as
+ * Asia/Rangoon, for one).
  */
 export function timeZoneOptions(current: string) {
   const now = new Date();
   const options = new Map<
     string,
-    { value: string; label: string; offset: number }
+    { value: string; label: string; city: string; offset: number }
   >();
   const zones = Intl.supportedValuesOf('timeZone');
   for (const value of isTimeZone(current) ? [current, ...zones] : zones) {
@@ -170,15 +183,22 @@ export function timeZoneOptions(current: string) {
     })
       .formatToParts(now)
       .find((part) => part.type === 'timeZoneName')?.value;
-    const label = `${timeZoneName(value, now)} (${gmt})`;
+    // "America/Argentina/Buenos_Aires" → "Buenos Aires"; "UTC" has no city.
+    const zoneCity = value.includes('/')
+      ? value.split('/').pop()!.replaceAll('_', ' ')
+      : '';
+    const city = RENAMED_CITIES[zoneCity] ?? zoneCity;
+    const name = timeZoneName(value, now);
+    const label = `${city ? `${name} - ${city}` : name} (${gmt})`;
     if (options.has(label)) continue;
     options.set(label, {
       value,
       label,
+      city,
       offset: timeZoneOffsetMs(now, value),
     });
   }
   return [...options.values()]
     .sort((a, b) => a.offset - b.offset || a.label.localeCompare(b.label))
-    .map(({ value, label }) => ({ value, label }));
+    .map(({ value, label, city }) => ({ value, label, city }));
 }
