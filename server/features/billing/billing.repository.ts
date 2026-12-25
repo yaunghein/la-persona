@@ -254,9 +254,14 @@ export async function decideSubmittedPayment(
   paymentId: string,
   decision: { status: 'approved' | 'rejected'; note: string | null }
 ) {
+  const now = new Date();
   const [updated] = await tx
     .update(subscriptionPayment)
-    .set({ ...decision, updatedAt: new Date() })
+    .set({
+      ...decision,
+      approvedAt: decision.status === 'approved' ? now : null,
+      updatedAt: now,
+    })
     .where(
       and(
         eq(subscriptionPayment.id, paymentId),

@@ -1320,7 +1320,7 @@ export async function companyInsights(
       .where(
         and(
           eq(analytics.organizationId, organizationId),
-          eq(analytics.type, 'link_click'),
+          inArray(analytics.type, ['link_click', 'social_click']),
           gte(analytics.createdAt, since),
           inDepartment
         )

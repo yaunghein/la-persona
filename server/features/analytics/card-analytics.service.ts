@@ -18,7 +18,10 @@ import {
   OTHER_LINK_LABELS,
   SOCIAL_MEDIA_LINK_LABELS,
 } from '~~/shared/constants/card-link-options';
-import { analyticsPeriodStart } from '~~/shared/utils/analytics-period';
+import {
+  analyticsChartDays,
+  analyticsPeriodStart,
+} from '~~/shared/utils/analytics-period';
 
 const SOCIAL_LABELS = new Set(
   SOCIAL_MEDIA_LINK_LABELS.map((label) => label.toLowerCase())
@@ -69,15 +72,27 @@ async function summarize(
   query: AnalyticsQuery,
   coversAllCards: boolean
 ): Promise<CardAnalyticsSummary> {
-  const { cardLinks, ...interactions } = await aggregateCardInteractions(
-    scope,
-    analyticsPeriodStart(query.period),
+  const { cardLinks, dailyViews, ...interactions } =
+    await aggregateCardInteractions(
+      scope,
+      analyticsPeriodStart(query.period),
+      query.tzOffset
+    );
+  // Every day in the period, so a quiet day shows as 0 instead of being skipped.
+  const viewsByDay = new Map(dailyViews.map((row) => [row.date, row.count]));
+  const days = analyticsChartDays(
+    query.period,
+    dailyViews.map((row) => row.date),
     query.tzOffset
   );
   return {
     coversAllCards,
     period: query.period,
     ...interactions,
+    dailyViews: days.map((day) => ({
+      date: day.key,
+      count: viewsByDay.get(day.key) ?? 0,
+    })),
     ...configuredLinkLabels(cardLinks),
   };
 }

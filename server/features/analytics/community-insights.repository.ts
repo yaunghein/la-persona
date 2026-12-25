@@ -206,7 +206,7 @@ export async function getCommunityInsights(
       { label: 'Active People', value: formatCount(activeMembers) },
       { label: 'Registrations', value: formatCount(registrations) },
       {
-        label: 'Average Attendance Rate',
+        label: 'Attendance Rate',
         value: formatAttendance(periodCheckedIn, periodRegistered),
       },
       {

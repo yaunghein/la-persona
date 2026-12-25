@@ -164,7 +164,7 @@ export async function approveLinkedPayments(
 ) {
   const payments = await tx
     .update(subscriptionPayment)
-    .set({ status: 'approved', updatedAt: new Date() })
+    .set({ status: 'approved', approvedAt: new Date(), updatedAt: new Date() })
     .where(
       and(
         linkedToRequest(requestId),

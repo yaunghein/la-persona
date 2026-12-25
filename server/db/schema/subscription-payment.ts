@@ -32,6 +32,10 @@ export const subscriptionPayment = pgTable(
     paymentMethod: text(),
     status: text().default('submitted').notNull(),
     note: text(),
+    // Set when a submitted payment is approved later. Null when the payment was
+    // made already approved: then createdAt is the approval time. Revenue is
+    // dated by this, never by updatedAt, which later edits move.
+    approvedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true })
       .defaultNow()

@@ -143,9 +143,13 @@ const socialTotal = computed(
   () =>
     stats.value?.totalStats.find((s) => s.type === 'social_click')?.count || 0
 );
+// Saves from an email link didn't come from a card view, so they stay out.
 const conversionRate = computed(() =>
   totalViews.value > 0
-    ? ((cardSaves.value / totalViews.value) * 100).toFixed(0)
+    ? (
+        ((cardSaves.value - emailVcfCount.value) / totalViews.value) *
+        100
+      ).toFixed(0)
     : 0
 );
 const socialLabelSet = new Set(

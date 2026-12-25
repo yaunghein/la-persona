@@ -63,6 +63,13 @@ export async function getAdminOverview(): Promise<
   const monthStart = yangonDayStart(monthStartDay);
   const nextMonthStart = yangonDayStart(addYangonMonths(monthStartDay, 1));
   const previousMonthStart = yangonDayStart(addYangonMonths(monthStartDay, -1));
+  // Last month up to the same point, so the change compares like with like.
+  const previousMonthCutoff = new Date(
+    Math.min(
+      monthStart.getTime(),
+      previousMonthStart.getTime() + (Date.now() - monthStart.getTime())
+    )
+  );
   const windowStartDay = addYangonDays(today, -29);
   const windowStart = yangonDayStart(windowStartDay);
   const previousWindowStart = yangonDayStart(
@@ -101,8 +108,8 @@ export async function getAdminOverview(): Promise<
     exchangesPrevious,
   ] = await Promise.all([
     countWhere(user),
-    countWhere(card),
-    countWhere(card, isNotNull(card.userId)),
+    countWhere(card, isNull(card.removedAt)),
+    countWhere(card, and(isNull(card.removedAt), isNotNull(card.userId))),
     countWhere(organization),
     countWhere(
       organization,
@@ -138,16 +145,26 @@ export async function getAdminOverview(): Promise<
       )
     ),
     countWhere(user, between(user.createdAt, monthStart, nextMonthStart)),
-    countWhere(user, between(user.createdAt, previousMonthStart, monthStart)),
+    countWhere(
+      user,
+      between(user.createdAt, previousMonthStart, previousMonthCutoff)
+    ),
     countWhere(card, between(card.createdAt, monthStart, nextMonthStart)),
-    countWhere(card, between(card.createdAt, previousMonthStart, monthStart)),
+    countWhere(
+      card,
+      between(card.createdAt, previousMonthStart, previousMonthCutoff)
+    ),
     countWhere(
       onboardingInvitation,
       between(onboardingInvitation.createdAt, monthStart, nextMonthStart)
     ),
     countWhere(
       onboardingInvitation,
-      between(onboardingInvitation.createdAt, previousMonthStart, monthStart)
+      between(
+        onboardingInvitation.createdAt,
+        previousMonthStart,
+        previousMonthCutoff
+      )
     ),
     countWhere(
       onboardingInvitation,
@@ -155,7 +172,11 @@ export async function getAdminOverview(): Promise<
     ),
     countWhere(
       onboardingInvitation,
-      between(onboardingInvitation.acceptedAt, previousMonthStart, monthStart)
+      between(
+        onboardingInvitation.acceptedAt,
+        previousMonthStart,
+        previousMonthCutoff
+      )
     ),
     countAnalyticsByType(windowStart, tomorrowStart),
     countAnalyticsByType(previousWindowStart, windowStart),
@@ -262,6 +283,8 @@ export function chartWindow(range: AdminChartRange) {
   };
 }
 
+const paymentApprovedAt = sql<Date>`coalesce(${subscriptionPayment.approvedAt}, ${subscriptionPayment.createdAt})`;
+
 export async function getAdminCharts(
   range: AdminChartRange
 ): Promise<AdminCharts> {
@@ -270,7 +293,7 @@ export async function getAdminCharts(
 
   // A literal unit keeps the select and group-by expressions identical for Postgres.
   const unit = sql.raw(`'${bucket}'`);
-  const yangonBucket = (column: PgColumn) =>
+  const yangonBucket = (column: PgColumn | SQL) =>
     sql<string>`to_char(date_trunc(${unit}, ${column} AT TIME ZONE 'Asia/Yangon'), 'YYYY-MM-DD')`;
   const dayBucket = sql<string>`to_char(date_trunc(${unit}, ${userDailyActivity.day}::timestamp), 'YYYY-MM-DD')`;
 
@@ -294,7 +317,7 @@ export async function getAdminCharts(
       .groupBy(yangonBucket(analytics.createdAt), analytics.type),
     db
       .select({
-        start: yangonBucket(subscriptionPayment.updatedAt),
+        start: yangonBucket(paymentApprovedAt),
         value: sql<number>`coalesce(sum(${subscriptionPaymentItem.amountMinor}), 0)::int`,
       })
       .from(subscriptionPaymentItem)
@@ -305,10 +328,10 @@ export async function getAdminCharts(
       .where(
         and(
           eq(subscriptionPayment.status, 'approved'),
-          gte(subscriptionPayment.updatedAt, rangeStart)
+          gte(paymentApprovedAt, rangeStart)
         )
       )
-      .groupBy(yangonBucket(subscriptionPayment.updatedAt)),
+      .groupBy(yangonBucket(paymentApprovedAt)),
   ]);
 
   const activeByStart = new Map(
@@ -389,8 +412,8 @@ async function sumApprovedRevenue(start: Date | null, end: Date | null) {
 function approvedBetween(start: Date | null, end: Date | null) {
   return and(
     eq(subscriptionPayment.status, 'approved'),
-    start ? gte(subscriptionPayment.updatedAt, start) : undefined,
-    end ? lt(subscriptionPayment.updatedAt, end) : undefined
+    start ? gte(paymentApprovedAt, start) : undefined,
+    end ? lt(paymentApprovedAt, end) : undefined
   );
 }
 
