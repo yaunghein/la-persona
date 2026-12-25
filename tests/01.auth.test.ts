@@ -212,9 +212,24 @@ worldTest.describe('Part 1.4: Partner sign-in', () => {
       await expect(
         page.getByText(`${community.name} partners with La Persona`)
       ).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: 'Continue with Google' })
-      ).toHaveCount(0);
+      // Social sign-in returns to the same page as the magic link. The OAuth
+      // round trip itself can't run here, so stop at the request.
+      for (const [name, provider] of [
+        ['Continue with Google', 'google'],
+        ['Continue with LinkedIn', 'linkedin'],
+      ]) {
+        await page.route('**/api/auth/sign-in/social', (route) =>
+          route.abort()
+        );
+        const request = page.waitForRequest('**/api/auth/sign-in/social');
+        await page.getByRole('button', { name }).click();
+        expect((await request).postDataJSON(), name).toMatchObject({
+          provider,
+          callbackURL: `/community/${community.slug}`,
+          newUserCallbackURL: `/community/${community.slug}`,
+        });
+        await page.unroute('**/api/auth/sign-in/social');
+      }
 
       await page.getByLabel('Sign in to continue').fill(email);
       await page
@@ -252,15 +267,14 @@ worldTest.describe('Part 1.4: Partner sign-in', () => {
       `/sign-in?redirectTo=/platform/${company.slug}/cards`
     );
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Welcome' })
+      page.getByRole('heading', { level: 1, name: 'Sign In' })
     ).toBeVisible();
-    await expect(
-      page.getByText(`${company.name} partners with La Persona`)
-    ).toBeVisible();
+    await expect(page.getByText(company.name)).toHaveCount(0);
     const email = uniqueEmail('company');
-    await page.getByLabel('Sign in to continue').fill(email);
-    await page.getByRole('button', { name: 'Send Verification Email' }).click();
-    await readMagicLink(email, `Sign in to ${company.name}`);
+    await page.getByLabel('Email').fill(email);
+    await page.getByRole('button', { name: 'Send Magic Link' }).click();
+    await readMagicLink(email, 'Your sign-in link');
+    expect(await countEmails(email)).toBe(1);
 
     const partnerFor = (path: string) =>
       visitor.request.get('/api/public/sign-in-partner', {
@@ -274,10 +288,8 @@ worldTest.describe('Part 1.4: Partner sign-in', () => {
     expect(
       (await (await partnerFor(`/community/${community.slug}`)).json()).name
     ).toBe(community.name);
-    expect(
-      (await (await partnerFor(`/platform/${company.slug}`)).json()).name
-    ).toBe(company.name);
     for (const path of [
+      `/platform/${company.slug}`,
       `/platform/${personal.slug}`,
       `/platform/no-such-${crypto.randomUUID().slice(0, 6)}`,
       `https://example.com/platform/${community.slug}`,

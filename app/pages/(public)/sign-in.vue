@@ -17,8 +17,8 @@ import { getSafeInternalPath } from '~~/shared/utils/safe-redirect';
 const toast = useToast();
 const route = useRoute();
 
-// Signing in for a community or company page (emails, invites, deep links)
-// shows that partner's co-branded screen; anything else keeps the default one.
+// Signing in for a community page (emails, invites, deep links) shows that
+// community's co-branded screen; anything else keeps the default one.
 const returnPath = getSafeInternalPath(route.query.redirectTo) || '';
 const { data: partner } = await useFetch<SignInPartner>(
   '/api/public/sign-in-partner',
@@ -188,7 +188,11 @@ const onMagicLink = async () => {
     :partner-name="partner.name"
     :logo-src="communityLogoSrc(partner.logoUrl)"
     :sending="isMagicLinkSending"
+    :google-signing-in="isGoogleSigningIn"
+    :linked-in-signing-in="isLinkedInSigningIn"
     @send="onMagicLink"
+    @google="onGoogle"
+    @linkedin="onLinkedIn"
   />
   <div v-else class="min-h-screen bg-canvas">
     <div class="mx-auto flex min-h-screen flex-col sm:flex-row p-4 sm:p-0">

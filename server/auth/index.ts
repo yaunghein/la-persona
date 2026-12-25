@@ -102,8 +102,8 @@ export const auth = betterAuth({
           return;
         }
 
-        // A community or company sign-in speaks for it. Only the Join button
-        // on a community's public page signs in back to that page.
+        // A community sign-in speaks for it. Only the Join button on a
+        // community's public page signs in back to that page.
         const partner = await findSignInPartner(callbackURL);
         const isJoining = !!partner && callbackURL.startsWith('/community/');
         await sendEmail({

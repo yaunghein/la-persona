@@ -12,9 +12,9 @@ import { ORGANIZATION_TYPES } from '~~/shared/utils/constants';
 import { getSafeInternalPath } from '~~/shared/utils/safe-redirect';
 
 /**
- * The community or company behind the page a sign-in returns to, so every
- * sign-in for one (emails, invites, deep links) gets its co-branded screen
- * and email.
+ * The community behind the page a sign-in returns to, so every sign-in for
+ * one (emails, invites, deep links) gets its co-branded screen and email.
+ * Companies and personal workspaces keep the default ones.
  */
 export async function findSignInPartner(path: string) {
   const safePath = getSafeInternalPath(path);
@@ -22,13 +22,9 @@ export async function findSignInPartner(path: string) {
   const organization = await findOrganizationForPath(
     new URL(safePath, 'http://localhost').pathname
   );
-  if (
-    organization?.type !== ORGANIZATION_TYPES.COMMUNITY &&
-    organization?.type !== ORGANIZATION_TYPES.COMPANY
-  ) {
-    return null;
-  }
-  return organization;
+  return organization?.type === ORGANIZATION_TYPES.COMMUNITY
+    ? organization
+    : null;
 }
 
 async function findOrganizationForPath(pathname: string) {

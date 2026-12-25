@@ -4,7 +4,7 @@ import {
   type SignInPartner,
 } from '~~/shared/contracts/auth';
 
-/** Branding for the sign-in screen: the community or company `path` belongs to. */
+/** Branding for the sign-in screen: the community `path` belongs to. */
 export default defineEventHandler(async (event): Promise<SignInPartner> => {
   const { path } = await parseRequestQuery(event, SignInPartnerQuery);
   const partner = await findSignInPartner(path);

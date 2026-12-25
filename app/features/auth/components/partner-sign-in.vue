@@ -3,11 +3,13 @@ defineProps<{
   partnerName: string;
   logoSrc: string | null;
   sending: boolean;
+  googleSigningIn: boolean;
+  linkedInSigningIn: boolean;
 }>();
 
 const email = defineModel<string>('email', { required: true });
 
-const emit = defineEmits<{ send: [] }>();
+const emit = defineEmits<{ send: []; google: []; linkedin: [] }>();
 </script>
 
 <template>
@@ -49,52 +51,84 @@ const emit = defineEmits<{ send: [] }>();
         </div>
       </div>
 
-      <form
-        class="flex w-full flex-col items-center gap-4"
-        novalidate
-        @submit.prevent="emit('send')"
-      >
-        <div class="flex w-full flex-col gap-3">
-          <div class="flex flex-col gap-1 text-sm leading-normal">
-            <label for="partner-sign-in-email" class="text-ink">
-              Sign in to continue
-            </label>
-            <p id="partner-sign-in-hint" class="text-subtle">
-              Enter your email and we'll send you a verification&nbsp;link.
-            </p>
+      <div class="flex w-full flex-col gap-4">
+        <form
+          class="flex w-full flex-col items-center gap-4"
+          novalidate
+          @submit.prevent="emit('send')"
+        >
+          <div class="flex w-full flex-col gap-3">
+            <div class="flex flex-col gap-1 text-sm leading-normal">
+              <label for="partner-sign-in-email" class="text-ink">
+                Sign in to continue
+              </label>
+              <p id="partner-sign-in-hint" class="text-subtle">
+                Enter your email and we'll send you a verification&nbsp;link.
+              </p>
+            </div>
+            <UInput
+              id="partner-sign-in-email"
+              v-model="email"
+              type="email"
+              autocomplete="email"
+              placeholder="john@gmail.com"
+              aria-describedby="partner-sign-in-hint"
+              size="xl"
+              class="w-full"
+              :ui="{
+                base: 'h-13 rounded-[4px] border border-line bg-raised px-4 text-sm text-ink placeholder:text-ink/50',
+              }"
+            />
           </div>
-          <UInput
-            id="partner-sign-in-email"
-            v-model="email"
-            type="email"
-            autocomplete="email"
-            placeholder="john@gmail.com"
-            aria-describedby="partner-sign-in-hint"
-            size="xl"
-            class="w-full"
-            :ui="{
-              base: 'h-13 rounded-[4px] border border-line bg-raised px-4 text-sm text-ink placeholder:text-ink/50',
-            }"
-          />
+          <UButton
+            type="submit"
+            color="neutral"
+            block
+            :disabled="sending"
+            class="h-10 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90 disabled:bg-ink"
+          >
+            <!-- The spinner hangs off the label's left, so the label never moves. -->
+            <span class="relative">
+              <UIcon
+                v-if="sending"
+                name="i-lucide-loader-circle"
+                class="absolute top-1/2 right-full mr-2 size-4 -translate-y-1/2 animate-spin"
+              />
+              Send Verification Email
+            </span>
+          </UButton>
+        </form>
+
+        <div class="flex items-center gap-2">
+          <div class="h-px flex-1 bg-line" />
+          <span class="px-2 text-sm leading-5.25 text-subtle">or</span>
+          <div class="h-px flex-1 bg-line" />
         </div>
         <UButton
-          type="submit"
-          color="neutral"
           block
-          :disabled="sending"
-          class="h-10 cursor-pointer justify-center rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse hover:bg-ink/90 disabled:bg-ink"
+          color="neutral"
+          :loading="googleSigningIn"
+          class="h-10 justify-center rounded-full bg-ink text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="emit('google')"
         >
-          <!-- The spinner hangs off the label's left, so the label never moves. -->
-          <span class="relative">
-            <UIcon
-              v-if="sending"
-              name="i-lucide-loader-circle"
-              class="absolute top-1/2 right-full mr-2 size-4 -translate-y-1/2 animate-spin"
-            />
-            Send Verification Email
-          </span>
+          <template #leading>
+            <UIcon name="i-simple-icons-google" class="size-[0.9rem]" />
+          </template>
+          Continue with Google
         </UButton>
-      </form>
+        <UButton
+          block
+          color="neutral"
+          :loading="linkedInSigningIn"
+          class="h-10 justify-center rounded-full bg-ink text-sm font-medium text-ink-inverse hover:bg-ink/90"
+          @click="emit('linkedin')"
+        >
+          <template #leading>
+            <UIcon name="i-simple-icons-linkedin" class="size-4" />
+          </template>
+          Continue with LinkedIn
+        </UButton>
+      </div>
     </div>
   </div>
 </template>

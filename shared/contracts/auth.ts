@@ -6,7 +6,7 @@ export const SignInPartnerQuery = z.object({
 });
 export type SignInPartnerQuery = z.infer<typeof SignInPartnerQuery>;
 
-/** The community or company a sign-in leads into, shown on the co-branded screen. */
+/** The community a sign-in leads into, shown on the co-branded screen. */
 export type SignInPartner = {
   name: string;
   logoUrl: string | null;
