@@ -17,9 +17,8 @@ defineProps<{
         <td
           style="
             padding: 5px 20px 5px 0;
-            font-size: 14px;
+            font-size: 15px;
             line-height: 1.5;
-            letter-spacing: 1.4px;
             color: #00041f;
             font-weight: 700;
             white-space: nowrap;
@@ -31,9 +30,8 @@ defineProps<{
         <td
           style="
             padding: 5px 0;
-            font-size: 14px;
+            font-size: 15px;
             line-height: 1.5;
-            letter-spacing: 1.4px;
             color: #00041f;
             vertical-align: top;
             white-space: pre-line;

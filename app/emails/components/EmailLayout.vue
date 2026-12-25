@@ -40,7 +40,6 @@ const BANNER_URL =
 const HELP_URL = 'https://m.me/61571393589144';
 const WEBSITE_URL = 'https://www.la-persona.com';
 
-// The footer stays in Arial, as in the design.
 const footerText =
   'margin: 0 0 24px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; color: #00041f';
 const footerLink =
@@ -62,14 +61,7 @@ const wordmark =
         name="format-detection"
         content="telephone=no, email=no, address=no, date=no"
       />
-      <!-- Apple Mail loads it; Gmail and Outlook fall back to Arial. Unquoted: the renderer escapes quotes in <style>. -->
-      <link
-        href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500;700&display=swap"
-        rel="stylesheet"
-      />
-      <EStyle>
-        * { font-family: Red Hat Display, Arial, Helvetica, sans-serif; }
-      </EStyle>
+      <EStyle>* { font-family: Arial, Helvetica, sans-serif; }</EStyle>
       <EStyle>
         a[x-apple-data-detectors] { color: inherit !important; text-decoration:
         none !important; font-size: inherit !important; font-weight: inherit

@@ -17,7 +17,7 @@ defineProps<{
         {{ title }}
       </h1>
       <p
-        class="mt-2 text-sm leading-relaxed text-muted"
+        class="mt-2 text-sm leading-relaxed text-muted max-w-84"
         :class="descriptionClass"
       >
         {{ description }}

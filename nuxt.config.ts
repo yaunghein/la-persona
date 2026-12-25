@@ -250,6 +250,11 @@ export default defineNuxtConfig({
     '/api/public/opportunity-email-opt-outs/*': {
       security: { rateLimiter: rateLimit(30) },
     },
+    '/api/public/announcement-opt-outs/*': {
+      security: { rateLimiter: rateLimit(30) },
+    },
+    '/api/admin/email-blasts': { security: { xssValidator: false } },
+    '/api/admin/email-blast-tests': { security: { xssValidator: false } },
     // Views and link clicks (60 a minute); the view cookie alone doesn't stop a script.
     '/api/public/cards/*/interactions': {
       security: { rateLimiter: rateLimit(300) },

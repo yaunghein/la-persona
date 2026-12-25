@@ -688,15 +688,20 @@ const selectMenuUi = {
                 :loading="usersPending"
                 clear
                 placeholder="Search users by name or email..."
-                :search-input="{
-                  placeholder: 'Search...',
-                  icon: 'i-lucide-search',
-                }"
+                :search-input="selectMenuSearch('Search...')"
                 :filter-fields="['label', 'name', 'email']"
                 class="w-full"
                 size="xl"
                 :ui="selectMenuUi"
-              />
+              >
+                <template #item-leading="{ item }">
+                  <UiAvatar
+                    :name="item.name || item.email"
+                    :src="resolveObjectStorageUrl(item.avatar?.src)"
+                    :size="24"
+                  />
+                </template>
+              </USelectMenu>
             </UFormField>
           </div>
         </form>

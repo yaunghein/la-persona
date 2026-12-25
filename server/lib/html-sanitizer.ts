@@ -6,9 +6,19 @@ export function sanitizeRichText(value: string | null | undefined) {
     allowedAttributes: { a: ['href', 'target', 'rel'] },
     allowedSchemes: ['http', 'https', 'mailto', 'tel'],
     transformTags: {
-      a: sanitizeHtml.simpleTransform('a', {
-        target: '_blank',
-        rel: 'noopener noreferrer',
+      a: (tagName, attribs) => ({
+        tagName,
+        attribs: {
+          ...attribs,
+          ...(attribs.href && {
+            href: attribs.href.replace(
+              /^https?:\/\/la-persona\.com(?=[/?#]|$)/i,
+              'https://www.la-persona.com'
+            ),
+          }),
+          target: '_blank',
+          rel: 'noopener noreferrer',
+        },
       }),
     },
   }).trim();

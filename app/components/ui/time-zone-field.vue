@@ -54,7 +54,7 @@ const items = computed(() => {
     :items="items"
     value-key="value"
     virtualize
-    :search-input="{ placeholder: 'Search time zones or cities' }"
+    :search-input="selectMenuSearch('Search time zones or cities')"
     color="neutral"
     class="w-full"
     :ui="{

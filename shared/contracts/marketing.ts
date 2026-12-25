@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { invalidEmailBlastVariables } from '~~/shared/utils/email-blast';
 
 /** Landing page "join the waitlist" form, forwarded to HubSpot. */
 export const CreateLeadRequest = z.object({
@@ -62,3 +63,104 @@ export type FaqSection = {
   title: string;
   items: FaqItem[];
 };
+
+export const EMAIL_BLAST_AUDIENCES = [
+  'users',
+  'communities',
+  'companies',
+] as const;
+
+export type EmailBlastAudience = (typeof EMAIL_BLAST_AUDIENCES)[number];
+
+export const EMAIL_BLAST_AUDIENCE_LABELS: Record<EmailBlastAudience, string> = {
+  users: 'Users',
+  communities: 'Communities',
+  companies: 'Companies',
+};
+
+export const EmailBlastAudienceRouteParams = z.object({
+  audience: z.enum(EMAIL_BLAST_AUDIENCES),
+});
+
+export type EmailBlastAudienceRouteParams = z.infer<
+  typeof EmailBlastAudienceRouteParams
+>;
+
+const emailBlastContent = {
+  audience: z.enum(EMAIL_BLAST_AUDIENCES),
+  subject: z.string().trim().min(1, 'Add a subject').max(200),
+  body: z.string().trim().max(50_000),
+};
+
+function checkEmailBlastContent(
+  value: { audience: EmailBlastAudience; subject: string; body: string },
+  context: z.RefinementCtx
+) {
+  if (
+    !value.body
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .trim()
+  ) {
+    context.addIssue({
+      code: 'custom',
+      path: ['body'],
+      message: 'Write the email',
+    });
+  }
+  for (const field of ['subject', 'body'] as const) {
+    const invalid = invalidEmailBlastVariables(value[field], value.audience);
+    if (invalid.length) {
+      context.addIssue({
+        code: 'custom',
+        path: [field],
+        message: `${invalid.map((key) => `{{${key}}}`).join(', ')} can't be used for ${EMAIL_BLAST_AUDIENCE_LABELS[value.audience].toLowerCase()}`,
+      });
+    }
+  }
+}
+
+export const CreateEmailBlastRequest = z
+  .object({
+    ...emailBlastContent,
+    excludedIds: z.array(z.string().min(1).max(64)).max(5000).default([]),
+  })
+  .superRefine(checkEmailBlastContent);
+
+export type CreateEmailBlastRequest = z.input<typeof CreateEmailBlastRequest>;
+
+export const CreateEmailBlastTestRequest = z
+  .object(emailBlastContent)
+  .superRefine(checkEmailBlastContent);
+
+export type CreateEmailBlastTestRequest = z.infer<
+  typeof CreateEmailBlastTestRequest
+>;
+
+export type EmailBlastCandidate = {
+  id: string;
+  label: string;
+  description: string;
+  avatar?: { src: string };
+  recipientCount: number;
+};
+
+export type EmailBlastSummary = {
+  id: string;
+  audience: EmailBlastAudience;
+  subject: string;
+  sentBy: { id: string; name: string } | null;
+  recipientCount: number;
+  excludedCount: number;
+  failedCount: number | null;
+  createdAt: string;
+  completedAt: string | null;
+};
+
+export type EmailBlastAccepted = { id: string; recipientCount: number };
+
+export const AnnouncementOptOutRouteParams = z.object({
+  token: z.string().min(1).max(512),
+});
+
+export type AnnouncementOptOut = { email: string; isOptedOut: boolean };

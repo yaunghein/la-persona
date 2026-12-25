@@ -257,7 +257,7 @@ async function downloadQr() {
           :items="phoneModels"
           value-key="value"
           label-key="label"
-          :search-input="{ placeholder: 'Search phone model...' }"
+          :search-input="selectMenuSearch('Search phone model...')"
           class="w-full"
           :ui="{
             base: 'h-[47px] rounded-[4px] border-line bg-raised text-sm text-ink',

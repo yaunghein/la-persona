@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import type { EditorToolbarItem } from '@nuxt/ui';
+import type { DropdownMenuItem, EditorToolbarItem } from '@nuxt/ui';
+import type { Editor } from '@tiptap/vue-3';
 
 const model = defineModel<string>({ default: '' });
 
-defineProps<{
+const props = defineProps<{
   placeholder?: string;
+  variables?: readonly { key: string; label: string }[];
 }>();
 
-const toolbarItems: EditorToolbarItem[][] = [
+const formattingItems: EditorToolbarItem[][] = [
   [
     {
       kind: 'mark',
@@ -42,6 +44,21 @@ const toolbarItems: EditorToolbarItem[][] = [
     },
   ],
 ];
+
+const toolbarItems = computed<EditorToolbarItem[][]>(() =>
+  props.variables?.length
+    ? [...formattingItems, [{ slot: 'variables' as const }]]
+    : formattingItems
+);
+
+function variableItems(editor: Editor): DropdownMenuItem[] {
+  return (props.variables ?? []).map((variable) => ({
+    label: variable.label,
+    suffix: `{{${variable.key}}}`,
+    onSelect: () =>
+      editor.chain().focus().insertContent(`{{${variable.key}}}`).run(),
+  }));
+}
 </script>
 
 <template>
@@ -61,7 +78,24 @@ const toolbarItems: EditorToolbarItem[][] = [
         :editor="editor"
         :items="toolbarItems"
         class="sticky -top-6 z-10 shrink-0 rounded-t-[4px] border-b border-line bg-raised px-2 py-1"
-      />
+      >
+        <template #variables>
+          <UDropdownMenu
+            :items="variableItems(editor)"
+            :content="{ align: 'start' }"
+          >
+            <UTooltip text="Insert variable">
+              <UButton
+                icon="i-lucide-braces"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                aria-label="Insert variable"
+              />
+            </UTooltip>
+          </UDropdownMenu>
+        </template>
+      </UEditorToolbar>
     </UEditor>
   </div>
 </template>

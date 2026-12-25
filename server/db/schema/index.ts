@@ -24,5 +24,6 @@ export * from './faq';
 export * from './form';
 export * from './opportunity';
 export * from './audit-event';
+export * from './email-blast';
 
 import './relations';

@@ -6,7 +6,7 @@ export const BUTTON_COLOR_KEY: InjectionKey<string> =
 export const DEFAULT_BUTTON_COLOR = '#121212';
 
 export const ink = 'color: #00041f';
-export const textStyle = `font-size: 14px; line-height: 1.5; letter-spacing: 1.4px; ${ink}`;
+export const textStyle = `font-size: 15px; line-height: 1.5; ${ink}`;
 
 // Every block sits 20px below the one before it; text right under a section
 // title or label overrides that with `margin-top: 4px`.
@@ -14,7 +14,7 @@ export const bodyStyle = `margin: 20px 0 0; ${textStyle}`;
 export const titleStyle = `margin: 20px 0 0; font-size: 20px; line-height: 1.5; letter-spacing: 2px; text-transform: uppercase; font-weight: 400; ${ink}`;
 export const sectionTitleStyle = `margin: 20px 0 0; font-size: 16px; line-height: 1.5; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 400; ${ink}`;
 export const labelStyle = `${bodyStyle}; font-weight: 700; text-transform: uppercase`;
-export const noteStyle = `margin: 20px 0 0; font-size: 12px; line-height: 1.5; letter-spacing: 1.2px; color: #6b6d7c`;
+export const noteStyle = `margin: 20px 0 0; font-size: 13px; line-height: 1.5; color: #6b6d7c`;
 export const dividerStyle =
   'margin: 20px 0 0; border: none; border-top: 1px solid rgba(18, 18, 18, 0.1)';
 export const imageStyle =

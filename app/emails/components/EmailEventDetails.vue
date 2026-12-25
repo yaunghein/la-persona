@@ -47,7 +47,7 @@ const time = computed(() => props.eventTime.replace(/ (AM|PM)/g, ' $1'));
         <ELink
           :href="directionsUrl"
           target="_blank"
-          :style="`font-size: 12px; line-height: 1.5; font-weight: 500; letter-spacing: 1.2px; text-decoration: underline; ${ink}`"
+          :style="`font-size: 13px; line-height: 1.5; font-weight: 500; text-decoration: underline; ${ink}`"
         >
           Get&nbsp;Directions
         </ELink>

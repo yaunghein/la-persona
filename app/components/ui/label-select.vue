@@ -66,12 +66,9 @@ function manage() {
     :placeholder="placeholder"
     :loading="loading"
     :create-item="creatable && !isAtLimit"
-    :search-input="{
-      placeholder: creatable ? 'Find or create a label' : 'Find a label',
-      icon: 'i-lucide-search',
-      // Same height as the footer row, so the dropdown's top and bottom match.
-      ui: { base: 'h-10', leadingIcon: 'size-4 text-subtle' },
-    }"
+    :search-input="
+      selectMenuSearch(creatable ? 'Find or create a label' : 'Find a label')
+    "
     :ui="menuUi"
     @create="emit('create', $event)"
   >

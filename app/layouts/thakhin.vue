@@ -85,6 +85,12 @@ const links = computed(() => {
       onSelect: close,
     },
     {
+      label: 'Email Blast',
+      icon: 'i-material-symbols:stacked-email-outline-sharp',
+      to: ROUTES.THAKHIN.EMAIL_BLAST,
+      onSelect: close,
+    },
+    {
       label: 'Inbox',
       icon: 'i-material-symbols:inbox-outline-sharp',
       to: ROUTES.THAKHIN.INBOX,
@@ -109,6 +115,7 @@ const pageLabel: Record<string, string> = {
   [ROUTES.THAKHIN.CARDS]: 'Cards',
   [ROUTES.THAKHIN.OPPORTUNITIES]: 'Opportunities',
   [ROUTES.THAKHIN.INVITATIONS]: 'Invitations',
+  [ROUTES.THAKHIN.EMAIL_BLAST]: 'Email Blast',
   [ROUTES.THAKHIN.INBOX]: 'Inbox',
   [ROUTES.THAKHIN.FAQS]: 'FAQs',
 };

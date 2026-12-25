@@ -50,8 +50,14 @@ import type {
   FeedbackKind,
 } from '~~/shared/contracts/feedback';
 import type {
+  CreateEmailBlastRequest,
+  CreateEmailBlastTestRequest,
   CreateFaqRequest,
   CreateFaqSectionRequest,
+  EmailBlastAccepted,
+  EmailBlastAudience,
+  EmailBlastCandidate,
+  EmailBlastSummary,
   FaqSection,
   UpdateFaqRequest,
   UpdateFaqSectionRequest,
@@ -99,6 +105,9 @@ export const adminQueryKeys = {
   onboardingInvitations: () =>
     [...adminQueryKeys.all, 'onboarding-invitations'] as const,
   faqSections: () => [...adminQueryKeys.all, 'faq-sections'] as const,
+  emailBlasts: () => [...adminQueryKeys.all, 'email-blasts'] as const,
+  emailBlastCandidates: (audience: EmailBlastAudience) =>
+    [...adminQueryKeys.all, 'email-blasts', 'candidates', audience] as const,
   periods: (owner: { cardId?: string | null; userId?: string | null }) =>
     [
       ...adminQueryKeys.all,
@@ -347,6 +356,33 @@ export function useAdminFaqSectionsQuery() {
   });
 }
 
+export function useAdminEmailBlastsQuery() {
+  return useQuery({
+    queryKey: adminQueryKeys.emailBlasts(),
+    queryFn: () => $fetch<Collection<EmailBlastSummary>>(url('email-blasts')),
+    select: (collection) => collection.items,
+    refetchInterval: (query) =>
+      query.state.data?.items.some((blast) => !blast.completedAt)
+        ? 3000
+        : false,
+  });
+}
+
+export function useAdminEmailBlastCandidatesQuery(
+  audience: MaybeRefOrGetter<EmailBlastAudience>
+) {
+  return useQuery({
+    queryKey: computed(() =>
+      adminQueryKeys.emailBlastCandidates(toValue(audience))
+    ),
+    queryFn: () =>
+      $fetch<Collection<EmailBlastCandidate>>(
+        url(`email-blast-audiences/${toValue(audience)}/candidates`)
+      ),
+    select: (collection) => collection.items,
+  });
+}
+
 /** Imperative back-office calls; callers refresh with `useInvalidateAdmin`. */
 export const adminApi = {
   createFaqSection: (request: CreateFaqSectionRequest) =>
@@ -487,5 +523,15 @@ export const adminApi = {
     $fetch<{ id: string }>(url(`onboarding-invitations/${invitationId}`), {
       method: 'PATCH',
       body: { status: 'canceled' },
+    }),
+  sendEmailBlast: (request: CreateEmailBlastRequest) =>
+    $fetch<EmailBlastAccepted>(url('email-blasts'), {
+      method: 'POST',
+      body: request,
+    }),
+  sendEmailBlastTest: (request: CreateEmailBlastTestRequest) =>
+    $fetch<{ to: string }>(url('email-blast-tests'), {
+      method: 'POST',
+      body: request,
     }),
 };

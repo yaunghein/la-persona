@@ -321,10 +321,7 @@ function openInfo() {
           v-model="selectedCardId"
           value-key="id"
           :items="ownerCardItems"
-          :search-input="{
-            placeholder: 'Search cards...',
-            icon: 'i-lucide-search',
-          }"
+          :search-input="selectMenuSearch('Search cards...')"
           :filter-fields="['label']"
           :content="{ align: 'end', collisionPadding: 16 }"
           class="min-w-0 flex-1 sm:w-56 sm:flex-none"

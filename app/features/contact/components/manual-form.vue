@@ -165,7 +165,7 @@ defineExpose({ isPending });
           :items="eventItems"
           value-key="value"
           :loading="eventsLoading"
-          :search-input="{ placeholder: 'Search events' }"
+          :search-input="selectMenuSearch('Search events')"
           class="w-full"
           :ui="{ base: inputUi.base }"
         />

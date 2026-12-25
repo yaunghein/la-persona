@@ -105,10 +105,7 @@ watch(existingKey, (key) => {
         :loading="loading"
         clear
         placeholder="Or use an image already in uploads/"
-        :search-input="{
-          placeholder: 'Search uploads/',
-          icon: 'i-lucide-search',
-        }"
+        :search-input="selectMenuSearch('Search uploads/')"
         class="w-full"
         size="xl"
         :ui="{

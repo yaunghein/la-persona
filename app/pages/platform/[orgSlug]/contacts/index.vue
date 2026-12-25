@@ -638,7 +638,7 @@ watch(total, (count) => {
               v-model="draft.event"
               :items="eventFilterItems"
               value-key="value"
-              :search-input="{ placeholder: 'Search events' }"
+              :search-input="selectMenuSearch('Search events')"
               class="w-full"
               :ui="modalSelectUi"
             />

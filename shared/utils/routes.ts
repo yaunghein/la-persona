@@ -9,6 +9,8 @@ export const ROUTES = {
   HOME: '/',
   SIGN_IN: '/sign-in',
   UNSUBSCRIBE: (token: string) => `/unsubscribe/${token}`,
+  UNSUBSCRIBE_ANNOUNCEMENTS: (token: string) =>
+    `/unsubscribe/announcements/${token}`,
   EVENTS: {
     PUBLIC: (eventId: string) => `/events/${eventId}`,
     WALK_IN: (eventId: string) => `/events/${eventId}/walk-in`,
@@ -67,6 +69,7 @@ export const ROUTES = {
     OPPORTUNITIES: `${THAKHIN_ROOT}/opportunities`,
     INBOX: `${THAKHIN_ROOT}/inbox`,
     FAQS: `${THAKHIN_ROOT}/faqs`,
+    EMAIL_BLAST: `${THAKHIN_ROOT}/email-blast`,
   },
   API: '/api',
 } as const;
