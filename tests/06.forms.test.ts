@@ -1033,7 +1033,7 @@ test.describe('Part 6.3: Responses and insights', () => {
     const form = await boothLeads(O, community.slug);
     const first = await visitor(world);
     const second = await visitor(world);
-    for (const request of [first, first, second]) {
+    for (const request of [first, first, second, O.api]) {
       const viewed = await request.post(
         `/api/public/form-sources/${form.sourceId}/views`
       );

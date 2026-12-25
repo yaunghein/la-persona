@@ -34,6 +34,9 @@ test.describe('Part 1.1: Signing in', () => {
     const organizations = await page.request.get('/api/me/organizations');
     expect(organizations.status()).toBe(200);
     expect(JSON.stringify(await organizations.json())).toContain('personal');
+    expect(
+      await sql(`select image from "user" where email = $1`, [email])
+    ).toEqual([{ image: null }]);
   });
 
   test('1.1.2 existing user signs in again', async ({ page }) => {
