@@ -15,6 +15,7 @@ import {
   type UpdateFormRequest,
 } from '~~/shared/contracts/form';
 import type { OpportunityOrganizer } from '~~/shared/contracts/opportunity';
+import type { BackgroundTheme } from '~~/shared/utils/constants';
 
 const props = defineProps<{
   form: FormDetail;
@@ -40,6 +41,8 @@ type SettingsState = {
   limit: string;
   notifies: boolean;
   notifyUserIds: string[];
+  themeColor: string | null;
+  themeMode: BackgroundTheme | null;
 };
 
 function toState(form: FormDetail): SettingsState {
@@ -53,6 +56,8 @@ function toState(form: FormDetail): SettingsState {
     limit: form.maxSubmissions ? String(form.maxSubmissions) : '',
     notifies: form.notifyUserIds.length > 0,
     notifyUserIds: [...form.notifyUserIds],
+    themeColor: form.themeColor,
+    themeMode: form.themeMode,
   };
 }
 
@@ -168,6 +173,8 @@ function save() {
       : null,
     maxSubmissions: state.hasLimit ? limit : null,
     notifyUserIds: state.notifies ? state.notifyUserIds : [],
+    themeColor: state.themeColor,
+    themeMode: state.themeMode,
   });
 }
 
@@ -332,6 +339,20 @@ defineExpose({ isDirty, save, discard });
           :ui="selectUi"
         />
       </div>
+    </section>
+
+    <section class="flex flex-col gap-6 rounded-lg bg-surface p-6">
+      <div class="space-y-1">
+        <p class="text-sm font-medium text-ink">Page theme</p>
+        <p class="text-sm text-subtle">
+          Tints the page people fill the form&nbsp;on.
+        </p>
+      </div>
+      <UiPageThemeField
+        v-model:color="state.themeColor"
+        v-model:mode="state.themeMode"
+        default-hint="Default uses the page theme in your&nbsp;Settings."
+      />
     </section>
 
     <div class="mt-6 flex flex-col gap-3">

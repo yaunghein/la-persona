@@ -147,6 +147,8 @@ function toEventValues(request: UpdateEventRequest) {
       : null,
     approvalMode: request.approvalMode,
     timeZone: request.timeZone,
+    themeColor: request.themeColor,
+    themeMode: request.themeMode,
   };
 }
 
@@ -980,6 +982,10 @@ export async function describePublicEvent(
         ? row.event.recordingUrl
         : null,
     imageSizes,
+    theme: {
+      color: row.event.themeColor ?? row.organizationThemeColor,
+      mode: row.event.themeMode ?? row.organizationThemeMode,
+    },
   };
 }
 
@@ -1005,10 +1011,12 @@ export async function describeJoinLink(
   h3Event: H3Event,
   joinToken: string
 ): Promise<EventJoinLink> {
-  const { event: record, organizationName } = await loadJoinLink(
-    h3Event,
-    joinToken
-  );
+  const {
+    event: record,
+    organizationName,
+    organizationThemeColor,
+    organizationThemeMode,
+  } = await loadJoinLink(h3Event, joinToken);
   const now = Date.now();
   const phase = joinPhase(record.startsAt, record.endsAt, now);
   return {
@@ -1024,6 +1032,10 @@ export async function describeJoinLink(
     phase,
     recordingUrl: phase === 'ended' ? record.recordingUrl : null,
     serverTime: new Date(now).toISOString(),
+    theme: {
+      color: record.themeColor ?? organizationThemeColor,
+      mode: record.themeMode ?? organizationThemeMode,
+    },
   };
 }
 

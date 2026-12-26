@@ -12,7 +12,10 @@ import {
   type FormTemplate,
   type PublicForm,
 } from '~~/shared/contracts/form';
-import type { OrganizationType } from '~~/shared/utils/constants';
+import type {
+  BackgroundTheme,
+  OrganizationType,
+} from '~~/shared/utils/constants';
 import { publicFormAbsoluteUrl } from '~~/shared/utils/routes';
 
 const iso = (value: Date | null) => (value ? value.toISOString() : null);
@@ -55,6 +58,8 @@ export function toFormDetail(
     successButtonUrl: form.successButtonUrl,
     imageUrl: resolveObjectStorageUrl(form.imageKey) || null,
     imageKey: form.imageKey,
+    themeColor: form.themeColor,
+    themeMode: form.themeMode,
     fields: form.fields,
     isOpen: form.isOpen,
     closesAt: iso(form.closesAt),
@@ -97,6 +102,8 @@ export function toPublicForm(context: {
     type: OrganizationType;
     slug: string;
     logo: string | null;
+    pageThemeColor: string | null;
+    pageThemeMode: BackgroundTheme | null;
   };
   submissionCount: number;
   isViewerMember: boolean;
@@ -122,6 +129,10 @@ export function toPublicForm(context: {
     closedReason,
     version: form.updatedAt.toISOString(),
     viewer: { isMember: context.isViewerMember },
+    theme: {
+      color: form.themeColor ?? organization.pageThemeColor,
+      mode: form.themeMode ?? organization.pageThemeMode,
+    },
     organization: {
       name: organization.name,
       type: organization.type,

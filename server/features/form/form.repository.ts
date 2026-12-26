@@ -96,6 +96,8 @@ export async function insertFormWithDefaultSource(values: {
   successButtonLabel?: string | null;
   successButtonUrl?: string | null;
   imageKey?: string | null;
+  themeColor?: string | null;
+  themeMode?: FormRecord['themeMode'];
   fields?: FormField[];
   notifyUserIds?: string[];
   createdByUserId: string;
@@ -127,6 +129,8 @@ export async function updateFormIfUnchanged(
       | 'successButtonLabel'
       | 'successButtonUrl'
       | 'imageKey'
+      | 'themeColor'
+      | 'themeMode'
       | 'fields'
       | 'isOpen'
       | 'closesAt'

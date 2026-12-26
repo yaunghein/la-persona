@@ -43,6 +43,8 @@ export const findPublicEventById = async (id: string) => {
       organizationName: organization.name,
       organizationLogo: organization.logo,
       organizationSlug: organization.slug,
+      organizationThemeColor: organization.pageThemeColor,
+      organizationThemeMode: organization.pageThemeMode,
     })
     .from(event)
     .innerJoin(organization, eq(organization.id, event.organizationId))

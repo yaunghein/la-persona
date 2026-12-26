@@ -7,6 +7,7 @@ const joinToken = computed(() => String(route.params.joinToken || ''));
 
 const { data: link, isLoading, error } = useEventJoinLinkQuery(joinToken);
 const { mutate: join, isPending: isJoining } = useJoinEventMutation();
+usePageTheme(() => link.value?.theme);
 
 usePageSeo({
   title: () => link.value?.event.title || 'Join event',

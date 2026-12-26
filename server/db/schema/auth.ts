@@ -8,6 +8,7 @@ import {
   uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core';
+import type { BackgroundTheme } from '~~/shared/utils/constants';
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -108,6 +109,10 @@ export const organization = pgTable(
     logo: text('logo'),
     /** `#rrggbb` for email buttons; null falls back to the platform dark. */
     brandColor: varchar('brand_color', { length: 7 }),
+    /** Default tint of public event and form pages; null uses La Persona's neutral. */
+    pageThemeColor: varchar('page_theme_color', { length: 7 }),
+    /** Default mode of public event and form pages; null follows the visitor's app mode. */
+    pageThemeMode: text('page_theme_mode').$type<BackgroundTheme>(),
     /** IANA zone that deadlines, interview and form-close times are read and emailed in. */
     timeZone: text('time_zone').default('Asia/Yangon').notNull(),
     /** Every card in the organization asks search engines not to index it. */

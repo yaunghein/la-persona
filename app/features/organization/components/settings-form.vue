@@ -350,6 +350,21 @@ onUnmounted(() => {
         </UFormField>
 
         <UFormField
+          label="Page Theme"
+          :description="'Tints your public event and form pages. Each event or form can pick its\u00A0own.'"
+          :class="formFieldClass"
+          :ui="{ description: 'mb-2 max-w-lg text-sm text-subtle' }"
+        >
+          <UiPageThemeField
+            :color="form.pageThemeColor || null"
+            :mode="form.pageThemeMode"
+            default-hint="Default is La Persona's neutral&nbsp;gray."
+            @update:color="patch('pageThemeColor', $event ?? '')"
+            @update:mode="patch('pageThemeMode', $event)"
+          />
+        </UFormField>
+
+        <UFormField
           label="Time Zone"
           :description="'Interview, deadline and form times use this zone, and new events start in it. Each event can pick its\u00A0own.'"
           :class="formFieldClass"

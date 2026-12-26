@@ -21,6 +21,7 @@ const token = defineModel<string | null>({ default: null });
 const container = ref<HTMLElement>();
 const isUnavailable = ref(false);
 const colorMode = useColorMode();
+const pageMode = usePageMode();
 let turnstile: Turnstile | undefined;
 let widgetId: string | undefined;
 
@@ -49,7 +50,7 @@ onMounted(async () => {
   if (!container.value) return;
   widgetId = turnstile.render(container.value, {
     sitekey: env.TURNSTILE_SITE_KEY,
-    theme: colorMode.value === 'light' ? 'light' : 'dark',
+    theme: (pageMode.value ?? colorMode.value) === 'light' ? 'light' : 'dark',
     size: 'flexible',
     ...(props.interactionOnly && { appearance: 'interaction-only' }),
     callback: (value: string) => (token.value = value),

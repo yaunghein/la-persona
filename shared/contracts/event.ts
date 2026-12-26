@@ -14,7 +14,12 @@ import {
   type FormAnswers,
   type FormStats,
 } from '~~/shared/contracts/form';
-import { TimeZoneName } from '~~/shared/contracts/organization';
+import {
+  BrandColor,
+  PageThemeMode,
+  TimeZoneName,
+  type PageTheme,
+} from '~~/shared/contracts/organization';
 import { formatTimeLabel } from '~~/shared/utils/datetime';
 import { eventStatus } from '~~/shared/utils/event-datetime';
 import {
@@ -147,6 +152,7 @@ export type PublicEventDTO = EventDTO & {
   recordingUrl: string | null;
   /** Keyed by the stored cover and photo values. Present before the file loads. */
   imageSizes: Record<string, ImageDimensions>;
+  theme: PageTheme;
 };
 
 export type EventListItemDTO = EventDTO &
@@ -241,6 +247,9 @@ const eventBodyFields = {
     .optional(),
   /** Omitted: a new event takes its organization's zone, an edit keeps its own. */
   timeZone: TimeZoneName.optional(),
+  /** null uses the organization's page theme; omitted keeps it. */
+  themeColor: BrandColor.optional(),
+  themeMode: PageThemeMode.optional(),
 };
 
 function withEventRules<
@@ -347,6 +356,7 @@ export type EventJoinLink = {
   recordingUrl: string | null;
   /** Lets the page correct for a wrong device clock. */
   serverTime: string;
+  theme: PageTheme;
 };
 
 export type EventJoinResult = { meetingUrl: string };

@@ -27,6 +27,8 @@ const {
   () => `/api/public/form-sources/${sourceId.value}`
 );
 
+usePageTheme(() => form.value?.theme);
+
 usePageSeo({
   title: () => form.value?.title || 'Form',
   description: () =>

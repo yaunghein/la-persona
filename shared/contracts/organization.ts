@@ -37,6 +37,15 @@ export const BrandColor = z
   .transform((value) => value.toLowerCase())
   .nullable();
 
+/** Light or dark for public event and form pages; null passes the choice down (page → organization → visitor's app mode). */
+export const PageThemeMode = z.enum(BACKGROUND_THEMES).nullable();
+
+/**
+ * A public event or form page's resolved theme: the page's own choice, else
+ * its organization's. A null color is La Persona's neutral palette.
+ */
+export type PageTheme = { color: string | null; mode: BackgroundTheme | null };
+
 /** An IANA zone, e.g. "Asia/Yangon": an organization's or an event's. */
 export const TimeZoneName = z
   .string()
@@ -167,6 +176,9 @@ export type CommunitySettingsFormValues = {
   logoUrl: string;
   /** Email button color; '' uses the platform dark. */
   brandColor: string;
+  /** Public event and form page tint; '' uses La Persona's neutral. */
+  pageThemeColor: string;
+  pageThemeMode: BackgroundTheme | null;
   splineUrl: string;
   wallpaperUrl: string;
   cardBackUrl: string;
@@ -201,6 +213,8 @@ export const UpdateCommunitySettingsRequest = z.object({
   logoUrl: StoredImageReference.optional(),
   coverImageUrl: StoredImageReference.optional(),
   brandColor: BrandColor.optional(),
+  pageThemeColor: BrandColor.optional(),
+  pageThemeMode: PageThemeMode.optional(),
   timeZone: TimeZoneName.optional(),
   hideCardsFromSearch: z.boolean().optional(),
   /** null clears the choice; omitted keeps it. */
@@ -249,6 +263,8 @@ export function toCommunitySettings(params: {
   name: string;
   logo?: string | null;
   brandColor?: string | null;
+  pageThemeColor?: string | null;
+  pageThemeMode?: BackgroundTheme | null;
   coverUrl?: string | null;
   description?: string | null;
   guidelines?: string | null;
@@ -269,6 +285,8 @@ export function toCommunitySettings(params: {
     name: params.name,
     logoUrl: params.logo?.trim() || '',
     brandColor: params.brandColor ?? '',
+    pageThemeColor: params.pageThemeColor ?? '',
+    pageThemeMode: params.pageThemeMode ?? null,
     coverImageUrl: params.coverUrl?.trim() || '',
     description: params.description ?? '',
     guidelines: params.guidelines ?? '',

@@ -8,6 +8,7 @@ import {
   jsonb,
   index,
   check,
+  varchar,
 } from 'drizzle-orm/pg-core';
 import { nanoid } from 'nanoid';
 import type { FormField } from '~~/shared/contracts/form';
@@ -15,6 +16,7 @@ import type {
   EventFormat,
   RecordingVisibility,
 } from '~~/shared/contracts/event';
+import type { BackgroundTheme } from '~~/shared/utils/constants';
 import { organization, user } from './auth';
 
 export const event = pgTable(
@@ -50,6 +52,9 @@ export const event = pgTable(
     waitlistEnabled: boolean().default(false).notNull(),
     coverUrl: text().notNull(),
     photoUrls: jsonb().$type<string[]>().default([]).notNull(),
+    /** Public page tint and mode; null uses the organization's page theme. */
+    themeColor: varchar({ length: 7 }),
+    themeMode: text().$type<BackgroundTheme>(),
     registrationMode: text()
       .$type<'open' | 'closed' | 'invite_only'>()
       .default('open')

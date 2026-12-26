@@ -6,9 +6,11 @@ import {
   pgTable,
   text,
   timestamp,
+  varchar,
 } from 'drizzle-orm/pg-core';
 import { customAlphabet, nanoid } from 'nanoid';
 import type { FormAnswers, FormField } from '~~/shared/contracts/form';
+import type { BackgroundTheme } from '~~/shared/utils/constants';
 import { organization, user } from './auth';
 
 // Printed in QR codes: short keeps the code sparse and easy to scan, and the
@@ -36,6 +38,9 @@ export const form = pgTable(
     successButtonUrl: text(),
     /** Banner above the title on the public page. */
     imageKey: text(),
+    /** Public page tint and mode; null uses the organization's page theme. */
+    themeColor: varchar({ length: 7 }),
+    themeMode: text().$type<BackgroundTheme>(),
     fields: jsonb().$type<FormField[]>().default([]).notNull(),
     isOpen: boolean().default(false).notNull(),
     closesAt: timestamp({ withTimezone: true }),

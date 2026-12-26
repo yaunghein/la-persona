@@ -450,6 +450,8 @@ export async function describeCommunitySettings(
     name: organization.name,
     logo: organization.logo,
     brandColor: organization.brandColor,
+    pageThemeColor: organization.pageThemeColor,
+    pageThemeMode: organization.pageThemeMode,
     timeZone: organization.timeZone,
     hideCardsFromSearch: organization.hideCardsFromSearch,
   });
@@ -480,6 +482,8 @@ export async function updateCommunitySettings(
     name: changes.name,
     logo: changes.logoUrl,
     brandColor: changes.brandColor,
+    pageThemeColor: changes.pageThemeColor,
+    pageThemeMode: changes.pageThemeMode,
     hideCardsFromSearch: changes.hideCardsFromSearch,
   });
   if (!organization) throw notFound('Community');
@@ -498,6 +502,8 @@ export async function updateCommunitySettings(
     name: organization.name,
     logo: organization.logo,
     brandColor: organization.brandColor,
+    pageThemeColor: organization.pageThemeColor,
+    pageThemeMode: organization.pageThemeMode,
     timeZone: organization.timeZone,
     hideCardsFromSearch: organization.hideCardsFromSearch,
   });

@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { StoredImageReference } from '~~/shared/contracts/card';
 import type { ImageDimensions } from '~~/shared/contracts/event';
-import type { OrganizationType } from '~~/shared/utils/constants';
+import {
+  BrandColor,
+  PageThemeMode,
+  type PageTheme,
+} from '~~/shared/contracts/organization';
+import type {
+  BackgroundTheme,
+  OrganizationType,
+} from '~~/shared/utils/constants';
 
 export const FORM_FIELD_TYPES = [
   'input',
@@ -291,6 +299,9 @@ export const UpdateFormRequest = z
       .nullish(),
     /** Null removes the banner. */
     imageUrl: StoredImageReference.nullable().optional(),
+    /** Null uses the organization's page theme. */
+    themeColor: BrandColor.optional(),
+    themeMode: PageThemeMode.optional(),
     fields: z
       .array(FormFieldInput)
       .max(FORM_FIELDS_MAX, `A form can have up to ${FORM_FIELDS_MAX} fields.`)
@@ -460,6 +471,8 @@ export type FormDetail = {
   imageUrl: string | null;
   /** Sent back unchanged on save, so the banner stays. */
   imageKey: string | null;
+  themeColor: string | null;
+  themeMode: BackgroundTheme | null;
   fields: FormField[];
   isOpen: boolean;
   closesAt: string | null;
@@ -549,6 +562,7 @@ export type PublicForm = {
   version: string;
   /** Signed-in visitors who already belong see "View" instead of "Join". */
   viewer: { isMember: boolean };
+  theme: PageTheme;
   organization: {
     name: string;
     type: OrganizationType;

@@ -50,6 +50,7 @@ watch(
 );
 
 const colorMode = useColorMode();
+const pageMode = usePageMode();
 const canvasEl = ref<HTMLCanvasElement | null>(null);
 const splineLoading = ref(false);
 const splineFailed = ref(false);
@@ -66,11 +67,29 @@ const cardFields = computed(() => ({
   joinedAt: props.joinedAt,
 }));
 
+/**
+ * Spline needs a hex color, but a themed page's surface is an oklch() token:
+ * read the computed color, then let a 1px canvas convert it.
+ */
+function surfaceHex(host: HTMLElement) {
+  const probe = document.createElement('div');
+  probe.className = 'bg-surface';
+  host.append(probe);
+  const color = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return '#171717';
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+  return `#${[red, green, blue]
+    .map((channel) => (channel ?? 0).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
 function applyVariables() {
-  if (!splineApp) return;
-  splineApp.setBackgroundColor(
-    colorMode.value === 'light' ? '#f6f6f8' : '#171717'
-  );
+  if (!splineApp || !canvasEl.value?.parentElement) return;
+  splineApp.setBackgroundColor(surfaceHex(canvasEl.value.parentElement));
   applyCombinedCardToSpline(splineApp, cardFields.value);
 }
 
@@ -107,7 +126,10 @@ async function loadSpline() {
   }
 }
 
-watch([cardFields, () => colorMode.value], () => applyVariables());
+// The body's theme classes change after render, so read the surface on the next frame.
+watch([cardFields, () => pageMode.value ?? colorMode.value], () =>
+  requestAnimationFrame(applyVariables)
+);
 watch(
   () => props.splineUrl,
   () => loadSpline()

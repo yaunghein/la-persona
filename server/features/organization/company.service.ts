@@ -1017,6 +1017,8 @@ export async function describeCompanySettings(organizationId: string) {
     website: setting?.website ?? '',
     logoUrl: company.logo,
     brandColor: company.brandColor,
+    pageThemeColor: company.pageThemeColor,
+    pageThemeMode: company.pageThemeMode,
     coverImageUrl: setting?.coverUrl ?? null,
     timeZone: company.timeZone,
     hideCardsFromSearch: company.hideCardsFromSearch,
@@ -1227,6 +1229,8 @@ export async function updateCompanySettings(
       ...(request.brandColor !== undefined
         ? { brandColor: request.brandColor }
         : {}),
+      pageThemeColor: request.pageThemeColor,
+      pageThemeMode: request.pageThemeMode,
       timeZone: request.timeZone,
       hideCardsFromSearch: request.hideCardsFromSearch,
     })

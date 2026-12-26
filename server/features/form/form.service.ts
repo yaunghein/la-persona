@@ -166,6 +166,8 @@ export async function updateForm(
           : request.successButtonLabel || null,
       successButtonUrl: request.successButtonUrl,
       imageKey: request.imageUrl,
+      themeColor: request.themeColor,
+      themeMode: request.themeMode,
       fields: request.fields ? fields : undefined,
       isOpen: request.isOpen,
       closesAt:
@@ -211,6 +213,8 @@ export async function duplicateForm(record: FormRecord, userId: string) {
     successButtonLabel: record.successButtonLabel,
     successButtonUrl: record.successButtonUrl,
     imageKey: record.imageKey,
+    themeColor: record.themeColor,
+    themeMode: record.themeMode,
     fields,
     notifyUserIds: record.notifyUserIds,
     createdByUserId: userId,

@@ -5,6 +5,7 @@ import { UpdateCommunitySettingsRequest } from '~~/shared/contracts/organization
 import type { CommunitySettingsFormValues } from '~~/shared/contracts/organization';
 import { organizationQueryKeys } from '~/features/organization/composables/use-user-organizations';
 import { PLATFORM_TIME_ZONE } from '~~/shared/utils/time-zone';
+import type { BackgroundTheme } from '~~/shared/utils/constants';
 
 definePageMeta({
   layout: 'platform',
@@ -26,6 +27,8 @@ const companyForm = reactive({
   logoUrl: '',
   coverImageUrl: '',
   brandColor: '',
+  pageThemeColor: null as string | null,
+  pageThemeMode: null as BackgroundTheme | null,
   timeZone: PLATFORM_TIME_ZONE,
   hideCardsFromSearch: false,
 });
@@ -84,6 +87,8 @@ watch(
     companyForm.logoUrl = settings.logoUrl ?? '';
     companyForm.coverImageUrl = settings.coverImageUrl ?? '';
     companyForm.brandColor = settings.brandColor ?? '';
+    companyForm.pageThemeColor = settings.pageThemeColor;
+    companyForm.pageThemeMode = settings.pageThemeMode;
     companyForm.timeZone = settings.timeZone;
     companyForm.hideCardsFromSearch = settings.hideCardsFromSearch;
   },
@@ -235,6 +240,8 @@ async function saveCompany() {
           ...(companyForm.brandColor !== (loaded?.brandColor ?? '') && {
             brandColor: companyForm.brandColor || null,
           }),
+          pageThemeColor: companyForm.pageThemeColor,
+          pageThemeMode: companyForm.pageThemeMode,
           timeZone: companyForm.timeZone,
           hideCardsFromSearch: companyForm.hideCardsFromSearch,
         },
@@ -266,6 +273,8 @@ const emptyForm = (): CommunitySettingsFormValues => ({
   coverImageUrl: '',
   logoUrl: '',
   brandColor: '',
+  pageThemeColor: '',
+  pageThemeMode: null,
   splineUrl: '',
   wallpaperUrl: '',
   cardBackUrl: '',
@@ -344,6 +353,8 @@ function saveSettings(values: CommunitySettingsFormValues) {
       ...(values.brandColor !== loaded?.brandColor && {
         brandColor: values.brandColor || null,
       }),
+      pageThemeColor: values.pageThemeColor || null,
+      pageThemeMode: values.pageThemeMode,
     }),
     {
       onSuccess: (saved) => {
@@ -504,6 +515,19 @@ function retry() {
         :ui="{ description: 'mb-2 max-w-lg text-sm text-subtle' }"
       >
         <UiBrandColorField v-model="companyForm.brandColor" />
+      </UFormField>
+
+      <UFormField
+        label="Page Theme"
+        description="Tints your public form pages. Each form can pick its&nbsp;own."
+        class="[&_label]:mb-0.5 [&_label]:text-sm [&_label]:font-medium [&_label]:text-ink"
+        :ui="{ description: 'mb-2 max-w-lg text-sm text-subtle' }"
+      >
+        <UiPageThemeField
+          v-model:color="companyForm.pageThemeColor"
+          v-model:mode="companyForm.pageThemeMode"
+          default-hint="Default is La Persona's neutral&nbsp;gray."
+        />
       </UFormField>
 
       <UFormField

@@ -756,6 +756,8 @@ export async function findRegistrationWithEventByJoinToken(joinToken: string) {
       registration: eventRegistration,
       event,
       organizationName: organization.name,
+      organizationThemeColor: organization.pageThemeColor,
+      organizationThemeMode: organization.pageThemeMode,
     })
     .from(eventRegistration)
     .innerJoin(event, eq(event.id, eventRegistration.eventId))

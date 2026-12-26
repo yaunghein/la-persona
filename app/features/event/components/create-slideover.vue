@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type { EventDTO, EventManageFields } from '~~/shared/contracts/event';
 import type { FormDraftField } from '~/features/form/utils/form-question-drafts';
 import { publicEventAbsoluteUrl } from '~~/shared/utils/routes';
+import { BACKGROUND_THEMES } from '~~/shared/utils/constants';
 import {
   eventScheduleError,
   eventTimeOptions,
@@ -96,6 +97,8 @@ function buildEventFormSchema(allowPast: boolean) {
       registrationCloseTime: z.string(),
       approvalMode: z.enum(['everyone', 'manual']),
       timeZone: z.string().min(1, 'Time zone is required'),
+      themeColor: z.string().nullable(),
+      themeMode: z.enum(BACKGROUND_THEMES).nullable(),
       fields: z.array(z.custom<FormDraftField>()),
     })
     .superRefine((value, ctx) => {
@@ -223,6 +226,8 @@ const {
     registrationCloseTime: '18:00',
     approvalMode: 'everyone',
     timeZone: props.timeZone ?? PLATFORM_TIME_ZONE,
+    themeColor: null,
+    themeMode: null,
     fields: [],
   })
 );
@@ -409,6 +414,8 @@ function hydrateFromEvent(event: EventDTO & Partial<EventManageFields>) {
       : '18:00',
     approvalMode: event.approvalMode || 'everyone',
     timeZone: event.timeZone,
+    themeColor: event.themeColor,
+    themeMode: event.themeMode,
     fields: toQuestionDrafts(event.fields),
   });
   resetTransientUi();
@@ -887,6 +894,20 @@ async function copyEventLink() {
               @change="onCoverChange"
             />
           </div>
+        </section>
+
+        <section class="flex flex-col gap-6">
+          <div class="space-y-2">
+            <p class="text-sm text-ink">Page Theme</p>
+            <p class="text-sm text-subtle">
+              Tints the event page and its registration&nbsp;form.
+            </p>
+          </div>
+          <UiPageThemeField
+            v-model:color="state.themeColor"
+            v-model:mode="state.themeMode"
+            default-hint="Default uses your community's page&nbsp;theme."
+          />
         </section>
 
         <section class="flex flex-col gap-6">

@@ -7,8 +7,10 @@ import {
 import {
   BrandColor,
   OrganizationRouteParams,
+  PageThemeMode,
   TimeZoneName,
 } from '~~/shared/contracts/organization';
+import type { BackgroundTheme } from '~~/shared/utils/constants';
 
 const personName = z.string().trim().min(1).max(80);
 const email = z.email().trim().toLowerCase();
@@ -105,6 +107,8 @@ export const UpdateCompanySettingsRequest = z.object({
   logoUrl: StoredImageReference.optional(),
   coverImageUrl: StoredImageReference.optional(),
   brandColor: BrandColor.optional(),
+  pageThemeColor: BrandColor.optional(),
+  pageThemeMode: PageThemeMode.optional(),
   timeZone: TimeZoneName.optional(),
   hideCardsFromSearch: z.boolean().optional(),
 });
@@ -143,6 +147,8 @@ export type CompanySettings = {
   website: string;
   logoUrl: string | null;
   brandColor: string | null;
+  pageThemeColor: string | null;
+  pageThemeMode: BackgroundTheme | null;
   coverImageUrl: string | null;
   timeZone: string;
   hideCardsFromSearch: boolean;

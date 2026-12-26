@@ -57,6 +57,8 @@ export async function updateOrganizationProfile(
     name: string;
     logo?: string | null;
     brandColor?: string | null;
+    pageThemeColor?: string | null;
+    pageThemeMode?: BackgroundTheme | null;
     hideCardsFromSearch?: boolean;
   }
 ) {
@@ -68,6 +70,8 @@ export async function updateOrganizationProfile(
       name: organization.name,
       logo: organization.logo,
       brandColor: organization.brandColor,
+      pageThemeColor: organization.pageThemeColor,
+      pageThemeMode: organization.pageThemeMode,
       timeZone: organization.timeZone,
       hideCardsFromSearch: organization.hideCardsFromSearch,
     });

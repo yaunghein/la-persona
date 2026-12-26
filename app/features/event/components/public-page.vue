@@ -30,6 +30,8 @@ const {
   refresh,
 } = await useFetch<PublicEventDTO>(() => `/api/public/events/${eventId.value}`);
 
+usePageTheme(() => event.value?.theme);
+
 if (props.intent === 'walk_in') {
   // Online events have no door.
   const phase =
