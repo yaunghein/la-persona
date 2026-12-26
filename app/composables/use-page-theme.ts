@@ -24,33 +24,34 @@ export function usePageTheme(
 
   // Both modes go out as plain hex, so the page works in any browser. With
   // no `.light`/`.dark` on <body>, the app's color mode on <html> picks one.
+  // With no color, light still gets the themed ladder in neutral gray (the
+  // app's own light fields are too faint for a public form); dark keeps the
+  // app's colors.
   const css = computed(() => {
-    if (!color.value) return '';
-    const block = (mode: BackgroundTheme) =>
-      Object.entries(pageThemeTokens(color.value!, mode))
+    const block = (hex: string, mode: BackgroundTheme) =>
+      Object.entries(pageThemeTokens(hex, mode))
         .map(([name, value]) => `${name}:${value}`)
         .join(';');
-    return (
-      `:where(.light) .page-theme:not(.dark),.page-theme.light{${block('light')}}` +
-      `:where(.dark) .page-theme:not(.light),.page-theme.dark{${block('dark')}}`
-    );
+    const light = `:where(.light) .page-theme:not(.dark),.page-theme.light{${block(color.value ?? PAGE_THEME_NEUTRAL, 'light')}}`;
+    if (!color.value) return light;
+    return `${light}:where(.dark) .page-theme:not(.light),.page-theme.dark{${block(color.value, 'dark')}}`;
   });
 
   useHead({
     bodyAttrs: {
-      class: () =>
-        [mode.value, color.value && 'page-theme'].filter(Boolean).join(' '),
+      class: () => [mode.value, 'page-theme'].filter(Boolean).join(' '),
     },
     style: [{ key: 'page-theme', textContent: css }],
     meta: [
       {
         name: 'theme-color',
         content: () =>
-          color.value
-            ? pageThemeTokens(color.value, effectiveMode.value)['--lp-canvas']
-            : effectiveMode.value === 'light'
-              ? '#ededf0'
-              : '#121212',
+          color.value || effectiveMode.value === 'light'
+            ? pageThemeTokens(
+                color.value ?? PAGE_THEME_NEUTRAL,
+                effectiveMode.value
+              )['--lp-canvas']
+            : '#121212',
       },
     ],
   });

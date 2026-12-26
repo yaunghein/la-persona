@@ -110,7 +110,11 @@ function pickCustom(value: string | undefined) {
         <!-- Same tokens the public page gets, so the tile shows the real colors. -->
         <div
           :class="previewMode"
-          :style="color ? pageThemeTokens(color, previewMode) : undefined"
+          :style="
+            color || previewMode === 'light'
+              ? pageThemeTokens(color ?? PAGE_THEME_NEUTRAL, previewMode)
+              : undefined
+          "
           aria-hidden="true"
           class="flex flex-col gap-2 rounded-xl border border-line bg-canvas p-2"
         >

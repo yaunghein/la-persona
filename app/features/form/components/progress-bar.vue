@@ -15,7 +15,7 @@ defineProps<{
       aria-valuemax="100"
       :aria-valuenow="Math.round(value)"
       :aria-valuetext="label"
-      class="relative h-2.5 flex-1 overflow-hidden rounded-full bg-raised"
+      class="relative h-2.5 flex-1 overflow-hidden rounded-full bg-raised ring-1 ring-ink/5 ring-inset"
     >
       <div
         class="absolute inset-y-0 left-0 overflow-hidden rounded-full bg-ink motion-safe:transition-[width] motion-safe:duration-500 motion-safe:ease-in"

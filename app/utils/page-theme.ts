@@ -12,7 +12,7 @@ const LADDERS: Record<BackgroundTheme, Record<string, [number, number]>> = {
     canvas: [0.935, 0.25],
     surface: [0.962, 0.18],
     'surface-soft': [0.95, 0.2],
-    raised: [0.96, 0.22],
+    raised: [0.972, 0.16],
     line: [0.84, 0.3],
     'line-strong': [0.8, 0.3],
     'line-heavy': [0.85, 0.3],
@@ -35,6 +35,9 @@ const LADDERS: Record<BackgroundTheme, Record<string, [number, number]>> = {
     dimmed: [0.56, 0.2],
   },
 };
+
+/** Base for a light public page with no color: La Persona's light canvas. */
+export const PAGE_THEME_NEUTRAL = '#ededf0';
 
 /** Hex tokens of a tinted public page: plain colors, so any browser shows them. */
 export function pageThemeTokens(
