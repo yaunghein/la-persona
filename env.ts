@@ -31,6 +31,8 @@ const ServerEnv = PublicEnv.extend({
   EMAIL_FROM_UPDATES: z.email(),
   SMTP_URL: z.string().optional(),
   DISABLE_RATE_LIMITS: z.stringbool().default(false),
+  // Build-time, read in nuxt.config.ts. Staging only, so Serverless can sleep.
+  DISABLE_SCHEDULED_TASKS: z.stringbool().default(false),
   ADMIN_EMAILS: z
     .string()
     .default('')

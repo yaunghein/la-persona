@@ -4,6 +4,9 @@ const DEFAULT_OG_IMAGE = `${(process.env.BASE_URL || '').replace(/\/$/, '')}/og.
 
 // E2E runs send every request from one IP, so per-IP limits would fail the suite.
 const RATE_LIMITS_DISABLED = process.env.DISABLE_RATE_LIMITS === 'true';
+// Staging only: a cron run every few minutes keeps Railway Serverless from
+// putting the container to sleep. Tasks can still run by hand via runTask.
+const SCHEDULED_TASKS_DISABLED = process.env.DISABLE_SCHEDULED_TASKS === 'true';
 // Railway's edge sets X-Real-IP to the connecting IP. The default reads the
 // first X-Forwarded-For entry, which the client writes, so a bot could pick
 // a new IP on every request.
@@ -176,12 +179,14 @@ export default defineNuxtConfig({
     experimental: {
       tasks: true,
     },
-    scheduledTasks: {
-      // Keep stored subscription statuses in sync with trial/term end dates.
-      '*/10 * * * *': ['subscriptions:expire'],
-      // Online events: the 1-day and 15-minute reminders.
-      '*/5 * * * *': ['events:send-online-reminders'],
-    },
+    scheduledTasks: SCHEDULED_TASKS_DISABLED
+      ? {}
+      : {
+          // Keep stored subscription statuses in sync with trial/term end dates.
+          '*/10 * * * *': ['subscriptions:expire'],
+          // Online events: the 1-day and 15-minute reminders.
+          '*/5 * * * *': ['events:send-online-reminders'],
+        },
     prerender: {
       // Prerendering IPX images silently aborts the build; serve them at runtime.
       ignore: ['/_ipx'],
