@@ -202,7 +202,10 @@ const currentPageLabel = computed(() => {
       collapsible
       resizable
       class="bg-elevated/25"
-      :ui="{ header: 'border-b border-raised', footer: 'border-t border-raised' }"
+      :ui="{
+        header: 'border-b border-raised',
+        footer: 'border-t border-raised',
+      }"
     >
       <template #header="{ collapsed }">
         <NuxtLink
@@ -218,7 +221,7 @@ const currentPageLabel = computed(() => {
       </template>
 
       <template #default="{ collapsed }">
-        <div class="flex flex-col gap-8 py-4">
+        <div class="flex flex-col gap-8 py-4" data-ph-unmask>
           <UNavigationMenu
             :collapsed="collapsed"
             :items="personalLinks"
@@ -244,7 +247,7 @@ const currentPageLabel = computed(() => {
           />
         </div>
 
-        <div class="mt-auto">
+        <div class="mt-auto" data-ph-unmask>
           <LayoutHelpFeedbackMenu
             :collapsed="collapsed"
             @open-feedback="openFeedbackSlideover"
@@ -265,6 +268,7 @@ const currentPageLabel = computed(() => {
       <template #header>
         <UDashboardNavbar
           :title="currentPageLabel"
+          data-ph-unmask
           :ui="{ right: 'gap-3' }"
           class="uppercase text-sm tracking-[1.4px] border-b border-raised bg-surface"
         >

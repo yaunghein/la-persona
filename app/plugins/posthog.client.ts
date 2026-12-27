@@ -37,13 +37,24 @@ export default defineNuxtPlugin(async () => {
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: '*',
-      maskTextFn: (text) => (isMasked() ? text.replace(/\S/g, '*') : text),
-      maskAttributeFn: (name, value, element) =>
-        isMasked() &&
-        (name === 'src' || name === 'srcset' || name === 'poster') &&
-        ['IMG', 'SOURCE', 'VIDEO'].includes(element?.tagName ?? '')
+      // data-ph-unmask marks fixed UI labels (platform sidebar, page titles)
+      // so replays show where people click; it must never wrap user data.
+      maskTextFn: (text, element) =>
+        isMasked() && !element?.closest('[data-ph-unmask]')
+          ? text.replace(/\S/g, '*')
+          : text,
+      // Blanking an image makes the player show its alt text, which is often
+      // a person's name, so alt, title and aria-label are masked as well.
+      maskAttributeFn: (name, value, element) => {
+        if (!isMasked()) return value;
+        if (['alt', 'title', 'aria-label'].includes(name)) return '';
+        const isMedia = ['IMG', 'SOURCE', 'VIDEO'].includes(
+          element?.tagName ?? ''
+        );
+        return isMedia && ['src', 'srcset', 'poster'].includes(name)
           ? ''
-          : value,
+          : value;
+      },
       maskCapturedNetworkRequestFn: (request) => {
         request.name = redactTokens(request.name);
         return request;
