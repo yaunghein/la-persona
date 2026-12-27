@@ -97,6 +97,7 @@ export default defineNuxtConfig({
           'https://prod.spline.design',
           'https://www.googletagmanager.com',
           'https://www.google-analytics.com/',
+          'https://us-assets.i.posthog.com', // Session replay recorder
         ],
         'connect-src': [
           "'self'",
