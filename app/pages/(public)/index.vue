@@ -839,6 +839,7 @@ function goToV2Section(item: (typeof V2_NAV_LINKS)[number]) {
           <a href="/privacy-policy" class="hover:text-ink transition">
             Privacy
           </a>
+          <a href="/trust" class="hover:text-ink transition">Security</a>
         </nav>
         <p
           class="flex flex-wrap items-center gap-6 text-xs font-light uppercase tracking-[0.075rem] text-ink/40"

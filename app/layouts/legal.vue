@@ -33,7 +33,7 @@
       to="/trust"
       class="group text-xs font-light uppercase leading-normal"
     >
-      <UiAnimatedText text="Trust" />
+      <UiAnimatedText text="Security" />
     </NuxtLink>
     <a
       href="https://www.facebook.com/share/15cAByXMcX/"

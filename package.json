@@ -63,6 +63,7 @@
     "nuxt-security": "^2.5.1",
     "pg": "^8.16.3",
     "pino": "^10.4.0",
+    "posthog-js": "^1.467.13",
     "qrcode": "^1",
     "sanitize-html": "^2.18.0",
     "sharp": "^0.35.5",

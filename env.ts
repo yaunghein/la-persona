@@ -5,6 +5,8 @@ const PublicEnv = z.object({
   AWS_REGION: z.string(),
   AWS_BUCKET_NAME: z.string(),
   GTAG_ID: z.string().default(''),
+  // Set only on production: staging and local dev send nothing to PostHog.
+  POSTHOG_KEY: z.string().default(''),
   GOOGLE_CALENDAR_ENABLED: z.stringbool().default(false),
 });
 

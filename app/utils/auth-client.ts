@@ -1,3 +1,4 @@
+import posthog from 'posthog-js';
 import { createAuthClient } from 'better-auth/vue';
 import {
   magicLinkClient,
@@ -82,6 +83,9 @@ export const signOut = async () => {
     fetchOptions: {
       onSuccess: () => {
         clearFormDrafts();
+        // Unlinks this browser from the user, so the next person to sign in on
+        // it gets their own PostHog profile.
+        if (posthog.__loaded) posthog.reset();
         // A full reload, not navigateTo: the cached session would otherwise make
         // the sign-in guard bounce back to /platform, and it drops cached user data.
         reloadNuxtApp({
