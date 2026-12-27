@@ -87,7 +87,6 @@ function gridRows(field: FormField) {
           >
             <h4
               v-if="group.heading"
-              :lang="textLang(group.heading)"
               class="px-4 pt-4 pb-2 text-xs font-medium tracking-[1.2px] text-subtle uppercase"
             >
               {{ group.heading }}
@@ -98,7 +97,7 @@ function gridRows(field: FormField) {
                 :key="field.id"
                 class="flex flex-col gap-1.5"
               >
-                <dt :lang="textLang(field.label)" class="text-sm text-subtle">
+                <dt class="text-sm text-subtle">
                   {{ field.label }}
                   <span v-if="field.hiddenAt">(deleted)</span>
                 </dt>
@@ -126,14 +125,10 @@ function gridRows(field: FormField) {
                       :key="row.id"
                       class="flex items-start justify-between gap-4 px-3 py-2.5"
                     >
-                      <span
-                        :lang="textLang(row.label)"
-                        class="min-w-0 break-words text-subtle"
-                      >
+                      <span class="min-w-0 break-words text-subtle">
                         {{ row.label }}
                       </span>
                       <span
-                        :lang="textLang(row.answer)"
                         class="text-right font-medium break-words"
                         :class="row.answer ? 'text-ink' : 'text-subtle'"
                       >
@@ -141,19 +136,9 @@ function gridRows(field: FormField) {
                       </span>
                     </li>
                   </ul>
-                  <span
-                    v-else
-                    :lang="
-                      textLang(
-                        formatFormAnswer(field, submission.answers[field.id])
-                      )
-                    "
-                    class="break-words whitespace-pre-line"
-                    >{{
-                      formatFormAnswer(field, submission.answers[field.id]) ||
-                      '—'
-                    }}</span
-                  >
+                  <span v-else class="break-words whitespace-pre-line">{{
+                    formatFormAnswer(field, submission.answers[field.id]) || '—'
+                  }}</span>
                 </dd>
               </div>
             </dl>

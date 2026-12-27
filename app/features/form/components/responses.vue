@@ -113,9 +113,6 @@ const columns = computed<TableColumn<FormSubmissionRow>[]>(() => [
           </button>
           <span
             v-else
-            :lang="
-              textLang(formAnswerPreview(field, row.original.answers[field.id]))
-            "
             class="block max-w-60 truncate"
             :class="field.hiddenAt ? 'text-subtle' : 'text-ink'"
           >

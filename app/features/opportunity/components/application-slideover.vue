@@ -214,7 +214,6 @@ function move(status: Decision | 'interview') {
           >
             <h4
               v-if="group.heading"
-              :lang="textLang(group.heading)"
               class="px-4 pt-4 pb-2 text-xs font-medium tracking-[1.2px] text-subtle uppercase"
             >
               {{ group.heading }}

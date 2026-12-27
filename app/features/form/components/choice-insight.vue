@@ -44,10 +44,7 @@ const leadingOption = computed(() => {
           :class="option.id === leadingOption?.id ? 'bg-ink/25' : 'bg-ink/8'"
           :style="{ width: `${percent(option.count, choice.answered)}%` }"
         />
-        <span
-          :lang="textLang(option.label)"
-          class="relative min-w-0 truncate text-ink"
-        >
+        <span class="relative min-w-0 truncate text-ink">
           {{ option.label }}
         </span>
         <span class="relative shrink-0 tabular-nums text-subtle">

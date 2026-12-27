@@ -38,8 +38,8 @@ const peak = computed(() => Math.max(0, ...props.scale.counts));
       v-if="scale.minLabel || scale.maxLabel"
       class="-mt-2 flex justify-between gap-4 text-xs text-subtle"
     >
-      <span :lang="textLang(scale.minLabel)">{{ scale.minLabel }}</span>
-      <span :lang="textLang(scale.maxLabel)" class="text-right">
+      <span>{{ scale.minLabel }}</span>
+      <span class="text-right">
         {{ scale.maxLabel }}
       </span>
     </div>

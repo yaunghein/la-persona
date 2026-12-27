@@ -285,7 +285,6 @@ const interview = computed(() => props.application.interview);
       >
         <h4
           v-if="group.heading"
-          :lang="textLang(group.heading)"
           class="pt-4 pb-2 text-xs font-medium tracking-[1.2px] text-subtle uppercase"
         >
           {{ group.heading }}

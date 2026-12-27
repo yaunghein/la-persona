@@ -107,10 +107,7 @@ const meta = computed(() =>
       <h2 class="text-xl font-medium tracking-[0.125rem] text-ink uppercase">
         About {{ opportunity.companyName }}
       </h2>
-      <p
-        :lang="textLang(opportunity.companyAbout)"
-        class="text-sm leading-relaxed whitespace-pre-line text-subtle"
-      >
+      <p class="text-sm leading-relaxed whitespace-pre-line text-subtle">
         {{ opportunity.companyAbout }}
       </p>
     </section>
