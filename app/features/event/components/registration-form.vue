@@ -60,8 +60,6 @@ const answers = ref<Record<string, FormAnswerValue>>(
 const fieldErrors = ref<Record<string, string>>({});
 const isSubmitting = ref(false);
 const isStale = ref(false);
-const turnstileToken = ref<string | null>(null);
-const turnstileWidget = ref<{ reset: () => void }>();
 const step = defineModel<'form' | 'community' | 'sent'>('step', {
   required: true,
 });
@@ -217,31 +215,15 @@ function showSubmitError(error: unknown) {
 }
 
 async function sendLink() {
-  const token = await until(turnstileToken).toBeTruthy({ timeout: 30_000 });
-  if (!token) {
-    document.getElementById('bot-check')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center',
-    });
-    return false;
-  }
-  turnstileToken.value = null;
-  try {
-    await submitEventForm({
-      eventId: props.event.id,
-      name: name.value.trim(),
-      email: email.value.trim().toLowerCase(),
-      answers: answerPayload(),
-      version: props.event.updatedAt,
-      source: props.isWalkIn ? 'walk_in' : 'online',
-      turnstileToken: token,
-    });
-  } finally {
-    // Tokens are single-use, so fetch a fresh one for a retry or resend.
-    turnstileWidget.value?.reset();
-  }
+  await submitEventForm({
+    eventId: props.event.id,
+    name: name.value.trim(),
+    email: email.value.trim().toLowerCase(),
+    answers: answerPayload(),
+    version: props.event.updatedAt,
+    source: props.isWalkIn ? 'walk_in' : 'online',
+  });
   sentAt.value = Date.now();
-  return true;
 }
 
 async function submit() {
@@ -290,7 +272,8 @@ async function sendVerification() {
   isSubmitting.value = true;
   try {
     // The draft stays so Resend still has the answers after a refresh.
-    if (await sendLink()) step.value = 'sent';
+    await sendLink();
+    step.value = 'sent';
   } catch (error) {
     showSubmitError(error);
   } finally {
@@ -301,9 +284,8 @@ async function sendVerification() {
 async function resend() {
   isSubmitting.value = true;
   try {
-    if (await sendLink()) {
-      toast.add({ title: 'Link sent again', color: 'success' });
-    }
+    await sendLink();
+    toast.add({ title: 'Link sent again', color: 'success' });
   } catch (error) {
     showSubmitError(error);
   } finally {
@@ -326,16 +308,8 @@ function reloadPage() {
         <UiCheckInbox
           :sent-at="sentAt"
           :sending="isSubmitting"
-          :can-resend="!!turnstileToken"
           @resend="resend"
-        >
-          <FormTurnstileWidget
-            id="bot-check"
-            ref="turnstileWidget"
-            v-model="turnstileToken"
-            interaction-only
-          />
-        </UiCheckInbox>
+        />
       </div>
     </template>
 
@@ -347,14 +321,7 @@ function reloadPage() {
       :sending="isSubmitting"
       @send="sendVerification"
       @back="step = 'form'"
-    >
-      <FormTurnstileWidget
-        id="bot-check"
-        ref="turnstileWidget"
-        v-model="turnstileToken"
-        interaction-only
-      />
-    </EventRegisterCommunity>
+    />
 
     <template v-else>
       <div

@@ -1,13 +1,9 @@
 <script setup lang="ts">
-const props = withDefaults(
-  defineProps<{
-    /** When the last link went out (ms); starts the resend cooldown. */
-    sentAt: number;
-    sending: boolean;
-    canResend?: boolean;
-  }>(),
-  { canResend: true }
-);
+const props = defineProps<{
+  /** When the last link went out (ms); starts the resend cooldown. */
+  sentAt: number;
+  sending: boolean;
+}>();
 
 const emit = defineEmits<{
   resend: [];
@@ -67,7 +63,7 @@ function resend() {
           variant="soft"
           block
           :loading="sending"
-          :disabled="resendIn > 0 || !canResend"
+          :disabled="resendIn > 0"
           class="h-13 cursor-pointer justify-center rounded-full border-[0.5px] border-ink/10 bg-raised px-5 text-sm font-medium text-ink hover:bg-raised/80 disabled:bg-raised disabled:opacity-50"
           @click="resend"
         />
@@ -75,7 +71,6 @@ function resend() {
           You can resend in {{ resendLabel }}
         </p>
       </div>
-      <slot />
     </div>
   </div>
 </template>

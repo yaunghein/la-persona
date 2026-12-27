@@ -56,6 +56,7 @@ import {
   deleteRegistrationRequest,
   existsRegistrationForEvent,
   findRegistrationByEventAndUser,
+  countRegistrationEmailsSince,
   findRegistrationRequest,
   findRegistrationWithEventByJoinToken,
   findViewerRegistrations,
@@ -65,6 +66,7 @@ import {
   listEventIdsWithRegistrations,
   toViewerStatus,
   checkInRegistration,
+  insertRegistrationEmail,
   upsertRegistrationRequest,
 } from '~~/server/features/event/registration.repository';
 import {
@@ -72,7 +74,6 @@ import {
   sendEventRegistrationEmails,
   sendSpotOpenedEmail,
 } from '~~/server/features/event/registration.notifications';
-import { verifyTurnstileToken } from '~~/server/lib/turnstile';
 import type { EventRegistrationSource } from '~~/server/db/schema';
 import { toCsv } from '~~/server/lib/csv';
 import { sanitizeRichText } from '~~/server/lib/html-sanitizer';
@@ -392,6 +393,11 @@ async function loadPublicEvent(eventId: string) {
 
 // The magic link can't go out again sooner than this.
 const RESEND_AFTER_MS = 60_000;
+// Caps by address and platform-wide instead of by IP: a venue's Wi-Fi, a VPN
+// exit or a mobile carrier puts many real people behind one IP.
+const MAX_EMAILS_PER_ADDRESS_PER_DAY = 10;
+const MAX_EMAILS_PER_HOUR = 5000;
+const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * Saves the event form of a visitor who isn't signed in and emails them a
@@ -403,12 +409,6 @@ export async function submitEventForm(
   eventId: string,
   request: SubmitEventFormRequest
 ) {
-  if (!(await verifyTurnstileToken(request.turnstileToken))) {
-    throw badRequest(
-      "We couldn't confirm you're not a bot. Please try again.",
-      'bot_check_failed'
-    );
-  }
   const { record } = await loadPublicEvent(eventId);
   await assertCanRegister(record, request.source);
   const answers = parseRegistrationAnswers(
@@ -418,8 +418,31 @@ export async function submitEventForm(
   );
 
   const previous = await findRegistrationRequest(record.id, request.email);
-  const shouldSend =
-    !previous || Date.now() - previous.sentAt.getTime() >= RESEND_AFTER_MS;
+  let result: 'sent' | 'throttled' | 'address_limit' =
+    !previous || Date.now() - previous.sentAt.getTime() >= RESEND_AFTER_MS
+      ? 'sent'
+      : 'throttled';
+  if (result === 'sent') {
+    const [toAddress, toAnyone] = await Promise.all([
+      countRegistrationEmailsSince(
+        new Date(Date.now() - 24 * HOUR_MS),
+        request.email
+      ),
+      countRegistrationEmailsSince(new Date(Date.now() - HOUR_MS)),
+    ]);
+    if (toAnyone >= MAX_EMAILS_PER_HOUR) {
+      enrichLog(h3Event, {
+        registration_request: { event_id: record.id, result: 'global_limit' },
+      });
+      throw tooManyRequests(
+        'Too many sign-ups right now. Please try again in a few minutes.',
+        'registration_email_limit'
+      );
+    }
+    // Silent, like the resend throttle: the response never says what an address has received.
+    if (toAddress >= MAX_EMAILS_PER_ADDRESS_PER_DAY) result = 'address_limit';
+  }
+  const shouldSend = result === 'sent';
   const saved = await upsertRegistrationRequest({
     eventId: record.id,
     email: request.email,
@@ -434,12 +457,13 @@ export async function submitEventForm(
       id: saved.id,
       event_id: record.id,
       source: request.source,
-      result: shouldSend ? 'sent' : 'throttled',
+      result,
     },
     email: { attempted: shouldSend, to: [request.email] },
   });
   if (!shouldSend) return;
 
+  await insertRegistrationEmail(request.email);
   // The event path in the link also gives the email its event wording.
   await auth.api.signInMagicLink({
     body: {

@@ -47,7 +47,6 @@ import {
 } from '~~/server/features/form/form-fields.service';
 import { toCsv } from '~~/server/lib/csv';
 import { sanitizeRichText } from '~~/server/lib/html-sanitizer';
-import { verifyTurnstileToken } from '~~/server/lib/turnstile';
 import {
   createDownloadUrl,
   createUploadTicket,
@@ -491,12 +490,6 @@ export async function issueFormUploadTicket(
 }
 
 export async function submitForm(sourceId: string, request: SubmitFormRequest) {
-  if (!(await verifyTurnstileToken(request.turnstileToken))) {
-    throw badRequest(
-      "We couldn't confirm you're not a bot. Please try again.",
-      'bot_check_failed'
-    );
-  }
   const { source, form, organization, submissionCount } =
     await loadPublicSource(sourceId);
   assertAccepting(source, form, submissionCount);

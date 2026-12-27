@@ -57,7 +57,7 @@ export function usePageTheme(
   });
 }
 
-/** The mode a themed public page forces, for code that can't read CSS (Turnstile, Spline); null follows the app. */
+/** The mode a themed public page forces, for code that can't read CSS (Spline); null follows the app. */
 export function usePageMode() {
   return useState<BackgroundTheme | null>('page-mode', () => null);
 }

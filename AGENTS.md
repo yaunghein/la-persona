@@ -31,7 +31,7 @@ Not set up yet, so load these only if the task introduces them: `vitest`, `vue-t
 - `db:seed`, `db:reset`, `db:backfill-subscriptions`, `db:backfill-media-keys`, `db:backfill-participants`, `db:purge-orphan-uploads`, `db:purge-registration-requests`: CLI scripts in `server/scripts`. Run one against a Railway environment with `railway run -e <environment> -s <service> -- bun run <script>`.
 - `db:purge-orphan-uploads` lists form and opportunity files that no response or application uses (older than a day); add `-- --delete` to remove them.
 - `db:backfill-participants` lists community members with no accepted invitation; add `-- --apply` to make them participants. Run it only after the code with the `participant` role is live.
-- `db:purge-registration-requests` lists event forms nobody confirmed by magic link (older than a day); add `-- --delete` to remove them.
+- `db:purge-registration-requests` lists event forms nobody confirmed by magic link (older than a day); add `-- --delete` to remove them and the magic-link send log rows older than a day.
 - Nitro tasks in `server/tasks`:
   - `subscriptions:expire` runs every 10 minutes.
   - `cards:backfill-community` is a one-off: `GET /_nitro/tasks/cards:backfill-community` in dev, `runTask` from a script in production.

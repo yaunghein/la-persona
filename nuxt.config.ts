@@ -4,8 +4,14 @@ const DEFAULT_OG_IMAGE = `${(process.env.BASE_URL || '').replace(/\/$/, '')}/og.
 
 // E2E runs send every request from one IP, so per-IP limits would fail the suite.
 const RATE_LIMITS_DISABLED = process.env.DISABLE_RATE_LIMITS === 'true';
+// Railway's edge sets X-Real-IP to the connecting IP. The default reads the
+// first X-Forwarded-For entry, which the client writes, so a bot could pick
+// a new IP on every request.
+const CLIENT_IP_HEADER = 'x-real-ip';
 const rateLimit = (tokensPerInterval: number) =>
-  RATE_LIMITS_DISABLED ? false : { tokensPerInterval, interval: 300000 };
+  RATE_LIMITS_DISABLED
+    ? false
+    : { tokensPerInterval, interval: 300000, ipHeader: CLIENT_IP_HEADER };
 
 // Each deploy reads images and takes uploads from its own bucket only.
 const BUCKET_HOST = `${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com`;
@@ -69,7 +75,7 @@ export default defineNuxtConfig({
     },
   },
   security: {
-    ...(RATE_LIMITS_DISABLED && { rateLimiter: false }),
+    rateLimiter: !RATE_LIMITS_DISABLED && { ipHeader: CLIENT_IP_HEADER },
     headers: {
       permissionsPolicy: {
         camera: ['self'],
@@ -91,7 +97,6 @@ export default defineNuxtConfig({
           'https://prod.spline.design',
           'https://www.googletagmanager.com',
           'https://www.google-analytics.com/',
-          'https://challenges.cloudflare.com', // Turnstile bot check on public forms
         ],
         'connect-src': [
           "'self'",
@@ -131,7 +136,6 @@ export default defineNuxtConfig({
       AWS_BUCKET_NAME: process.env.AWS_BUCKET_NAME,
       GTAG_ID: process.env.GTAG_ID,
       GOOGLE_CALENDAR_ENABLED: process.env.GOOGLE_CALENDAR_ENABLED,
-      TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
     },
   },
   colorMode: {
@@ -205,18 +209,6 @@ export default defineNuxtConfig({
     // Rendered on the server so shared join links get the community preview.
     '/invite/community/join/**': { ssr: true },
     '/thakhin/**': { ssr: false },
-    // Turnstile's challenge runs in a Cloudflare iframe, which the site-wide
-    // `credentialless` embedder policy can block.
-    '/f/**': {
-      security: {
-        headers: { crossOriginEmbedderPolicy: 'unsafe-none' },
-      },
-    },
-    '/events/**': {
-      security: {
-        headers: { crossOriginEmbedderPolicy: 'unsafe-none' },
-      },
-    },
     // Anonymous writes that send email or store data: tight per-IP budgets.
     '/api/public/cards/*/contact-exchanges': {
       security: { rateLimiter: rateLimit(10) },
@@ -234,9 +226,10 @@ export default defineNuxtConfig({
     '/api/public/form-sources/*/uploads': {
       security: { rateLimiter: rateLimit(60) },
     },
-    // Each one emails a magic link; a walk-in queue shares the venue's IP.
+    // Each one emails a magic link, but a walk-in queue shares the venue's
+    // IP; the per-address and platform-wide caps in submitEventForm stop abuse.
     '/api/public/events/*/registration-requests': {
-      security: { rateLimiter: rateLimit(30) },
+      security: { rateLimiter: rateLimit(120) },
     },
     // Personal join links of online events; the token is the credential.
     // Many attendees can share one office or venue network at the start.

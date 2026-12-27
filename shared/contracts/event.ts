@@ -416,8 +416,6 @@ export const SubmitEventFormRequest = z.object({
   version: z.iso.datetime(),
   /** Which page they used; walk-ins return to the walk-in page. */
   source: z.enum(['online', 'walk_in']),
-  /** One-time Cloudflare Turnstile token from the bot check. */
-  turnstileToken: z.string().min(1).max(2048),
 });
 export type SubmitEventFormRequest = z.infer<typeof SubmitEventFormRequest>;
 

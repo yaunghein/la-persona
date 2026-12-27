@@ -18,6 +18,7 @@ import {
   attendeeLabel,
   event,
   eventRegistration,
+  eventRegistrationEmail,
   eventRegistrationRequest,
   member,
   organization,
@@ -845,6 +846,27 @@ export async function upsertRegistrationRequest(values: {
     })
     .returning();
   return row!;
+}
+
+export async function insertRegistrationEmail(email: string) {
+  await db.insert(eventRegistrationEmail).values({ email });
+}
+
+/** Magic links sent since `since`, to one address or, without it, to anyone. */
+export async function countRegistrationEmailsSince(
+  since: Date,
+  email?: string
+) {
+  const [row] = await db
+    .select({ count: count() })
+    .from(eventRegistrationEmail)
+    .where(
+      and(
+        gte(eventRegistrationEmail.sentAt, since),
+        email ? eq(eventRegistrationEmail.email, email) : undefined
+      )
+    );
+  return row?.count ?? 0;
 }
 
 export async function deleteRegistrationRequest(id: string) {

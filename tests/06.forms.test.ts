@@ -22,9 +22,6 @@ import {
   type World,
 } from './support/companies';
 
-// The e2e Turnstile secret is Cloudflare's always-pass test key.
-const TURNSTILE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
-
 const BOOTH_FIELDS = [
   { type: 'input', inputType: 'text', label: 'Name', required: true },
   { type: 'input', inputType: 'email', label: 'Email', required: true },
@@ -188,7 +185,6 @@ async function submit(
     data: {
       answers: data,
       formVersion: version ?? (await publicForm(request, sourceId)).version,
-      turnstileToken: TURNSTILE_TOKEN,
     },
   });
 }
@@ -417,10 +413,6 @@ test.describe('Part 6.2: Visitor submits', () => {
       .getByText('Design', { exact: true })
       .click();
     await expect(page.getByLabel('Design')).toBeChecked();
-    // The test site key passes on its own; submitting before that only scrolls to it.
-    await expect(
-      page.locator('input[name="cf-turnstile-response"]')
-    ).not.toHaveValue('', { timeout: 15_000 });
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByText('Thank you!')).toBeVisible();
     await expect(
@@ -757,10 +749,6 @@ test.describe('Part 6.2: Visitor submits', () => {
     await expect(
       page.getByText('Please choose an answer for each row.')
     ).toBeVisible();
-    // With the bot check passed, only the answer check can stop this submit.
-    await expect(
-      page.locator('input[name="cf-turnstile-response"]')
-    ).not.toHaveValue('', { timeout: 15_000 });
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(
       page.getByText('Please choose an answer for each row.')
@@ -777,9 +765,6 @@ test.describe('Part 6.2: Visitor submits', () => {
     await expect(
       page.getByText('Please choose an answer for each row.')
     ).toBeHidden();
-    await expect(
-      page.locator('input[name="cf-turnstile-response"]')
-    ).not.toHaveValue('', { timeout: 15_000 });
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByText('Thank you!')).toBeVisible();
     // The blocked submit in step 2 sent nothing.
@@ -820,9 +805,6 @@ test.describe('Part 6.2: Visitor submits', () => {
     await gotoHydrated(page, `/f/${form.sourceId}`);
     await page.getByLabel('Name').fill('Aye Aye');
     await page.getByLabel('Email').fill(email);
-    await expect(
-      page.locator('input[name="cf-turnstile-response"]')
-    ).not.toHaveValue('', { timeout: 15_000 });
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByText('Thank you!')).toBeVisible();
 
@@ -895,9 +877,6 @@ test.describe('Part 6.2: Visitor submits', () => {
     await gotoHydrated(page, `/f/${form.sourceId}`);
     await page.getByLabel('Name').fill('Aye Aye');
     await page.getByLabel('Email').fill(uniqueEmail('booth'));
-    await expect(
-      page.locator('input[name="cf-turnstile-response"]')
-    ).not.toHaveValue('', { timeout: 15_000 });
     await page.getByRole('button', { name: 'Submit' }).click();
     await expect(page.getByText('Thank you!')).toBeVisible();
     const button = page.getByRole('link', { name: 'Join Our Telegram Group' });

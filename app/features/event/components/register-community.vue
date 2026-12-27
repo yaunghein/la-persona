@@ -76,7 +76,6 @@ const SLIDES = [
             />
           </UCarousel>
         </div>
-        <slot />
       </div>
     </div>
 

@@ -122,3 +122,27 @@ export const eventRegistrationRequest = pgTable(
     index('event_registration_request_sent_at_idx').on(table.sentAt),
   ]
 );
+
+/**
+ * One row per magic link sent from an event form, for the per-address and
+ * platform-wide send caps. Rows older than a day are purged.
+ */
+export const eventRegistrationEmail = pgTable(
+  'event_registration_email',
+  {
+    id: text()
+      .primaryKey()
+      .notNull()
+      .$defaultFn(() => nanoid()),
+    // Lowercased, like the registration request it was sent for.
+    email: text().notNull(),
+    sentAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('event_registration_email_email_sent_at_idx').on(
+      table.email,
+      table.sentAt
+    ),
+    index('event_registration_email_sent_at_idx').on(table.sentAt),
+  ]
+);

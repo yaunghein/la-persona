@@ -67,6 +67,10 @@ export function unsupportedMediaType(message: string) {
   return apiError(415, 'unsupported_media_type', message);
 }
 
+export function tooManyRequests(message: string, code = 'too_many_requests') {
+  return apiError(429, code, message);
+}
+
 export function upstreamFailed(message: string, code = 'upstream_failed') {
   return apiError(502, code, message);
 }

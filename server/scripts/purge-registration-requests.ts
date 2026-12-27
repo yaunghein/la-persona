@@ -1,11 +1,12 @@
 import { lt } from 'drizzle-orm';
 import { db } from '../db';
-import { eventRegistrationRequest } from '../db/schema';
+import { eventRegistrationEmail, eventRegistrationRequest } from '../db/schema';
 
 /**
  * Deletes event forms nobody confirmed: an email and answers from someone who
- * never opened their magic link. Dry run by default; pass `--delete` to
- * remove them.
+ * never opened their magic link. Also deletes the magic-link send log rows
+ * older than a day, which the send caps no longer count. Dry run by default;
+ * pass `--delete` to remove them.
  */
 
 // The magic link lasts 30 minutes; a day leaves room for a resend.
@@ -40,6 +41,13 @@ async function main() {
   }
   await db.delete(eventRegistrationRequest).where(cutoff);
   console.log(`[purge-registration-requests] Deleted ${stale.length} forms.`);
+  const sends = await db
+    .delete(eventRegistrationEmail)
+    .where(lt(eventRegistrationEmail.sentAt, new Date(Date.now() - MIN_AGE_MS)))
+    .returning({ id: eventRegistrationEmail.id });
+  console.log(
+    `[purge-registration-requests] Deleted ${sends.length} send log rows.`
+  );
 }
 
 await main();

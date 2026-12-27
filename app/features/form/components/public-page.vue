@@ -48,8 +48,6 @@ const uploadingFieldIds = ref<string[]>([]);
 const isSubmitting = ref(false);
 const isSubmitted = ref(false);
 const isStale = ref(false);
-const turnstileToken = ref<string | null>(null);
-const turnstileWidget = ref<{ reset: () => void }>();
 
 const fields = computed(() => form.value?.fields ?? []);
 const {
@@ -197,15 +195,6 @@ async function submit() {
     return;
   }
   isSubmitting.value = true;
-  const token = await until(turnstileToken).toBeTruthy({ timeout: 30_000 });
-  if (!token) {
-    isSubmitting.value = false;
-    document.getElementById('bot-check')?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center',
-    });
-    return;
-  }
   try {
     const payload = Object.fromEntries(
       Object.entries(answers.value).filter(
@@ -219,7 +208,6 @@ async function submit() {
         body: {
           answers: payload,
           formVersion: form.value.version,
-          turnstileToken: token,
         },
       }
     );
@@ -259,7 +247,6 @@ async function submit() {
     }
   } finally {
     isSubmitting.value = false;
-    turnstileWidget.value?.reset();
   }
 }
 
@@ -452,13 +439,6 @@ function reloadPage() {
               :uploading-field-ids="uploadingFieldIds"
               @upload="uploadFile"
               @remove-file="removeFile"
-            />
-
-            <FormTurnstileWidget
-              id="bot-check"
-              ref="turnstileWidget"
-              v-model="turnstileToken"
-              interaction-only
             />
 
             <div class="mt-4 flex flex-col items-center gap-5">

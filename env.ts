@@ -6,7 +6,6 @@ const PublicEnv = z.object({
   AWS_BUCKET_NAME: z.string(),
   GTAG_ID: z.string().default(''),
   GOOGLE_CALENDAR_ENABLED: z.stringbool().default(false),
-  TURNSTILE_SITE_KEY: z.string().min(1),
 });
 
 const ServerEnv = PublicEnv.extend({
@@ -28,7 +27,6 @@ const ServerEnv = PublicEnv.extend({
   // Bulk mail (opportunity broadcasts) sends from its own subdomain so its
   // reputation can't drag one-to-one emails into Gmail's Promotions tab.
   EMAIL_FROM_UPDATES: z.email(),
-  TURNSTILE_SECRET_KEY: z.string().min(1),
   SMTP_URL: z.string().optional(),
   DISABLE_RATE_LIMITS: z.stringbool().default(false),
   ADMIN_EMAILS: z
