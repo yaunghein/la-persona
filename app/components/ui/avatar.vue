@@ -40,6 +40,7 @@ const initials = computed(() => {
 
 <template>
   <span
+    data-ph-mask
     class="inline-flex shrink-0 items-center justify-center overflow-hidden select-none"
     :class="[
       SIZE_CLASSES[size],

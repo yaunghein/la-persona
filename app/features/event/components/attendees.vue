@@ -387,6 +387,7 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
 
     <div class="shrink-0 pt-2 pb-6">
       <UTable
+        data-ph-mask-rows
         :data="rows"
         :columns="columns"
         :meta="{
@@ -470,7 +471,10 @@ function getActionItems(attendee: EventAttendee): DropdownMenuItem[][] {
               itemTrailingIcon: 'size-4',
             }"
           >
-            <UTooltip :text="`Actions for ${row.original.item.name}`">
+            <UTooltip
+              :ui="{ text: 'ph-mask' }"
+              :text="`Actions for ${row.original.item.name}`"
+            >
               <UButton
                 size="xl"
                 icon="i-mdi-dots-vertical"

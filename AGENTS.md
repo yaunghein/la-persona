@@ -186,6 +186,11 @@ Follow the `api-design` skill (Microsoft REST guidelines).
 - Only an admin can remove or demote an admin, and admin can't be granted through the API (only Thakhin invites admins).
 - Bans and user deletes revoke sessions.
 - CSP: never add S3 or other content hosts to `script-src`.
+- PostHog session replay (production only) records the app's text, so personal data must be marked on every new or changed screen. Rules live in `app/plugins/posthog.client.ts`.
+  - Mark any element that shows personal data (names, emails, phones, card details, contact notes, form answers) with `data-ph-mask`.
+  - Give a `UTable` of people `data-ph-mask-rows`: rows are hidden, headers stay readable.
+  - Text in a portal (tooltip, popover, menu) does not inherit a parent's marker. A tooltip that names a person gets `:ui="{ text: 'ph-mask' }"`.
+  - Images, inputs and email or phone-shaped text are hidden automatically. Never mark only by eye: check every field the component renders.
 - Ask the user before shipping a security fix that changes visible behavior.
 
 ## Logging

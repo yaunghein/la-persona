@@ -152,6 +152,7 @@ const columns: TableColumn<CommunityEventPerformance>[] = [
       </h2>
       <div>
         <UTable
+          data-ph-mask-rows
           :data="data.eventPerformance"
           :columns="columns"
           :ui="{

@@ -46,7 +46,7 @@ function contactCountLabel(count: number) {
             />
           </div>
           <div class="flex items-start justify-between gap-4 pb-5">
-            <div class="min-w-0">
+            <div class="min-w-0" data-ph-mask>
               <p class="truncate text-sm font-medium text-ink">
                 {{ holder.holderName }}
               </p>

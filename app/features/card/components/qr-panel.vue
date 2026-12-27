@@ -44,7 +44,7 @@ watch(
         <div v-else class="aspect-square w-full" />
       </div>
     </div>
-    <div class="flex flex-col items-center gap-1 px-3 pt-2 pb-3">
+    <div class="flex flex-col items-center gap-1 px-3 pt-2 pb-3" data-ph-mask>
       <p v-if="name" class="text-sm text-ink">
         {{ name }}
       </p>

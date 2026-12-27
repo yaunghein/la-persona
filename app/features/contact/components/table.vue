@@ -124,6 +124,7 @@ const columns = computed<TableColumn<ContactRow>[]>(() => [
 
 <template>
   <UTable
+    data-ph-mask-rows
     :data="rows"
     :columns="columns"
     :meta="{

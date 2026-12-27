@@ -1,10 +1,20 @@
 import posthog from 'posthog-js';
 import { env } from '~~/env';
 
-// Pages with no personal data, so replays show their text and images. Every
-// other page masks both (fail-closed): cards, events, forms, community pages
-// and the platform all show names, emails, phones or photos.
-const UNMASKED_PATHS = new Set(['/', '/trust', '/privacy-policy', '/sign-in']);
+// Replays show the app's own text and hide personal data where it is marked:
+// data-ph-mask on an element, data-ph-mask-rows on a UTable (body rows only),
+// or the ph-mask class (for portalled text such as a tooltip's `ui.text`).
+const PRIVATE_TEXT = '[data-ph-mask], [data-ph-mask-rows] tbody, .ph-mask';
+
+// A safety net for unmarked screens: anything shaped like an email or a phone
+// number (Myanmar numbers start with 0 or +) is hidden wherever it appears.
+const EMAIL_OR_PHONE = /[^\s@]+@[^\s@]+\.[^\s@]+|(?:\+|\b0)\d[\d\s-]{6,}\d/g;
+
+// Pages with no personal data, so replays also show their images and alt text.
+// Elsewhere images are blank: photos and logos are not marked one by one.
+const MARKETING_PATHS = new Set(['/', '/trust', '/privacy-policy', '/sign-in']);
+
+const hideText = (text: string) => text.replace(/\S/g, '*');
 
 // Invite, join and unsubscribe tokens in a URL act as credentials; keep them
 // out of PostHog's pageviews, replay URLs and network log.
@@ -27,7 +37,8 @@ export default defineNuxtPlugin(async () => {
 
   const route = useRoute();
   const router = useRouter();
-  const isMasked = () => !UNMASKED_PATHS.has(router.currentRoute.value.path);
+  const isMarketingPage = () =>
+    MARKETING_PATHS.has(router.currentRoute.value.path);
   const isRecorded = (path: string) => !path.startsWith('/thakhin');
 
   posthog.init(env.POSTHOG_KEY, {
@@ -37,16 +48,15 @@ export default defineNuxtPlugin(async () => {
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: '*',
-      // data-ph-unmask marks fixed UI labels (platform sidebar, page titles)
-      // so replays show where people click; it must never wrap user data.
       maskTextFn: (text, element) =>
-        isMasked() && !element?.closest('[data-ph-unmask]')
-          ? text.replace(/\S/g, '*')
-          : text,
-      // Blanking an image makes the player show its alt text, which is often
-      // a person's name, so alt, title and aria-label are masked as well.
+        element?.closest(PRIVATE_TEXT)
+          ? hideText(text)
+          : text.replace(EMAIL_OR_PHONE, hideText),
       maskAttributeFn: (name, value, element) => {
-        if (!isMasked()) return value;
+        if (name === 'href' && /^(mailto|tel):/i.test(value)) return '';
+        if (isMarketingPage()) return value;
+        // Blanking an image makes the player show its alt text, which is often
+        // a person's name, so alt, title and aria-label are masked as well.
         if (['alt', 'title', 'aria-label'].includes(name)) return '';
         const isMedia = ['IMG', 'SOURCE', 'VIDEO'].includes(
           element?.tagName ?? ''

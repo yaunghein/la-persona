@@ -230,11 +230,15 @@ function onViewPersona() {
         <div class="flex flex-col items-center gap-4 pt-2 text-center">
           <UiAvatar :name="attendee.name" :src="displayAvatar" :size="64" />
           <div class="space-y-1">
-            <h2 class="text-xl font-medium tracking-[2px] uppercase text-ink">
+            <h2
+              class="text-xl font-medium tracking-[2px] uppercase text-ink"
+              data-ph-mask
+            >
               {{ attendee.name }}
             </h2>
             <p
               v-if="attendee.role || attendee.company"
+              data-ph-mask
               class="flex items-center justify-center gap-x-2 text-[0.8125rem] text-subtle"
             >
               <span v-if="attendee.role">{{ attendee.role }}</span>
@@ -243,7 +247,11 @@ function onViewPersona() {
               >
               <span v-if="attendee.company">{{ attendee.company }}</span>
             </p>
-            <p v-if="attendee.email" class="text-[0.8125rem] text-subtle">
+            <p
+              v-if="attendee.email"
+              class="text-[0.8125rem] text-subtle"
+              data-ph-mask
+            >
               {{ attendee.email }}
             </p>
             <div

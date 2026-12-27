@@ -260,6 +260,7 @@ const selectUi = {
       </div>
       <div>
         <UTable
+          data-ph-mask-rows
           :data="visibleMembers"
           :columns="columns"
           :ui="{

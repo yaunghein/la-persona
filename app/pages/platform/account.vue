@@ -68,11 +68,15 @@ function deleteOwnAccount(confirmEmail: string) {
       <dl class="flex flex-col gap-6 rounded-lg bg-surface p-6">
         <div class="space-y-1">
           <dt class="text-sm font-medium text-ink">Name</dt>
-          <dd class="text-sm break-words text-subtle">{{ account.name }}</dd>
+          <dd class="text-sm break-words text-subtle" data-ph-mask>
+            {{ account.name }}
+          </dd>
         </div>
         <div class="space-y-1 border-t border-line pt-6">
           <dt class="text-sm font-medium text-ink">Email</dt>
-          <dd class="text-sm break-all text-subtle">{{ account.email }}</dd>
+          <dd class="text-sm break-all text-subtle" data-ph-mask>
+            {{ account.email }}
+          </dd>
         </div>
       </dl>
       <AuthDeleteAccountSection

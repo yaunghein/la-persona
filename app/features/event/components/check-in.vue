@@ -246,12 +246,15 @@ async function checkIn(attendee: EventAttendee) {
         />
         <div class="min-w-0 flex-1">
           <div class="flex min-w-0 items-center gap-2">
-            <p class="truncate font-medium text-ink">{{ attendee.name }}</p>
+            <p class="truncate font-medium text-ink" data-ph-mask>
+              {{ attendee.name }}
+            </p>
             <EventNoEmailBadge v-if="!attendee.hasEmail" />
             <EventWalkInBadge v-if="attendee.isWalkIn" />
           </div>
           <p
             v-if="attendee.role || attendee.company"
+            data-ph-mask
             class="truncate text-sm text-subtle"
           >
             {{ [attendee.role, attendee.company].filter(Boolean).join(' • ') }}

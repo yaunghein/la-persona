@@ -89,7 +89,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
       itemTrailingIcon: 'size-4',
     }"
   >
-    <UTooltip :text="`Actions for ${contact.name}`">
+    <UTooltip :ui="{ text: 'ph-mask' }" :text="`Actions for ${contact.name}`">
       <UButton
         size="xl"
         icon="i-mdi-dots-vertical"

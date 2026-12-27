@@ -379,7 +379,9 @@ function onFileChange(field: FormField, event: Event) {
             class="flex min-w-0 items-center gap-2 text-sm font-medium text-ink sm:text-base"
           >
             <UIcon name="i-lucide-paperclip" class="size-4 shrink-0" />
-            <span class="truncate">{{ fileAnswer(field)!.name }}</span>
+            <span class="truncate" data-ph-mask>{{
+              fileAnswer(field)!.name
+            }}</span>
           </span>
           <UButton
             icon="i-lucide-x"

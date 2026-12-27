@@ -942,7 +942,9 @@ watch(total, (count) => {
     @confirm="confirmDelete"
   >
     This action cannot be undone. The contact
-    <span class="font-medium text-ink">"{{ contactToDelete?.name }}"</span>
+    <span class="font-medium text-ink" data-ph-mask
+      >"{{ contactToDelete?.name }}"</span
+    >
     will be removed.
   </UiConfirmDeleteModal>
 </template>

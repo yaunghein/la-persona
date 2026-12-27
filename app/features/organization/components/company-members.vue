@@ -455,6 +455,7 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
     </div>
     <div v-else class="shrink-0 pt-2 pb-6">
       <UTable
+        data-ph-mask-rows
         :data="pagedCards"
         :columns="columns"
         :ui="{
@@ -538,7 +539,10 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
         </template>
         <template #actions-cell="{ row }">
           <UDropdownMenu :items="actionItems(row.original)">
-            <UTooltip :text="`Actions for ${displayName(row.original)}`">
+            <UTooltip
+              :ui="{ text: 'ph-mask' }"
+              :text="`Actions for ${displayName(row.original)}`"
+            >
               <UButton
                 size="xl"
                 icon="i-mdi-dots-vertical"
@@ -656,9 +660,9 @@ function actionItems(card: CompanyCard): DropdownMenuItem[][] {
     @confirm="confirmOffboard"
   >
     <template v-if="cardToOffboard">
-      {{ displayName(cardToOffboard) }} loses this company card. Their contacts
-      stay with the card for the next person. Their personal account is not
-      removed.
+      <span data-ph-mask>{{ displayName(cardToOffboard) }}</span> loses this
+      company card. Their contacts stay with the card for the next person. Their
+      personal account is not removed.
     </template>
   </UiConfirmDeleteModal>
 

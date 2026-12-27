@@ -336,6 +336,7 @@ function closeInfo() {
     </div>
     <div v-else class="shrink-0 pt-2 pb-6">
       <UTable
+        data-ph-mask-rows
         :data="pagedMembers"
         :columns="columns"
         :ui="{
@@ -405,7 +406,10 @@ function closeInfo() {
         </template>
         <template #actions-cell="{ row }">
           <UDropdownMenu :items="getActionItems(row.original)">
-            <UTooltip :text="`Actions for ${row.original.name}`">
+            <UTooltip
+              :ui="{ text: 'ph-mask' }"
+              :text="`Actions for ${row.original.name}`"
+            >
               <UButton
                 size="xl"
                 icon="i-mdi-dots-vertical"

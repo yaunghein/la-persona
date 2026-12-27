@@ -101,7 +101,7 @@ function gridRows(field: FormField) {
                   {{ field.label }}
                   <span v-if="field.hiddenAt">(deleted)</span>
                 </dt>
-                <dd class="text-sm text-ink">
+                <dd class="text-sm text-ink" data-ph-mask>
                   <button
                     v-if="fileAnswerSummary(submission?.answers, field)"
                     type="button"

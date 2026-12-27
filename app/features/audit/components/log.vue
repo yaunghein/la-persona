@@ -43,6 +43,7 @@ const columns: TableColumn<AuditEventSummary>[] = [
 
     <div class="shrink-0 pt-2 pb-6">
       <UTable
+        data-ph-mask-rows
         :data="rows"
         :columns="columns"
         :loading="loading"

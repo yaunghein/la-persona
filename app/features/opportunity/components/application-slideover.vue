@@ -144,6 +144,7 @@ function move(status: Decision | 'interview') {
               />
             </div>
             <p
+              data-ph-mask
               class="text-sm whitespace-pre-line"
               :class="application.statusNote ? 'text-ink' : 'text-subtle'"
             >

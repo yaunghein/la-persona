@@ -328,6 +328,7 @@ function getStatusLabel(status: string, amountMinor: number) {
     <template v-else>
       <div v-if="viewMode === 'list'" class="flex-1">
         <UTable
+          data-ph-mask-rows
           :data="tableRows"
           :columns="columns"
           :ui="{

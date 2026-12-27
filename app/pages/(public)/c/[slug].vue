@@ -707,6 +707,7 @@ async function onSaveContact() {
             {{ successTitle }}
           </div>
           <p
+            data-ph-mask
             class="mx-auto text-center"
             :class="
               isSeamlessSuccess
@@ -728,7 +729,7 @@ async function onSaveContact() {
             Choose which of your cards to&nbsp;share.
           </div>
           <ul class="flex flex-col gap-3 px-5 py-9">
-            <li v-for="myCard in personalCards" :key="myCard.id">
+            <li v-for="myCard in personalCards" :key="myCard.id" data-ph-mask>
               <button
                 type="button"
                 :disabled="isSeamlessExchanging"

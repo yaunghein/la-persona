@@ -140,7 +140,7 @@ function onViewPersona() {
       <div v-else class="flex flex-col gap-8 py-2">
         <div class="flex flex-col items-center gap-4 pt-2 text-center">
           <UiAvatar :name="member.name" :src="displayAvatar" :size="64" />
-          <div class="space-y-1">
+          <div class="space-y-1" data-ph-mask>
             <h2 class="text-lg font-medium tracking-widest uppercase text-ink">
               {{ member.name }}
             </h2>

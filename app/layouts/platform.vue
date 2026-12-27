@@ -221,7 +221,7 @@ const currentPageLabel = computed(() => {
       </template>
 
       <template #default="{ collapsed }">
-        <div class="flex flex-col gap-8 py-4" data-ph-unmask>
+        <div class="flex flex-col gap-8 py-4">
           <UNavigationMenu
             :collapsed="collapsed"
             :items="personalLinks"
@@ -247,7 +247,7 @@ const currentPageLabel = computed(() => {
           />
         </div>
 
-        <div class="mt-auto" data-ph-unmask>
+        <div class="mt-auto">
           <LayoutHelpFeedbackMenu
             :collapsed="collapsed"
             @open-feedback="openFeedbackSlideover"
@@ -268,7 +268,6 @@ const currentPageLabel = computed(() => {
       <template #header>
         <UDashboardNavbar
           :title="currentPageLabel"
-          data-ph-unmask
           :ui="{ right: 'gap-3' }"
           class="uppercase text-sm tracking-[1.4px] border-b border-raised bg-surface"
         >

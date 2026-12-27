@@ -233,7 +233,9 @@ async function exportMembers() {
     @confirm="confirmRemove"
   >
     Removing
-    <span class="font-medium text-ink">{{ memberToRemove?.name }}</span>
+    <span class="font-medium text-ink" data-ph-mask>{{
+      memberToRemove?.name
+    }}</span>
     retires their community card's link and deletes their event registrations in
     this community. The contacts collected on that card stay with you and with
     them. Their LA PERSONA account and personal card&nbsp;stay.

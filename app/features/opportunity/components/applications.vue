@@ -178,6 +178,7 @@ const statusEmptyState = computed(() =>
 
     <div v-else class="shrink-0 pb-6">
       <UTable
+        data-ph-mask-rows
         :data="rows"
         :columns="columns"
         :loading="loading"

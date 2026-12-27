@@ -63,7 +63,7 @@ function toggleGroup(key: string) {
           }"
         >
           <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0 space-y-2">
+            <div class="min-w-0 space-y-2" data-ph-mask>
               <p
                 class="flex items-center gap-1 text-xl font-medium leading-none text-ink sm:text-[20px]"
               >
@@ -81,6 +81,7 @@ function toggleGroup(key: string) {
           </div>
 
           <div
+            data-ph-mask
             class="mt-auto space-y-4 pt-12 text-md leading-none text-muted sm:space-y-2 sm:pt-10 sm:text-sm"
           >
             <p>{{ contact.phone || 'N/A' }}</p>
@@ -99,7 +100,7 @@ function toggleGroup(key: string) {
               />
               Met at {{ contact.event.title }}
             </p>
-            <p v-if="contact.note" class="line-clamp-2 text-muted">
+            <p v-if="contact.note" class="line-clamp-2 text-muted" data-ph-mask>
               {{ contact.note }}
             </p>
           </div>

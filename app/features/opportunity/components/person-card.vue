@@ -38,7 +38,7 @@ defineProps<{
     </div>
     <div class="flex items-center gap-4">
       <UiAvatar :name="person.name" :src="person.avatarUrl" :size="64" />
-      <div class="min-w-0 space-y-1">
+      <div class="min-w-0 space-y-1" data-ph-mask>
         <p
           class="truncate text-base font-medium tracking-[1px] text-ink uppercase"
         >
@@ -56,7 +56,7 @@ defineProps<{
         </p>
       </div>
     </div>
-    <div class="flex flex-col">
+    <div class="flex flex-col" data-ph-mask>
       <a
         :href="`mailto:${person.email}`"
         class="flex items-center gap-3 border-b border-line py-2.5 text-sm text-ink hover:text-subtle"
