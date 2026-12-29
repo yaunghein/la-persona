@@ -130,7 +130,13 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   typescript: {
     // drizzle-kit's config runs in Node outside Nuxt; type-check it with nuxt.config.
-    nodeTsConfig: { include: ['../drizzle.config.ts'] },
+    nodeTsConfig: {
+      include: [
+        '../drizzle.config.ts',
+        '../playwright.config.ts',
+        '../tests/**/*.ts',
+      ],
+    },
     // env.ts sits at the root, outside every generated tsconfig; give the editor Nuxt types for it.
     tsConfig: { include: ['../env.ts'] },
   },

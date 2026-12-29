@@ -33,8 +33,14 @@ jobs:
       - name: Build
         run: set -a && . ./.env.test && set +a && bun run build
 
+      # The scheduled-task tests skip on the built server (Nitro exposes tasks only in dev).
       - name: Run E2E Tests
-        run: bun run test:e2e
+        run: bun run test:e2e --grep-invert '3\.8\.5 |4\.13\.9 |4\.14\.9 '
+
+      # An empty CI makes the Playwright config start `nuxt dev`, where tasks run.
+      - name: Run Scheduled-Task Tests (dev server)
+        if: github.event_name == 'push'
+        run: CI= bun run test:e2e --grep '3\.8\.5 |4\.13\.9 |4\.14\.9 '
 
       - name: Upload Report
         if: failure()
@@ -43,3 +49,31 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Runs only after the tests pass, so a red run never changes the database.
+  migrate:
+    needs: e2e
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Install Railway CLI
+        run: bun install -g @railway/cli
+
+      - name: Run Drizzle Migration
+        run: railway run --service la-persona sh -c 'DATABASE_URL="$DATABASE_PUBLIC_URL" bun run db:migrate'
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}

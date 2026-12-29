@@ -1426,7 +1426,7 @@ test.describe('Part 5.13: Access checks', () => {
       } = await response.json();
       expect(response.status()).toBe(400);
       expect(body.data.message).toBe(`Invalid ${field}`);
-      if (detail) expect(body.data.details[0].message).toBe(detail);
+      if (detail) expect(body.data.details[0]!.message).toBe(detail);
     };
     const ask = (person: { api: typeof A.api }, data: object, path = uploads) =>
       person.api.post(path, { data });

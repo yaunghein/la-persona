@@ -384,11 +384,11 @@ test.describe('Part 3.2: Requesting a card', () => {
       });
       await expectError(response, 400, 'Upload the receipt again.');
     }
-    const [{ count }] = await sql(
+    const [row] = await sql<{ count: number }>(
       `select count(*)::int as count from card_request where user_id = $1`,
       [A.userId]
     );
-    expect(count).toBe(0);
+    expect(row!.count).toBe(0);
   });
 
   test('3.2.6 Thakhin approves', async ({ world }) => {
