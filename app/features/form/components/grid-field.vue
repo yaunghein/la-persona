@@ -10,7 +10,6 @@ const props = defineProps<{ field: FormField }>();
 const answer = defineModel<FormGridAnswer>({ required: true });
 
 const scroller = ref<HTMLElement | null>(null);
-const isOverflowing = ref(false);
 const columnCount = computed(() => props.field.options?.length ?? 1);
 
 const gridPicks = (row: FormFieldOption) => [answer.value[row.id] ?? []].flat();
@@ -45,20 +44,13 @@ function clearRow(row: FormFieldOption) {
 
 <template>
   <div class="flex flex-col gap-4">
-    <div
-      class="flex items-baseline justify-between gap-4 text-sm leading-5 font-medium sm:text-base"
-    >
-      <p class="text-soft">
-        {{
-          field.type === 'radio_grid'
-            ? 'Select one answer per row.'
-            : 'Select all that apply.'
-        }}
-      </p>
-      <p v-if="isOverflowing" class="shrink-0 text-[0.8125rem] text-ink">
-        Scroll horizontally
-      </p>
-    </div>
+    <p class="text-sm leading-5 font-medium text-soft sm:text-base">
+      {{
+        field.type === 'radio_grid'
+          ? 'Select one answer per row.'
+          : 'Select all that apply.'
+      }}
+    </p>
     <div class="overflow-hidden rounded-[4px] border border-line bg-raised">
       <div ref="scroller" class="hide-scrollbar relative overflow-x-auto">
         <!-- Row labels can be long bilingual sentences, so the label column stays wide and wraps between words; break-word still splits a Burmese run that can't fit. -->
@@ -73,9 +65,7 @@ function clearRow(row: FormFieldOption) {
             class="grid min-h-10 grid-cols-(--grid-template) items-center py-1"
             aria-hidden="true"
           >
-            <span
-              class="sticky left-0 z-1 self-stretch border-r border-line-strong bg-raised"
-            />
+            <span class="self-stretch border-r border-line-strong" />
             <span
               v-for="column in field.options"
               :key="column.id"
@@ -93,7 +83,7 @@ function clearRow(row: FormFieldOption) {
             class="grid min-h-12 grid-cols-(--grid-template) items-stretch border-t border-line-strong"
           >
             <div
-              class="sticky left-0 z-1 flex min-w-0 items-center justify-between gap-1 border-r border-line-strong bg-raised py-2 pr-1 pl-3"
+              class="flex min-w-0 items-center justify-between gap-1 border-r border-line-strong py-2 pr-1 pl-3"
             >
               <span
                 :id="`grid-row-${field.id}-${row.id}`"
@@ -151,6 +141,6 @@ function clearRow(row: FormFieldOption) {
         </div>
       </div>
     </div>
-    <UiScrollBar v-model:overflowing="isOverflowing" :target="scroller" />
+    <UiScrollBar :target="scroller" />
   </div>
 </template>

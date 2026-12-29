@@ -3,7 +3,7 @@
 // bar is drawn here. Keyboards and screen readers scroll the target itself.
 const props = defineProps<{ target: HTMLElement | null }>();
 
-const isOverflowing = defineModel<boolean>('overflowing', { default: false });
+const isOverflowing = ref(false);
 
 const target = toRef(props, 'target');
 const { x } = useScroll(target);
